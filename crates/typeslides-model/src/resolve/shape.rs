@@ -66,6 +66,15 @@ impl<'a> Stated<'a> {
             style: node.style(),
         }
     }
+
+    /// `value`, which its `p:spPr` states.
+    fn stated<T>(&self, value: T) -> Applied<'a, Themed<'a, T>> {
+        let value = Themed {
+            value,
+            placeholder_color: None,
+        };
+        Applied::new(value, self.source)
+    }
 }
 
 /// Whether a style reference names no format.
@@ -143,22 +152,13 @@ impl<'a> Scope<'a> {
 
     fn properties(&self, node: Placed<'a>) -> AppliedShape<'a> {
         let chain = self.properties_chain(node);
-        let stated = |at: &Stated<'a>, value| {
-            Applied::new(
-                Themed {
-                    value,
-                    placeholder_color: None,
-                },
-                at.source,
-            )
-        };
         let geometry = chain.iter().find_map(|at| {
             let geometry = at.props?.choice.as_ref()?;
             Some(Applied::new(geometry, at.source))
         });
         let fill = chain.iter().find_map(|at| {
             if let Some(fill) = at.props.and_then(|sp| sp.choice_2.as_ref()) {
-                return Some(stated(at, Fill::from(fill)));
+                return Some(at.stated(Fill::from(fill)));
             }
             self.theme_fill(at.style?.fill_ref.as_deref()?)
         });
@@ -169,13 +169,7 @@ impl<'a> Scope<'a> {
                     a::ShapePropertiesChoice3Choice::EffectLst(l) => Effects::List(l),
                     a::ShapePropertiesChoice3Choice::EffectDag(d) => Effects::Container(d),
                 };
-                return Some(Some(Applied::new(
-                    Themed {
-                        value,
-                        placeholder_color: None,
-                    },
-                    at.source,
-                )));
+                return Some(Some(at.stated(value)));
             }
             let r = at.style?.effect_ref.as_deref()?;
             if names_none(r) {
@@ -183,11 +177,29 @@ impl<'a> Scope<'a> {
             }
             self.theme_effects(r).map(Some)
         });
+        // The scene and the 3-D format come each by itself from the nearest stage that states
+        // it, whatever that stage states of the other and of the effects.
+        let scene = chain.iter().find_map(|at| {
+            if let Some(scene) = at.props.and_then(|sp| sp.scene3d.as_deref()) {
+                return Some(Applied::new(scene, at.source));
+            }
+            let scene = self.theme().scene_style(at.style?.effect_ref.as_deref()?)?;
+            Some(Applied::new(scene, self.theme_source()))
+        });
+        let solid = chain.iter().find_map(|at| {
+            if let Some(solid) = at.props.and_then(|sp| sp.sp3d.as_deref()) {
+                return Some(at.stated(solid));
+            }
+            let solid = self.theme().solid_style(at.style?.effect_ref.as_deref()?)?;
+            Some(Applied::new(solid, self.theme_source()))
+        });
         AppliedShape {
             geometry,
             fill,
             line: self.line(&chain),
             effects: effects.flatten(),
+            scene,
+            solid,
         }
     }
 

@@ -7,11 +7,13 @@
 //! with its effective list style written out, levels no style states left unstated.
 
 use std::collections::BTreeSet;
+use std::mem;
 
+use typecore_color::ResolvedColor;
 use typecore_model::relationship::Relationship;
-use typecore_model::resolve::{Source, Stage};
+use typecore_model::resolve::{Palette, SchemaColor, Source, Stage, Themed, srgb_color};
 use typecore_model::schema::a;
-use typecore_ooxml::{Element, ReadError, write_fragment};
+use typecore_ooxml::{Element, Percent, ReadError, write_fragment};
 
 use super::shape::names_none;
 use super::{MasterTextStyle, Placed, Scope};
@@ -171,8 +173,9 @@ impl<'a> Scope<'a> {
     /// from the placeholders it pairs with.
     ///
     /// An element holds one style, below its shape properties. It is the nearest one of the
-    /// chain: what that style says of the fill, the line and the effects hides what the stages
-    /// above it state of them, so of those only the rest is written into the properties.
+    /// chain: what that style says of the fill, the line, the effects and the 3-D format hides
+    /// what the stages above it state of them, so of those only the rest is written into the
+    /// properties, and what a style further up gives of the rest with it.
     fn properties_apart(&self, node: Placed<'a>, taken: &mut Taken) -> Result<Apart, ReadError> {
         let mut out = a::ShapeProperties::default();
         let mut style: Option<&'a a::ShapeStyle> = None;
@@ -182,18 +185,20 @@ impl<'a> Scope<'a> {
                 if let Some(style) = style {
                     self.hide_under(style, &mut below);
                 }
-                // The line is taken one property at a time.
-                match (out.ln.as_deref_mut(), below.ln.take()) {
-                    (Some(line), Some(under)) => line_under(line, *under),
-                    (None, under) => out.ln = under,
-                    (Some(_), None) => {}
-                }
-                under!(out, below; bw_mode, choice, choice_2, choice_3, scene3d, sp3d, ext_lst);
                 if at.source == Source::Own {
-                    out.unknown = below.unknown;
+                    out.unknown = mem::take(&mut below.unknown);
                 }
+                properties_under(&mut out, below);
             }
-            style = style.or(at.style);
+            match (style, at.style) {
+                (Some(nearer), Some(further)) => {
+                    let mut below = self.given_form(further);
+                    self.hide_under(nearer, &mut below);
+                    properties_under(&mut out, below);
+                }
+                (None, nearest) => style = nearest,
+                (Some(_), None) => {}
+            }
         }
         out.xfrm = self.transform(node).map(|at| Box::new(at.value.clone()));
         Ok((Some(Box::new(out)), style.cloned().map(Box::new)))
@@ -204,8 +209,14 @@ impl<'a> Scope<'a> {
         if style.fill_ref.is_some() {
             below.choice_2 = None;
         }
-        if style.effect_ref.is_some() {
+        if let Some(reference) = style.effect_ref.as_deref() {
             below.choice_3 = None;
+            if self.theme().scene_style(reference).is_some() {
+                below.scene3d = None;
+            }
+            if self.theme().solid_style(reference).is_some() {
+                below.sp3d = None;
+            }
         }
         let (Some(line), Some(reference)) = (below.ln.as_deref_mut(), style.ln_ref.as_deref())
         else {
@@ -215,6 +226,27 @@ impl<'a> Scope<'a> {
             line.choice = None;
         } else if let Some(theme) = self.theme_line(reference) {
             line_hidden(line, theme);
+        }
+    }
+
+    /// What `style` gives an element that holds a nearer one: the form of its line, whose fill
+    /// the nearer one gives, and its 3-D scene and format.
+    fn given_form(&self, style: &'a a::ShapeStyle) -> a::ShapeProperties {
+        let line = style.ln_ref.as_deref().and_then(|r| self.theme_line(r));
+        let theme = self.theme();
+        let effects = style.effect_ref.as_deref();
+        let scene = effects.and_then(|r| theme.scene_style(r));
+        let solid = effects.and_then(|r| theme.solid_style(r));
+        a::ShapeProperties {
+            ln: line.map(|line| {
+                Box::new(a::LineProperties {
+                    choice: None,
+                    ..line.clone()
+                })
+            }),
+            scene3d: scene.cloned().map(Box::new),
+            sp3d: solid.map(|solid| Box::new(solid_apart(solid, theme.palette().ok()))),
+            ..a::ShapeProperties::default()
         }
     }
 
@@ -445,6 +477,58 @@ fn run_under(top: &mut a::TextCharacterProperties, below: a::TextCharacterProper
         kumimoji, lang, alt_lang, sz, b, i, u, strike, kern, cap, spc, normalize_h, baseline,
         no_proof, ln, choice, choice_2, highlight, choice_3, choice_4, latin, ea, cs, sym,
         hlink_click, hlink_mouse_over, rtl);
+}
+
+/// Gives `top` what it does not state of `below`, the line one property at a time.
+fn properties_under(top: &mut a::ShapeProperties, mut below: a::ShapeProperties) {
+    match (top.ln.as_deref_mut(), below.ln.take()) {
+        (Some(line), Some(under)) => line_under(line, *under),
+        (None, under) => top.ln = under,
+        (Some(_), None) => {}
+    }
+    under!(top, below; bw_mode, choice, choice_2, choice_3, scene3d, sp3d, ext_lst);
+}
+
+/// `solid`, a 3-D format of a theme, with the color its reference gives in the place of `phClr`.
+fn solid_apart(solid: Themed<'_, &a::Shape3D>, palette: Option<Palette>) -> a::Shape3D {
+    let mut out = solid.value.clone();
+    let placeholder = solid.placeholder_color.map(SchemaColor::from);
+    for color in [&mut out.extrusion_clr, &mut out.contour_clr] {
+        let Some(stated) = color.as_deref_mut() else {
+            continue;
+        };
+        let placeholders = matches!(&stated.choice, Some(a::ColorChoiceChoice::SchemeClr(c))
+            if c.val == Some(a::SchemeColorVal::PhClr));
+        if !placeholders {
+            continue;
+        }
+        let given = SchemaColor::of(stated).zip(palette);
+        let given =
+            given.and_then(|(color, palette)| palette.resolve_with(color, placeholder).ok());
+        match given {
+            Some(given) => {
+                stated.choice = Some(a::ColorChoiceChoice::SrgbClr(Box::new(literal(given))));
+            }
+            None => *color = None,
+        }
+    }
+    out
+}
+
+/// `color` as an `a:srgbClr`, its opacity with it.
+fn literal(color: ResolvedColor) -> a::SRgbColor {
+    #[allow(clippy::cast_possible_truncation)] // An opacity lies between 0 and 1.
+    let opacity = (color.alpha * 100_000.0).round() as i64;
+    let alpha = (opacity < 100_000).then(|| {
+        a::SRgbColorChoiceChoice::Alpha(Box::new(a::PositiveFixedPercentage {
+            val: Some(Percent(opacity)),
+            ..a::PositiveFixedPercentage::default()
+        }))
+    });
+    a::SRgbColor {
+        choice: alpha.into_iter().collect(),
+        ..srgb_color(color.rgb)
+    }
 }
 
 /// Gives `top` what it does not state of `below`.

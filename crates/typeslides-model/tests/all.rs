@@ -21,6 +21,7 @@ mod resolve;
 mod resolve_color;
 mod resolve_overrides;
 mod resolve_shape;
+mod resolve_solids;
 mod resolve_styles;
 mod resolve_table;
 mod schema_families;
