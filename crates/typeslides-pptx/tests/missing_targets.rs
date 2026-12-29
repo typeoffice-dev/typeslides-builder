@@ -2,6 +2,8 @@
 //! reference of the deck read names something the deck holds. PowerPoint 16.114's own answers to the
 //! same decks: `testing/powerpoint-probes/missing-targets`.
 
+mod stand_ins;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;

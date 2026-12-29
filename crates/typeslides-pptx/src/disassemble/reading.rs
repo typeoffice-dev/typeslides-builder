@@ -127,6 +127,21 @@ impl<'p> Reading<'p> {
         Ok(root)
     }
 
+    /// The root of the part `name`, to copy into a field of the deck that holds nothing the part
+    /// relates: each of its relationships is listed.
+    pub(super) fn copied_alone(
+        &mut self,
+        name: &str,
+    ) -> Result<Option<&'p Root>, DisassembleError> {
+        let root = self.copied(name)?;
+        if root.is_some() {
+            for r in self.read_rels(name) {
+                self.leave_out(name, &r);
+            }
+        }
+        Ok(root)
+    }
+
     /// The root of the part the relationship `r` of `from` leads to, to copy into a field of the
     /// deck of its own; a part the package lacks is listed.
     pub(super) fn related(
@@ -134,13 +149,36 @@ impl<'p> Reading<'p> {
         from: &str,
         r: &RawRel,
     ) -> Result<Option<&'p Root>, DisassembleError> {
+        self.list_lacking(from, r);
+        self.copied(&r.target)
+    }
+
+    /// [`Self::related`] for a field that holds nothing the part relates.
+    pub(super) fn related_alone(
+        &mut self,
+        from: &str,
+        r: &RawRel,
+    ) -> Result<Option<&'p Root>, DisassembleError> {
+        self.list_lacking(from, r);
+        self.copied_alone(&r.target)
+    }
+
+    /// Lists the relationship `r` of `from` when it leads to no part of the package.
+    fn list_lacking(&mut self, from: &str, r: &RawRel) {
         if !self.holds(&r.target) {
             self.dropped.push(format!(
                 "{from}: a relationship to {}, which the package lacks",
                 r.target
             ));
         }
-        self.copied(&r.target)
+    }
+
+    /// Lists the relationship `r` of the part `from`, which the deck does not hold.
+    pub(super) fn leave_out(&mut self, from: &str, r: &RawRel) {
+        self.dropped.push(format!(
+            "{from}: a relationship of type {} to {}",
+            r.kind, r.target
+        ));
     }
 
     /// Counts `bytes` of the part `name` read again.
@@ -229,10 +267,7 @@ impl<'p> Reading<'p> {
         match self.put_file(path.clone(), name) {
             true => {
                 for r in self.rels(name).unwrap_or_default() {
-                    self.dropped.push(format!(
-                        "{name}: a relationship of type {} to {}",
-                        r.kind, r.target
-                    ));
+                    self.leave_out(name, &r);
                 }
                 Some(RelTarget::Asset(path))
             }
@@ -327,14 +362,11 @@ impl<'p> Reading<'p> {
                 None
             }
             DIAGRAM_DRAWING => None,
-            other => {
+            _ => {
                 if !r.external && self.preserve(from, r) {
                     return None;
                 }
-                self.dropped.push(format!(
-                    "{from}: a relationship of type {other} to {}",
-                    r.target
-                ));
+                self.leave_out(from, r);
                 None
             }
         }
@@ -436,7 +468,8 @@ impl<'p> Reading<'p> {
         if let Some(i) = self.tags.get(name) {
             return Some(*i);
         }
-        let Some(Root::UserDefinedTags(tags)) = self.root(name) else {
+        let tags = self.copied_alone(name).ok().flatten();
+        let Some(Root::UserDefinedTags(tags)) = tags else {
             self.dropped
                 .push(format!("{name}: a tags part the model does not type"));
             return None;
@@ -557,7 +590,7 @@ impl<'p> Reading<'p> {
         name: Option<String>,
         of: impl Fn(&DrawingRoot) -> Option<T>,
     ) -> Option<T> {
-        let root = name.as_ref().and_then(|name| self.copied(name).ok()?);
+        let root = name.as_ref().and_then(|name| self.copied_alone(name).ok()?);
         let definition = match root {
             Some(Root::Drawing(root)) => of(root),
             _ => None,
@@ -602,7 +635,7 @@ impl<'p> Reading<'p> {
             .find(|r| r.kind == rel::THEME_OVERRIDE)?
             .target
             .clone();
-        match self.copied(&target).ok()? {
+        match self.copied_alone(&target).ok()? {
             Some(Root::Drawing(DrawingRoot::ThemeOverride(o))) => Some((**o).clone()),
             _ => {
                 self.dropped
@@ -612,17 +645,22 @@ impl<'p> Reading<'p> {
         }
     }
 
-    /// The relationships of part `name` the deck carries, but those of `structural` types,
-    /// in ID order. A part with no relationships part has none; one whose relationships
-    /// part does not read is listed as dropped.
-    fn part_rels(&mut self, name: &str, structural: &[&str]) -> Vec<Relationship> {
-        let rels = match self.rels(name) {
+    /// The relationships of part `name`: none for a part with no relationships part, and for one
+    /// whose relationships part does not read, which is listed.
+    fn read_rels(&mut self, name: &str) -> Vec<RawRel> {
+        match self.rels(name) {
             Ok(rels) => rels,
             Err(e) => {
                 self.dropped.push(format!("{name}: its relationships: {e}"));
                 Vec::new()
             }
-        };
+        }
+    }
+
+    /// The relationships of part `name` the deck carries, but those of `structural` types,
+    /// in ID order.
+    fn part_rels(&mut self, name: &str, structural: &[&str]) -> Vec<Relationship> {
+        let rels = self.read_rels(name);
         let mut own: Vec<Relationship> = rels
             .iter()
             .filter(|r| !structural.contains(&r.kind.as_str()))

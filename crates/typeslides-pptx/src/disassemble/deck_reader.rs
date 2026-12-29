@@ -367,12 +367,12 @@ fn disassemble_from(
                     }
                 }
                 k if k == rel::COMMENTS => {
-                    if let Some(Root::PowerPointComment(list)) = reading.related(&name, r)? {
+                    if let Some(Root::PowerPointComment(list)) = reading.related_alone(&name, r)? {
                         comments = list.cm.clone();
                     }
                 }
                 k if k == rel::LEGACY_COMMENTS => {
-                    if let Some(Root::SlideComments(list)) = reading.related(&name, r)? {
+                    if let Some(Root::SlideComments(list)) = reading.related_alone(&name, r)? {
                         legacy_comments = list.cm.clone();
                     }
                 }
@@ -441,10 +441,7 @@ fn disassemble_from(
                                 && reading.put_file(p.target.clone(), &p.target)
                             {
                                 true => properties = Some(p.target.clone()),
-                                false => reading.dropped.push(format!(
-                                    "{}: a relationship of type {} to {}",
-                                    r.target, p.kind, p.target
-                                )),
+                                false => reading.leave_out(&r.target, &p),
                             }
                         }
                         reading.deck.custom_xml.push(CustomXmlItem {
@@ -478,7 +475,7 @@ fn disassemble_from(
                 }
             }
             k if k == rel::TABLE_STYLES => {
-                let root = reading.related(&presentation_name, r)?;
+                let root = reading.related_alone(&presentation_name, r)?;
                 if let Some(Root::Drawing(DrawingRoot::TableStyles(styles))) = root {
                     reading.deck.table_styles = Some((**styles).clone());
                 }
@@ -502,7 +499,7 @@ fn disassemble_from(
             }
             // An authors part is written from the authors the deck holds, so one that lists
             // none is not written again.
-            k if k == rel::AUTHORS => match reading.root(&r.target) {
+            k if k == rel::AUTHORS => match reading.copied_alone(&r.target)? {
                 Some(Root::PowerPointAuthors(list)) if !list.author.is_empty() => {
                     reading.deck.authors = list.author.clone();
                 }
@@ -513,7 +510,7 @@ fn disassemble_from(
                     .dropped
                     .push(format!("{}: no typed author list", r.target)),
             },
-            k if k == rel::LEGACY_AUTHORS => match reading.root(&r.target) {
+            k if k == rel::LEGACY_AUTHORS => match reading.copied_alone(&r.target)? {
                 Some(Root::CommentAuthors(list)) if !list.cm_author.is_empty() => {
                     reading.deck.legacy_authors = list.cm_author.clone();
                 }

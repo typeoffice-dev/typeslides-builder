@@ -17,7 +17,7 @@ use quick_xml::events::{BytesStart, Event};
 use typecore_ooxml::{FieldBinding, FieldKind, TypeBinding, attribute_value};
 use typeslides_model::schema::PRESENTATION_EXTENSIONS;
 
-use self::frame::{Branches, Called, Cause, Cut, Fallback, Frame, What};
+use self::frame::{Branches, Called, Cause, Cut, Declaration, Fallback, Frame, Opened, What};
 use super::super::reading::Reference;
 
 /// What becomes of a reference.
@@ -144,9 +144,6 @@ impl<'x> Walk<'x, '_> {
         let name_end = start + 1 + tag.name().as_ref().len();
         let name = &self.xml[start + 1..name_end];
         let (what, field) = self.what(name);
-        if let Some(around) = self.stack.last_mut() {
-            around.names.push(name_end);
-        }
         let mut frame = Frame {
             name,
             start,
@@ -155,8 +152,8 @@ impl<'x> Walk<'x, '_> {
             field,
             bare: true,
             holder: false,
-            declared: String::new(),
-            names: Vec::new(),
+            declared: Vec::new(),
+            held: Vec::new(),
             stays: Vec::new(),
             went: Vec::new(),
             cause: None,
@@ -168,12 +165,20 @@ impl<'x> Walk<'x, '_> {
         for attribute in tag.attributes().with_checks(false).flatten() {
             let key = attribute.key.as_ref();
             if key == "xmlns" || key.starts_with("xmlns:") {
-                let value: &str = &attribute.value;
-                frame.declared.push_str(&format!(" {key}=\"{value}\""));
+                frame.declared.push(Declaration {
+                    name: key.to_owned(),
+                    value: attribute.value.into_owned(),
+                });
                 continue;
             }
             frame.bare = false;
             frame.holder |= key == "uri";
+        }
+        if let Some(around) = self.stack.last_mut() {
+            around.held.push(Opened {
+                name_end,
+                declares: frame.declared.iter().map(|d| d.name.clone()).collect(),
+            });
         }
         self.name(tag, name);
         if name == "p:custShow" {
@@ -336,7 +341,7 @@ impl<'x> Walk<'x, '_> {
                         branches.fallback = Some(Fallback {
                             from: frame.inner,
                             to: inner_end,
-                            names: frame.names,
+                            held: frame.held,
                             declared: frame.declared,
                         });
                     }
@@ -348,7 +353,7 @@ impl<'x> Walk<'x, '_> {
         let field = frame.field.map_or("", |f| f.field);
         match goes {
             true => {
-                around.names.pop();
+                around.held.pop();
                 around.went.push(field);
             }
             false => around.stays.push(field),
@@ -361,32 +366,29 @@ impl<'x> Walk<'x, '_> {
         let What::Alternate(_, branches) = frame.what else {
             return;
         };
-        let mut names = None;
+        let mut stands_in = None;
         if branches.fewer && branches.choices == 0 {
             let inner = self.cuts.split_off(frame.cuts);
             match branches.fallback {
-                Some(fallback) => {
+                Some(mut fallback) => {
                     self.cuts.push(Cut::out(frame.start, fallback.from));
-                    let mut held: Vec<Cut> = inner
+                    let mut within: Vec<Cut> = inner
                         .into_iter()
                         .filter(|cut| cut.from >= fallback.from && cut.to <= fallback.to)
                         .collect();
-                    let declared = format!("{}{}", frame.declared, fallback.declared);
-                    if !declared.is_empty() {
-                        held.extend(fallback.names.iter().map(|at| Cut {
-                            from: *at,
-                            to: *at,
-                            with: declared.clone(),
-                        }));
-                        held.sort_by_key(|cut| cut.from);
-                    }
-                    self.cuts.extend(held);
+                    let declared = || fallback.declared.iter().chain(&frame.declared);
+                    let held = fallback.held.iter_mut();
+                    within.extend(held.filter_map(|element| element.take_over(declared())));
+                    // What an element takes over stands where its first attribute begins, which may
+                    // go.
+                    within.sort_by_key(|cut| (cut.from, cut.to));
+                    self.cuts.extend(within);
                     self.cuts.push(Cut::out(fallback.to, end));
-                    names = Some(fallback.names);
+                    stands_in = Some(fallback.held);
                 }
                 None => {
                     self.cuts.push(Cut::out(frame.start, end));
-                    names = Some(Vec::new());
+                    stands_in = Some(Vec::new());
                 }
             }
         }
@@ -396,9 +398,9 @@ impl<'x> Walk<'x, '_> {
         if let Some(cause) = frame.cause {
             around.cause.get_or_insert(cause);
         }
-        if let Some(names) = names {
-            around.names.pop();
-            around.names.extend(names);
+        if let Some(held) = stands_in {
+            around.held.pop();
+            around.held.extend(held);
         }
         around.stays.extend(frame.stays);
         around.went.extend(frame.went);
