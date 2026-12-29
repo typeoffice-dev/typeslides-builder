@@ -129,6 +129,7 @@ pub(super) fn deck_of(fixture: Fixture, master: &str, style: &str, page: Option<
         Arc::make_mut(&mut deck.slides[0]).notes = Some(Notes {
             notes,
             rels: Vec::new(),
+            theme_override: None,
         });
     }
     deck.presentation.notes_sz = Some(Box::new(a::PositiveSize2D {

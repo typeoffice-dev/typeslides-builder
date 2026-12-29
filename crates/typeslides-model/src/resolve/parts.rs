@@ -7,6 +7,7 @@ use super::above::Above;
 use super::{MasterTextStyle, ResolveError, Scope};
 use crate::deck::{Deck, HandoutMaster, Master, Notes, NotesMaster, Slide};
 use crate::schema::p;
+use typecore_model::parts::ThemeOverride;
 use typecore_model::relationship::Relationship;
 use typecore_model::schema::a;
 
@@ -109,11 +110,10 @@ pub(super) enum OwnPart<'a> {
 }
 
 impl<'a> OwnPart<'a> {
-    /// A slide's theme override; a notes page has none.
-    pub(super) fn theme_override(self) -> Option<&'a a::BaseStylesOverride> {
+    pub(super) fn theme_override(self) -> Option<&'a ThemeOverride> {
         match self {
             OwnPart::Slide(s) => s.theme_override.as_ref(),
-            OwnPart::Notes(_) => None,
+            OwnPart::Notes(n) => n.theme_override.as_ref(),
         }
     }
 
@@ -182,6 +182,7 @@ impl<'a> Scope<'a> {
             layout: None,
             slide: Some(OwnPart::Notes(notes)),
             above: Arc::new(Above::of(None, master.c_sld())),
+            drawn_in: None,
         }
     }
 
@@ -212,6 +213,7 @@ impl<'a> Scope<'a> {
             layout: None,
             slide: None,
             above: Arc::default(),
+            drawn_in: None,
         }
     }
 
@@ -224,6 +226,7 @@ impl<'a> Scope<'a> {
             layout: None,
             slide: None,
             above: Arc::default(),
+            drawn_in: None,
         }
     }
 }

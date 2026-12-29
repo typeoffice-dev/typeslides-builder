@@ -3,6 +3,7 @@
 use typecore_draw::{EdgeMode, Paint, Primitive};
 
 use super::*;
+use crate::test_support::{encoded_png, with_picture};
 use typecore_render::transform::quantized;
 
 fn one_cell(pr: &str, cell: &str) -> String {
@@ -164,6 +165,40 @@ fn a_patterned_cell_tiles_from_the_slides_grid() {
         pattern.transform,
         quantized(Affine::translate(-x, -y).then(Affine::scale(px, px)))
     );
+}
+
+/// PowerPoint 16.114 laid the tiles of a picture in one grid over a table, from the corner of the
+/// table across its cells (`testing/powerpoint-probes/theme-overrides`, `table`).
+#[test]
+fn a_picture_tiled_in_the_cells_runs_on_from_the_tables_corner() {
+    let tile = r#"<a:blipFill><a:blip r:embed="rIdP"/><a:tile tx="0" ty="0" sx="100000" sy="100000" flip="none" algn="tl"/></a:blipFill>"#;
+    let cell = || tc("", &tc_pr(tile));
+    let rows: Vec<_> = [41, 53].map(|h| (h, vec![cell(), cell()])).into();
+    let slide = frame_at((40, 30), &tbl(">", &[97, 61], &rows));
+    let mut fixture = with_picture(slide);
+    let (rgb, eight) = (png::ColorType::Rgb, png::BitDepth::Eight);
+    let picture = encoded_png(20, 10, rgb, eight, &[0; 20 * 10 * 3]);
+    fixture.assets[0].1 = picture;
+    let drawn = render_slide(&fixture.deck(), 0, &RenderOptions::default()).expect("a slide");
+    let mut cells = 0;
+    for (at, item) in everything(&drawn) {
+        let Item::Path(path) = item else { continue };
+        let Some(Paint::Pattern(pattern)) = path.fill.as_ref().map(|fill| &fill.paint) else {
+            continue;
+        };
+        let tile = pattern.tile();
+        let corner = at.then(pattern.transform).apply(Point::new(tile.x, tile.y));
+        let steps = [
+            (corner.x - 40.0) / tile.width,
+            (corner.y - 30.0) / tile.height,
+        ];
+        assert!(
+            steps.iter().all(|s| (s - s.round()).abs() < 1e-6),
+            "{steps:?}"
+        );
+        cells += 1;
+    }
+    assert_eq!(cells, 4);
 }
 
 /// A table style whose whole table has a `a:cell3D` with a `bevel` of

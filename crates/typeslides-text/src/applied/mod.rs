@@ -93,7 +93,7 @@ pub fn shape_text_paint<'a>(
         return Ok(None);
     };
     let chain = scope.shape_text(shape);
-    body_paint(&scope.palette()?, &chain, body).map(Some)
+    body_paint(&scope.palette()?, &DeckText(scope), &chain, body).map(Some)
 }
 
 /// The paint of a table cell's text body; `regions` as [`super::cell_text_body`] takes
@@ -104,5 +104,5 @@ pub fn cell_text_paint<'a>(
     regions: &[&'a a::TableStyleTextStyle],
 ) -> Result<Vec<ParagraphPaint<'a>>, ColorError> {
     let chain = scope.cell_text(Some(body), regions);
-    body_paint(&scope.palette()?, &chain, body)
+    body_paint(&scope.palette()?, &DeckText(scope), &chain, body)
 }

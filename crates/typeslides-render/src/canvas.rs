@@ -163,6 +163,7 @@ pub(crate) fn canvas_of<'d>(
             ..p::GroupShape::default()
         },
         rels,
+        theme_override: None,
     })
 }
 

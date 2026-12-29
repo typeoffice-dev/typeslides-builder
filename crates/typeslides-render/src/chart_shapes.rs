@@ -19,7 +19,7 @@
 //! frame, so the shapes are drawn by the slide's own shape renderers, after the chart's
 //! plot, legend and titles.
 
-use typecore_model::parts::ChartDrawing;
+use typecore_model::parts::{Chart, ChartDrawing};
 use typecore_model::relationship::{RelTarget, Relationship};
 use typecore_model::schema::{a, cdr, cdr14};
 use typecore_ooxml::value::Emu;
@@ -31,13 +31,13 @@ use crate::frame_shapes::FrameShapes;
 use typecore_render::chart::chart_rel;
 use typecore_render::resources::DrawingResources;
 
-/// The user shapes part of the chart `frame` shows, where `rels` names the chart's part and
+/// The chart `frame` shows with its user shapes part, where `rels` names the chart's part and
 /// that part has one.
 pub(crate) fn user_shapes<'d>(
     resources: &dyn DrawingResources<'d>,
     rels: &[Relationship],
     frame: &p::GraphicalObjectFrame,
-) -> Option<&'d ChartDrawing> {
+) -> Option<(&'d Chart, &'d ChartDrawing)> {
     let id = chart_rel(frame.graphic.as_deref())?;
     let index = rels
         .iter()
@@ -46,12 +46,14 @@ pub(crate) fn user_shapes<'d>(
             RelTarget::Chart(i) => Some(i),
             _ => None,
         });
-    resources.chart(index?)?.user_shapes.as_ref()
+    let chart = resources.chart(index?)?;
+    Some((chart, chart.user_shapes.as_ref()?))
 }
 
-/// The shapes of `drawing` on the chart `frame` shows: one presentation group in the frame's
-/// own EMU space, with the drawing part's relationships their pictures are found through.
+/// The shapes of `drawing` on `chart`, which `frame` shows: one presentation group in the
+/// frame's own EMU space, with the drawing part's relationships their pictures are found through.
 pub(crate) fn placed_on<'d>(
+    chart: &'d Chart,
     drawing: &'d ChartDrawing,
     scope: &Scope<'d>,
     frame: &p::GraphicalObjectFrame,
@@ -65,6 +67,7 @@ pub(crate) fn placed_on<'d>(
     Some(FrameShapes {
         tree: canvas(&drawing.drawing, size),
         rels: &drawing.rels,
+        theme_override: chart.theme_override.as_ref(),
     })
 }
 

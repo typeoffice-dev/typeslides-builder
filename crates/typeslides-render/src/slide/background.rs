@@ -210,8 +210,7 @@ fn paint_whole(
     let path = Path::rect(Rect::new(0.0, 0.0, width, height))?;
     let placement = Placement {
         size: Some((width, height)),
-        rotation: 0.0,
-        to_page: None,
+        ..Placement::default()
     };
     paint(fill, &path, placement, &mut r.list, notes)
 }

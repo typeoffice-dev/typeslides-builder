@@ -243,6 +243,7 @@ fn blank_notes() -> Notes {
             ..p::NotesSlide::default()
         },
         rels: Vec::new(),
+        theme_override: None,
     }
 }
 

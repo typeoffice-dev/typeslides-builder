@@ -1,6 +1,7 @@
 //! A diagram's drawing (`dsp:drawing`) as the presentation shapes it mirrors, which the
 //! presentation's walk draws in the diagram's frame.
 
+use typecore_model::parts::Diagram;
 use typecore_model::relationship::{RelTarget, Relationship};
 use typecore_model::schema::dsp;
 use typeslides_model::canvas::text_only_properties;
@@ -10,13 +11,13 @@ use crate::frame_shapes::FrameShapes;
 use typecore_render::diagram::diagram_rel;
 use typecore_render::resources::DrawingResources;
 
-/// The drawing of the diagram `frame` shows, where `rels` names its data part and the deck
+/// The diagram `frame` shows with its drawing, where `rels` names its data part and the deck
 /// holds a drawing for it.
 pub(crate) fn drawing_of<'d>(
     resources: &dyn DrawingResources<'d>,
     rels: &[Relationship],
     frame: &p::GraphicalObjectFrame,
-) -> Option<&'d dsp::Drawing> {
+) -> Option<(&'d Diagram, &'d dsp::Drawing)> {
     let id = diagram_rel(frame.graphic.as_deref())?;
     let index = rels
         .iter()
@@ -25,18 +26,24 @@ pub(crate) fn drawing_of<'d>(
             RelTarget::Diagram(i) => Some(i),
             _ => None,
         })?;
-    resources.diagram(index)?.drawing.as_ref()
+    let diagram = resources.diagram(index)?;
+    Some((diagram, diagram.drawing.as_ref()?))
 }
 
-/// The shapes of `drawing` as presentation shapes in the EMU space of the frame showing it.
-pub(crate) fn shapes_of<'d>(drawing: &dsp::Drawing) -> Option<FrameShapes<'d>> {
+/// The shapes of `drawing`, the drawing of `diagram`, as presentation shapes in the EMU space of
+/// the frame showing it, their pictures found through the drawing part's relationships.
+pub(crate) fn shapes_of<'d>(
+    diagram: &'d Diagram,
+    drawing: &'d dsp::Drawing,
+) -> Option<FrameShapes<'d>> {
     let tree = drawing.sp_tree.as_deref()?;
     Some(FrameShapes {
         tree: p::GroupShape {
             choice: children(tree),
             ..p::GroupShape::default()
         },
-        rels: &[],
+        rels: &diagram.drawing_rels,
+        theme_override: None,
     })
 }
 

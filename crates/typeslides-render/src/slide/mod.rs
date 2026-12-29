@@ -58,7 +58,7 @@ use typeslides_model::schema::p;
 
 use crate::deck_resources::DeckResources;
 use crate::drawing::{SlideDrawing, draw_slide};
-use crate::frame_shapes::FrameDrawings;
+use crate::frame_shapes::{FrameDrawings, FrameShapes};
 use crate::grayscale::ColourMode;
 use crate::inheritance::SlideScope;
 use crate::resolve_failure;
@@ -172,13 +172,20 @@ impl<'a> SlidePart<'a> {
         is_slide: bool,
     ) -> Self {
         SlidePart {
-            part: Part::new(Rc::new(SlideScope(scope.clone())), key, rels, is_slide),
+            part: Part::new(Rc::new(SlideScope::new(scope.clone())), key, rels, is_slide),
             scope,
         }
     }
 
-    /// The presentation part `part` is, resolving through `scope`.
-    pub(crate) fn of(part: Part<'a>, scope: Scope<'a>) -> Self {
+    /// The part the shapes `shapes` of a frame of `part` stand in, resolving through `scope`.
+    pub(crate) fn of_frame(part: &Part<'a>, shapes: &FrameShapes<'a>, scope: Scope<'a>) -> Self {
+        let part = part.with_rels(shapes.rels);
+        let part = match shapes.theme_override {
+            Some(over) => {
+                part.read_through(Rc::new(SlideScope::on_chart(scope.clone(), Some(over))))
+            }
+            None => part,
+        };
         SlidePart { part, scope }
     }
 }
@@ -346,12 +353,7 @@ fn draw_layout(
         width,
         height,
     )?;
-    let master_part = SlidePart::new(
-        Scope::master(deck, master).map_err(resolve_failure)?,
-        &m.key,
-        &m.rels,
-        false,
-    );
+    let master_part = SlidePart::new(scope.master_under(), &m.key, &m.rels, false);
     // The layout's placeholders are templates here as on a slide: the gallery draws none of
     // them, only the insert icons of the empty content placeholders, over everything.
     let icons = layout_icons::draw(
@@ -387,42 +389,32 @@ fn draw_layout(
 /// own, each with the part it is stated in and whether the slide shows it.
 type SlideTrees<'a> = [(bool, SlidePart<'a>, Option<&'a p::CommonSlideData>); 3];
 
-/// The trees of the slide at `index`.
+/// The trees of the slide at `index`, all of them drawn in the slide's theme.
 fn slide_trees(deck: &Deck, index: usize) -> Result<SlideTrees<'_>, RenderError> {
     let scope = Scope::slide(deck, index).map_err(resolve_failure)?;
     let slide = deck
         .slides
         .get(index)
         .ok_or(resolve_failure(ResolveError::NoSlide(index)))?;
-    let (master_index, layout_index) = deck
+    let unknown_layout = || {
+        resolve_failure(ResolveError::UnknownLayout {
+            slide: slide.key.clone(),
+            layout: slide.layout.clone(),
+        })
+    };
+    let (master, layout) = deck
         .masters
         .iter()
-        .enumerate()
-        .find_map(|(m, master)| {
-            master
-                .layouts
-                .iter()
-                .position(|l| l.key == slide.layout)
-                .map(|l| (m, l))
+        .find_map(|master| {
+            let layout = master.layouts.iter().find(|l| l.key == slide.layout)?;
+            Some((master, layout))
         })
-        .ok_or_else(|| {
-            resolve_failure(ResolveError::UnknownLayout {
-                slide: slide.key.clone(),
-                layout: slide.layout.clone(),
-            })
-        })?;
-    let master = &deck.masters[master_index];
-    let layout = &master.layouts[layout_index];
+        .ok_or_else(unknown_layout)?;
     let slide_shows_master = slide.slide.show_master_sp.unwrap_or(true);
     let layout_shows_master = layout.layout.show_master_sp.unwrap_or(true);
-    let master_part = SlidePart::new(
-        Scope::master(deck, master_index).map_err(resolve_failure)?,
-        &master.key,
-        &master.rels,
-        false,
-    );
+    let master_part = SlidePart::new(scope.master_under(), &master.key, &master.rels, false);
     let layout_part = SlidePart::new(
-        Scope::layout(deck, master_index, layout_index).map_err(resolve_failure)?,
+        scope.layout_under().ok_or_else(unknown_layout)?,
         &layout.key,
         &layout.rels,
         false,

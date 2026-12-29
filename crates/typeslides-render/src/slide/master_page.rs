@@ -256,18 +256,18 @@ fn draw(
 }
 
 /// The master's shapes a layout's page shows under its own, as a slide on that layout shows them:
-/// their scope and their slide data. `None` for a master's page and for a layout that hides them.
+/// their scope, drawn in the layout's theme, and their slide data. `None` for a master's page and
+/// for a layout that hides them.
 fn under<'a>(
     deck: &'a Deck,
     page: MasterPage,
     own: &Own<'a>,
-) -> Result<Option<(Scope<'a>, &'a p::CommonSlideData)>, RenderError> {
+) -> Option<(Scope<'a>, &'a p::CommonSlideData)> {
     if !own.shows_master {
-        return Ok(None);
+        return None;
     }
-    let scope = Scope::master(deck, page.master()).map_err(resolve_failure)?;
-    let c_sld = deck.masters[page.master()].master.c_sld.as_deref();
-    Ok(c_sld.map(|c_sld| (scope, c_sld)))
+    let c_sld = deck.masters[page.master()].master.c_sld.as_deref()?;
+    Some((own.scope.master_under(), c_sld))
 }
 
 /// Adds the shapes every chart and diagram frame of the page `page` draws to `frames`, which a
@@ -279,7 +279,7 @@ pub(super) fn collect_frames<'a>(
     frames: &mut FrameDrawings<'a>,
 ) -> Result<(), RenderError> {
     let own = Own::of(deck, page)?;
-    if let Some((scope, c_sld)) = under(deck, page, &own)?
+    if let Some((scope, c_sld)) = under(deck, page, &own)
         && let Some(tree) = c_sld.sp_tree.as_deref()
     {
         frames.collect(resources, &scope, &deck.masters[page.master()].rels, tree);
@@ -323,7 +323,7 @@ fn own_items<'a>(
     let own_tree = own.tree();
     let master = &deck.masters[page.master()];
     let mut items = background::draw(r, walker.colour, &own.scope, own_tree, width, height)?;
-    if let Some((scope, c_sld)) = under(deck, page, own)? {
+    if let Some((scope, c_sld)) = under(deck, page, own) {
         let part = SlidePart::new(scope, &master.key, &master.rels, false);
         if let Some(tree) = c_sld.sp_tree.as_deref() {
             items.extend(tree::draw_tree(r, walker, &part, tree)?);

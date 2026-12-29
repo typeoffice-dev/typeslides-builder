@@ -11,8 +11,8 @@
 use std::borrow::Cow;
 
 use super::{Applied, Scope, Source};
-use crate::deck::Deck;
 use crate::table_styles::{builtin, normalize_guid};
+use typecore_model::relationship::Relationship;
 use typecore_model::resolve::{AppliedLine, Effects, Fill, Themed};
 use typecore_model::schema::a;
 
@@ -83,16 +83,13 @@ pub fn table_style<'a>(
         .or_else(|| builtin(&wanted).map(Cow::Owned))
 }
 
-/// The table style `table` names: the style its `a:tblPr` holds, else the one its
-/// `a:tableStyleId` names in the deck's `ppt/tableStyles.xml` or among the built-in styles.
-pub fn table_style_of<'a>(deck: &'a Deck, table: &'a a::Table) -> Option<Cow<'a, a::TableStyle>> {
-    match &table.tbl_pr.as_deref()?.choice_3 {
-        Some(a::TablePropertiesChoice3Choice::TableStyle(s)) => Some(Cow::Borrowed(s.as_ref())),
-        Some(a::TablePropertiesChoice3Choice::TableStyleId(id)) => {
-            table_style(deck.table_styles.as_ref(), Some(id))
-        }
-        None => None,
-    }
+/// The style of a table.
+#[derive(Debug, Clone)]
+pub struct StyleOfTable<'a> {
+    pub style: Cow<'a, a::TableStyle>,
+    /// The relationships of the part that holds the style, where the pictures of its fills
+    /// ([`Source::TableStyle`]) are looked up.
+    pub rels: &'a [Relationship],
 }
 
 /// The parts of `style` that cover a cell at `at` under the table's flags, least
@@ -221,6 +218,26 @@ fn edge(l: &a::ThemeableLineStyle) -> Option<Edge<'_>> {
 }
 
 impl<'a> Scope<'a> {
+    /// The table style `table`, which stands on this scope's part, names: the style its
+    /// `a:tblPr` holds, else the one its `a:tableStyleId` names in the deck's
+    /// `ppt/tableStyles.xml` or among the built-in styles, which hold no picture.
+    pub fn table_style_of(&self, table: &'a a::Table) -> Option<StyleOfTable<'a>> {
+        match table.tbl_pr.as_deref()?.choice_3.as_ref()? {
+            a::TablePropertiesChoice3Choice::TableStyle(style) => Some(StyleOfTable {
+                style: Cow::Borrowed(style.as_ref()),
+                rels: self.rels(Source::Own),
+            }),
+            a::TablePropertiesChoice3Choice::TableStyleId(id) => {
+                let style = table_style(self.deck.table_styles.as_ref(), Some(id))?;
+                let rels = match style {
+                    Cow::Borrowed(_) => self.rels(Source::TableStyle),
+                    Cow::Owned(_) => &[],
+                };
+                Some(StyleOfTable { style, rels })
+            }
+        }
+    }
+
     /// A cell's fill, edges and text styles: the cell's own properties first, then the
     /// parts of `style` covering it, the most specific first.
     pub fn table_cell(
@@ -334,11 +351,7 @@ impl<'a> Scope<'a> {
     pub fn cell_edge(&self, edge: Edge<'a>) -> Option<AppliedLine<'a>> {
         let (line, source, placeholder_color) = match edge {
             Edge::Line(l) => (l, Source::Own, None),
-            Edge::Reference(r) => (
-                self.theme_line(r)?,
-                Source::Theme(self.master_key()),
-                r.choice.as_ref(),
-            ),
+            Edge::Reference(r) => (self.theme_line(r)?, self.theme_source(), r.choice.as_ref()),
         };
         let at = |v| Applied::new(v, source);
         Some(AppliedLine {
@@ -364,12 +377,18 @@ impl<'a> Scope<'a> {
 
     /// The fill a cell fill comes to: a stated fill as it stands, or the theme fill an
     /// `a:fillRef` names with the reference's colour for its `phClr`.
-    pub fn cell_fill(&self, fill: CellFill<'a>) -> Option<Themed<'a, Fill<'a>>> {
-        match fill {
-            CellFill::Fill(value) => Some(Themed {
-                value,
-                placeholder_color: None,
-            }),
+    pub fn cell_fill(
+        &self,
+        fill: Applied<'a, CellFill<'a>>,
+    ) -> Option<Applied<'a, Themed<'a, Fill<'a>>>> {
+        match fill.value {
+            CellFill::Fill(value) => Some(Applied::new(
+                Themed {
+                    value,
+                    placeholder_color: None,
+                },
+                fill.source,
+            )),
             CellFill::Reference(r) => self.theme_fill(r),
         }
     }
@@ -379,31 +398,36 @@ impl<'a> Scope<'a> {
     pub fn table_background_effects(
         &self,
         style: &'a a::TableStyle,
-    ) -> Option<Themed<'a, Effects<'a>>> {
+    ) -> Option<Applied<'a, Themed<'a, Effects<'a>>>> {
         match style.tbl_bg.as_deref()?.choice_2.as_ref()? {
-            a::TableBackgroundStyleChoice2Choice::Effect(e) => Some(Themed {
-                value: match e.choice.as_ref()? {
+            a::TableBackgroundStyleChoice2Choice::Effect(e) => {
+                let value = match e.choice.as_ref()? {
                     a::EffectPropertiesChoiceChoice::EffectLst(l) => Effects::List(l),
                     a::EffectPropertiesChoiceChoice::EffectDag(d) => Effects::Container(d),
-                },
-                placeholder_color: None,
-            }),
-            a::TableBackgroundStyleChoice2Choice::EffectRef(r) => {
-                self.theme_effects(r).map(|value| Themed {
-                    value,
-                    placeholder_color: r.choice.as_ref(),
-                })
+                };
+                Some(Applied::new(
+                    Themed {
+                        value,
+                        placeholder_color: None,
+                    },
+                    Source::TableStyle,
+                ))
             }
+            a::TableBackgroundStyleChoice2Choice::EffectRef(r) => self.theme_effects(r),
         }
     }
 
     /// The fill `a:tblBg` lays under every cell of a table in `style`, if it states one.
-    pub fn table_background(&self, style: &'a a::TableStyle) -> Option<Themed<'a, Fill<'a>>> {
-        match style.tbl_bg.as_deref()?.choice.as_ref()? {
+    pub fn table_background(
+        &self,
+        style: &'a a::TableStyle,
+    ) -> Option<Applied<'a, Themed<'a, Fill<'a>>>> {
+        let fill = match style.tbl_bg.as_deref()?.choice.as_ref()? {
             a::TableBackgroundStyleChoiceChoice::Fill(f) => {
-                self.cell_fill(CellFill::Fill(Fill::from(f.choice.as_ref()?)))
+                CellFill::Fill(Fill::from(f.choice.as_ref()?))
             }
-            a::TableBackgroundStyleChoiceChoice::FillRef(r) => self.theme_fill(r),
-        }
+            a::TableBackgroundStyleChoiceChoice::FillRef(r) => CellFill::Reference(r),
+        };
+        self.cell_fill(Applied::new(fill, Source::TableStyle))
     }
 }

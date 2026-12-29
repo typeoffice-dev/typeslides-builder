@@ -1,29 +1,99 @@
-//! The theme and the palette a scope draws with, from its inheritance.
+//! The theme and the palette a scope draws with, from its inheritance, and the scopes of the
+//! layout and the master a page shows under its own shapes, which draw in the page's theme.
+//!
+//! PowerPoint 16.114 drew the shapes of a master and a layout with the colours, the fonts, the
+//! formats and the colour map of the page that shows them
+//! (`testing/powerpoint-probes/theme-overrides`, `scope`).
 
-use super::{ColorError, Palette, Scope, Theme};
+use std::sync::Arc;
+
+use super::above::Above;
+use super::{ColorError, OwnPart, Palette, Scope, Theme, Typeface};
+use typecore_model::schema::a;
 
 impl<'a> Scope<'a> {
-    /// The theme this scope draws with: each scheme from the nearest theme override that
-    /// states it, else the master's theme ([`Scope::font_scheme`]), and the colour map
-    /// ([`Scope::color_map`]).
-    pub fn theme(&self) -> Theme<'a> {
-        Theme {
-            colors: self.color_scheme(),
-            fonts: self.font_scheme(),
-            formats: self.format_scheme(),
-            color_map: self.color_map().map(|m| m.value),
+    /// This scope for elements of its part drawn in `theme` in place of its own
+    /// ([`Scope::theme`]).
+    #[must_use]
+    pub fn drawn_in(self, theme: Theme<'a>) -> Self {
+        Scope {
+            drawn_in: Some(theme),
+            ..self
         }
     }
 
-    /// The theme colour scheme and colour map this scope resolves colours against: the
-    /// nearest theme override's scheme or the master's theme's, and the slide's colour
-    /// map override, its layout's, or the master's map ([`Scope::theme`]).
-    pub fn palette(&self) -> Result<Palette, ColorError> {
-        Theme {
-            colors: self.color_scheme(),
-            color_map: self.color_map().map(|m| m.value),
-            ..Theme::default()
+    /// The scope of the shapes this slide shows of its layout, under its own. `None` for a page
+    /// that is made from no layout.
+    #[must_use]
+    pub fn layout_under(&self) -> Option<Self> {
+        self.slide?;
+        let layout = Scope {
+            layout: Some(self.layout?),
+            above: Arc::new(Above::of(None, self.master.c_sld())),
+            ..self.master_under()
+        };
+        Some(layout)
+    }
+
+    /// The scope of the shapes this page shows of its master, under its own.
+    #[must_use]
+    pub fn master_under(&self) -> Self {
+        Scope {
+            deck: self.deck,
+            master: self.master,
+            layout: None,
+            slide: None,
+            above: Arc::default(),
+            drawn_in: Some(self.theme()),
         }
-        .palette()
+    }
+
+    /// The theme this scope draws with: the master's theme under the layout's override and
+    /// that under the slide's, scheme by scheme ([`Theme::overridden`]), and the colour map
+    /// ([`Scope::color_map`]); for elements drawn in another theme, that one
+    /// ([`Scope::drawn_in`]).
+    pub fn theme(&self) -> Theme<'a> {
+        if let Some(theme) = self.drawn_in {
+            return theme;
+        }
+        let master = Theme::of(
+            self.master.theme().theme_elements.as_deref(),
+            self.master.theme_rels(),
+        );
+        let schemes = master
+            .overridden(self.layout.and_then(|l| l.theme_override.as_ref()))
+            .overridden(self.slide.and_then(OwnPart::theme_override));
+        Theme {
+            color_map: self.color_map().map(|m| m.value),
+            ..schemes
+        }
+    }
+
+    /// The theme colour scheme and colour map this scope resolves colours against: those of
+    /// its theme ([`Scope::theme`]), the map the slide's override, its layout's, or the
+    /// master's.
+    pub fn palette(&self) -> Result<Palette, ColorError> {
+        self.theme().palette()
+    }
+
+    /// The font scheme of the theme this scope draws with.
+    pub fn font_scheme(&self) -> Option<&'a a::FontScheme> {
+        self.theme().fonts
+    }
+
+    /// The colour scheme of the theme this scope draws with.
+    pub fn color_scheme(&self) -> Option<&'a a::ColorScheme> {
+        self.theme().colors
+    }
+
+    /// The format scheme of the theme this scope draws with.
+    pub fn format_scheme(&self) -> Option<&'a a::StyleMatrix> {
+        self.theme().formats
+    }
+
+    /// A stated face, a theme token resolved against this scope's theme for a run in
+    /// `lang`.
+    pub fn typeface(&self, font: &'a a::TextFont, lang: Option<&str>) -> Option<Typeface<'a>> {
+        self.theme().typeface(font, lang)
     }
 }

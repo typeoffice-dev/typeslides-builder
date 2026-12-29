@@ -229,7 +229,7 @@ fn fill_references_the_background_and_the_cell_3d_resolve() {
     let plain = a::TableCell::default();
     let applied = scope.table_cell(&plain, Some(&style), &flags, AT);
     let fill = scope
-        .cell_fill(applied.fill.unwrap().value)
+        .cell_fill(applied.fill.unwrap())
         .expect("the theme fill");
     let srgb = |f: Fill<'_>| match f {
         Fill::Solid(s) => match s.choice.as_ref() {
@@ -238,9 +238,9 @@ fn fill_references_the_background_and_the_cell_3d_resolve() {
         },
         _ => None,
     };
-    assert_eq!(srgb(fill.value).as_deref(), Some("ABCDEF"));
+    assert_eq!(srgb(fill.value.value).as_deref(), Some("ABCDEF"));
     let bg = scope.table_background(&style).expect("a background");
-    assert_eq!(srgb(bg.value).as_deref(), Some("ABCDEF"));
+    assert_eq!(srgb(bg.value.value).as_deref(), Some("ABCDEF"));
     assert_eq!(applied.cell_3d.unwrap().source, Source::TableStyle);
     let own: a::TableCell = read_part(
         format!(r#"<a:tc xmlns:a="{A}"><a:tcPr><a:cell3D><a:bevel prst="angle"/></a:cell3D></a:tcPr></a:tc>"#)

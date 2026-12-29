@@ -34,7 +34,7 @@ use typecore_font::text_model::{
 };
 use typecore_model::schema::a;
 use typecore_units::Emu;
-use typeslides_model::resolve::{CellPosition, Scope, table_style_of};
+use typeslides_model::resolve::{CellPosition, Scope};
 
 use crate::applied::cell_text_body;
 use typecore_text::applied::{TextError, vertical_type};
@@ -189,7 +189,7 @@ impl TableGrid {
             })
             .unwrap_or_default();
         let flags = table.tbl_pr.as_deref().cloned().unwrap_or_default();
-        let style = table_style_of(scope.deck(), table);
+        let style = scope.table_style_of(table);
         let empty_body = empty_cell_body();
         let row_count = table.tr.len();
         let mut rows = Vec::with_capacity(row_count);
@@ -205,7 +205,8 @@ impl TableGrid {
                         row_count,
                         column_count: columns.len(),
                     };
-                    let applied = scope.table_cell(cell, style.as_deref(), &flags, at);
+                    let style = style.as_ref().map(|s| &*s.style);
+                    let applied = scope.table_cell(cell, style, &flags, at);
                     let body = cell.tx_body.as_deref().unwrap_or(&empty_body);
                     let mut text = cell_text_body(
                         scope,

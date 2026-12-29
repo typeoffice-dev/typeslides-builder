@@ -19,15 +19,16 @@ use std::rc::Rc;
 
 use typecore_draw::{Affine, Group, Item, NodeKey, Rect};
 use typecore_model::element::NonVisual;
-use typecore_model::resolve::{Effects, SchemaColor};
+use typecore_model::relationship::Relationship;
+use typecore_model::resolve::{Effects, SchemaColor, Source};
 use typecore_model::schema::a;
-use typeslides_model::resolve::{CellPosition, Placed, table_style_of};
+use typeslides_model::resolve::{CellPosition, Placed, Scope, StyleOfTable};
 use typeslides_model::schema::p;
 use typeslides_text::table::{cell_body_properties, span};
 
 use crate::slide::walker::Walker;
 use crate::slide::{Place, Renderer, SlidePart};
-use cell::Cell;
+use cell::{Cell, Sheet};
 use edges::segment;
 use grid::Grid;
 use typecore_render::boxes::edit::CellFrame;
@@ -52,6 +53,19 @@ pub(crate) fn table_of(frame: &p::GraphicalObjectFrame) -> Option<&a::Table> {
         })
 }
 
+/// The relationships the pictures of a value from `source` are found through, for a table of
+/// `scope`'s part in `style`: those of the part that holds the style for what the style states.
+fn rels_of<'a>(
+    scope: &Scope<'a>,
+    style: Option<&StyleOfTable<'a>>,
+    source: Source<'a>,
+) -> &'a [Relationship] {
+    match (source, style) {
+        (Source::TableStyle, Some(style)) => style.rels,
+        _ => scope.rels(source),
+    }
+}
+
 /// The table `table` of the graphic frame `frame` of `part`, drawn; `None`
 /// for a frame with no box, which draws nothing.
 pub(crate) fn draw<'a>(
@@ -69,7 +83,8 @@ pub(crate) fn draw<'a>(
     let transform = Frame::of(xfrm.value).affine();
     let to_page = place.to_page.then(transform);
     let grid = Grid::of(r, &part.scope, table, key)?;
-    let style = table_style_of(part.scope.deck(), table);
+    let held = part.scope.table_style_of(table);
+    let style = held.as_ref().map(|held| held.style.as_ref());
     let flags = table.tbl_pr.as_deref().cloned().unwrap_or_default();
     let palette = r.palette;
     let pictures = Rc::clone(&r.pictures);
@@ -93,12 +108,12 @@ pub(crate) fn draw<'a>(
         Some(a::TablePropertiesChoice2Choice::EffectLst(list)) => {
             effects::read(&paints, Effects::List(list), None)?
         }
-        None => match style
-            .as_deref()
-            .and_then(|s| part.scope.table_background_effects(s))
-        {
-            Some(t) if matches!(t.value, Effects::Container(_)) => return Ok(None),
-            Some(t) => effects::read(&paints, t.value, t.placeholder_color)?,
+        None => match style.and_then(|s| part.scope.table_background_effects(s)) {
+            Some(t) if matches!(t.value.value, Effects::Container(_)) => return Ok(None),
+            Some(t) => {
+                let paints = paints.found_in(rels_of(&part.scope, held.as_ref(), t.source));
+                effects::read(&paints, t.value.value, t.value.placeholder_color)?
+            }
             None => None,
         },
     };
@@ -127,19 +142,22 @@ pub(crate) fn draw<'a>(
         .map(|c| paints.fill(c.into(), None))
         .transpose()?;
     let styled = style
-        .as_deref()
         .and_then(|s| part.scope.table_background(s))
-        .map(|bg| paints.fill(bg.value, bg.placeholder_color.map(SchemaColor::from)))
+        .map(|bg| {
+            let color = bg.value.placeholder_color.map(SchemaColor::from);
+            paints
+                .found_in(rels_of(&part.scope, held.as_ref(), bg.source))
+                .fill(bg.value.value, color)
+        })
         .transpose()?;
+    let sheet = Sheet {
+        place: &table_place,
+        crisp,
+        size: (grid.width(), grid.height()),
+    };
     if let Some(fill) = own.or(styled) {
-        items.extend(cell::face(
-            r,
-            &fill,
-            (0.0, 0.0, grid.width(), grid.height()),
-            (&table_place, crisp),
-            None,
-            &mut notes,
-        )?);
+        let whole = (0.0, 0.0, grid.width(), grid.height());
+        items.extend(cell::face(r, &fill, whole, sheet, None, &mut notes)?);
     }
 
     let rows = grid.cells(table);
@@ -147,7 +165,7 @@ pub(crate) fn draw<'a>(
     let mut lined = Vec::new();
     let (row_count, column_count) = (rows.len(), grid.columns.len());
     // A file can state a span past the end of its table: the cell reaches to that end.
-    let held =
+    let spanned =
         |of: Option<i64>, at: usize, count: usize| span(of).min(count.saturating_sub(at)).max(1);
     let stroke_scale = place.stroke_scale;
     for row in &rows {
@@ -159,9 +177,7 @@ pub(crate) fn draw<'a>(
                 row_count,
                 column_count,
             };
-            let applied = part
-                .scope
-                .table_cell(placed.cell, style.as_deref(), &flags, at);
+            let applied = part.scope.table_cell(placed.cell, style, &flags, at);
             if placed.hidden {
                 // A continuation draws neither fill nor words: the cell
                 // starting the span painted both. Under `vMerge` it draws
@@ -201,10 +217,10 @@ pub(crate) fn draw<'a>(
                 key,
                 part,
                 paints: &paints,
+                style: held.as_ref(),
                 placed,
                 applied: &applied,
-                table_place: &table_place,
-                crisp,
+                sheet,
             }
             .draw(r, &mut notes)?;
             items.extend(drawn.items);
@@ -223,8 +239,8 @@ pub(crate) fn draw<'a>(
                 CellFrame {
                     row: c.row,
                     column: c.column,
-                    rows: held(c.cell.row_span, c.row, row_count),
-                    columns: held(c.cell.grid_span, c.column, column_count),
+                    rows: spanned(c.cell.row_span, c.row, row_count),
+                    columns: spanned(c.cell.grid_span, c.column, column_count),
                     rect: Rect::new(c.x, c.y, c.w, c.h),
                     need: grid.need(c.row, c.column),
                     margin: body.margin_left.to_pixels(),

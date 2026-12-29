@@ -5,6 +5,7 @@ use crate::common;
 
 use common::*;
 use std::sync::Arc;
+use typecore_model::parts::ThemeOverride;
 use typecore_model::resolve::{Effects, Fill};
 use typecore_model::resolve::{Source, group_fill};
 use typecore_model::schema::a;
@@ -126,7 +127,8 @@ fn a_fill_reference_past_1000_takes_a_background_fill() {
     .deck();
     let scope = Scope::slide(&deck, 0).unwrap();
     let bg = scope.background().unwrap();
-    assert_eq!(bg.source, stage::layout("l"));
+    // The fill is the theme's, whichever part refers to it.
+    assert_eq!(bg.source, Source::Theme("m"));
     let Background::Themed(themed) = bg.value else {
         panic!("a themed background")
     };
@@ -186,14 +188,18 @@ fn master_shapes_show_unless_the_slide_or_its_layout_says_not() {
     );
 }
 
-fn theme_override(major: &str, accent1: &str) -> a::BaseStylesOverride {
-    typeslides_model::read_part(
+fn theme_override(major: &str, accent1: &str) -> ThemeOverride {
+    let styles = typeslides_model::read_part(
         format!(
             r#"<a:themeOverride xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:clrScheme name="o"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="000000"/></a:dk2><a:lt2><a:srgbClr val="FFFFFF"/></a:lt2><a:accent1><a:srgbClr val="{accent1}"/></a:accent1><a:accent2><a:srgbClr val="000000"/></a:accent2><a:accent3><a:srgbClr val="000000"/></a:accent3><a:accent4><a:srgbClr val="000000"/></a:accent4><a:accent5><a:srgbClr val="000000"/></a:accent5><a:accent6><a:srgbClr val="000000"/></a:accent6><a:hlink><a:srgbClr val="000000"/></a:hlink><a:folHlink><a:srgbClr val="000000"/></a:folHlink></a:clrScheme><a:fontScheme name="o"><a:majorFont><a:latin typeface="{major}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Georgia"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme></a:themeOverride>"#
         )
         .as_bytes(),
     )
-    .unwrap()
+    .unwrap();
+    ThemeOverride {
+        styles,
+        rels: Vec::new(),
+    }
 }
 
 fn major_and_accent(scope: &Scope<'_>) -> (Option<String>, Option<String>) {
@@ -251,8 +257,10 @@ fn slide_tree(deck: &Deck) -> &p::GroupShape {
         .unwrap()
 }
 
+/// The style of a picture stands over the shape properties of the placeholder it pairs with
+/// (PowerPoint 16.114, `testing/powerpoint-probes/theme-overrides`, `order`).
 #[test]
-fn a_picture_takes_its_line_and_effects_from_its_style_and_its_fill_from_its_layout() {
+fn a_picture_takes_its_fill_line_and_effects_from_its_style() {
     const PIC_PH: &str = r#"<p:ph type="pic" idx="3"/>"#;
     let picture = format!(
         r#"<p:pic><p:nvPicPr><p:cNvPr id="4" name="p"/><p:cNvPicPr/><p:nvPr>{PIC_PH}</p:nvPr></p:nvPicPr><p:blipFill/><p:spPr><a:ln w="9525"/></p:spPr>{STYLE}</p:pic>"#
@@ -275,8 +283,8 @@ fn a_picture_takes_its_line_and_effects_from_its_style_and_its_fill_from_its_lay
     };
     let applied = scope.picture_properties(pic);
     let fill = applied.fill.unwrap();
-    assert_eq!(fill.source, stage::layout("l"));
-    assert_eq!(solid_hex(fill.value.value).as_deref(), Some("BB0000"));
+    assert_eq!(fill.source, Source::Theme("m"));
+    assert_eq!(solid_hex(fill.value.value).as_deref(), Some("00FF00"));
     assert_eq!(
         applied.line.width.map(|w| (w.value, w.source)),
         Some((9_525, Source::Own))

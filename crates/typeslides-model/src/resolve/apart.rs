@@ -13,6 +13,7 @@ use typecore_model::resolve::{Source, Stage};
 use typecore_model::schema::a;
 use typecore_ooxml::{Element, ReadError, write_fragment};
 
+use super::shape::names_none;
 use super::{MasterTextStyle, Placed, Scope};
 use crate::read_part;
 use crate::schema::p;
@@ -66,6 +67,18 @@ macro_rules! under {
     };
 }
 
+/// Clears each named field of `$below` that `$nearer` states.
+macro_rules! hidden {
+    ($below:expr, $nearer:expr; $($field:ident),+ $(,)?) => {
+        $(if $nearer.$field.is_some() {
+            $below.$field = None;
+        })+
+    };
+}
+
+/// An element's shape properties and its style, as it holds them.
+type Apart = (Option<Box<a::ShapeProperties>>, Option<Box<a::ShapeStyle>>);
+
 impl<'a> Scope<'a> {
     /// `element` of this scope's part as it looks apart from it, the members of a group
     /// likewise. The relationships its new values name are put into `taken`.
@@ -84,7 +97,7 @@ impl<'a> Scope<'a> {
                 let node = Placed::Picture(picture);
                 let mut out = p::Picture::clone(picture);
                 if node.placeholder().is_some() {
-                    out.sp_pr = self.properties_apart(node, picture.sp_pr.as_deref(), taken)?;
+                    (out.sp_pr, out.style) = self.properties_apart(node, taken)?;
                 }
                 if let Some(nv) = out.nv_pic_pr.as_deref_mut() {
                     nv.nv_pr = Some(Box::default());
@@ -95,7 +108,7 @@ impl<'a> Scope<'a> {
                 let node = Placed::Connector(connector);
                 let mut out = p::Connector::clone(connector);
                 if node.placeholder().is_some() {
-                    out.sp_pr = self.properties_apart(node, connector.sp_pr.as_deref(), taken)?;
+                    (out.sp_pr, out.style) = self.properties_apart(node, taken)?;
                 }
                 if let Some(nv) = out.nv_cxn_sp_pr.as_deref_mut() {
                     nv.nv_pr = Some(Box::default());
@@ -136,7 +149,7 @@ impl<'a> Scope<'a> {
         let placeholder = node.placeholder().is_some();
         let mut out = p::Shape::clone(shape);
         if placeholder {
-            out.sp_pr = self.properties_apart(node, shape.sp_pr.as_deref(), taken)?;
+            (out.sp_pr, out.style) = self.properties_apart(node, taken)?;
         }
         if let Some(nv) = out.nv_sp_pr.as_deref_mut() {
             nv.nv_pr = Some(Box::default());
@@ -154,29 +167,55 @@ impl<'a> Scope<'a> {
         Ok(out)
     }
 
-    /// The shape properties `node` states and takes from the placeholders it pairs with.
-    fn properties_apart(
-        &self,
-        node: Placed<'a>,
-        own: Option<&'a a::ShapeProperties>,
-        taken: &mut Taken,
-    ) -> Result<Option<Box<a::ShapeProperties>>, ReadError> {
+    /// The shape properties and the style that give `node` what it states and what it takes
+    /// from the placeholders it pairs with.
+    ///
+    /// An element holds one style, below its shape properties. It is the nearest one of the
+    /// chain: what that style says of the fill, the line and the effects hides what the stages
+    /// above it state of them, so of those only the rest is written into the properties.
+    fn properties_apart(&self, node: Placed<'a>, taken: &mut Taken) -> Result<Apart, ReadError> {
         let mut out = a::ShapeProperties::default();
-        for (source, below) in self.properties_chain(node, own) {
-            let mut below = self.taking(below, "p:spPr", source, taken)?;
-            // The line is taken one property at a time.
-            match (out.ln.as_deref_mut(), below.ln.take()) {
-                (Some(line), Some(under)) => line_under(line, *under),
-                (None, under) => out.ln = under,
-                (Some(_), None) => {}
+        let mut style: Option<&'a a::ShapeStyle> = None;
+        for at in self.properties_chain(node) {
+            if let Some(below) = at.props {
+                let mut below = self.taking(below, "p:spPr", at.source, taken)?;
+                if let Some(style) = style {
+                    self.hide_under(style, &mut below);
+                }
+                // The line is taken one property at a time.
+                match (out.ln.as_deref_mut(), below.ln.take()) {
+                    (Some(line), Some(under)) => line_under(line, *under),
+                    (None, under) => out.ln = under,
+                    (Some(_), None) => {}
+                }
+                under!(out, below; bw_mode, choice, choice_2, choice_3, scene3d, sp3d, ext_lst);
+                if at.source == Source::Own {
+                    out.unknown = below.unknown;
+                }
             }
-            under!(out, below; bw_mode, choice, choice_2, choice_3, scene3d, sp3d, ext_lst);
-            if source == Source::Own {
-                out.unknown = below.unknown;
-            }
+            style = style.or(at.style);
         }
         out.xfrm = self.transform(node).map(|at| Box::new(at.value.clone()));
-        Ok(Some(Box::new(out)))
+        Ok((Some(Box::new(out)), style.cloned().map(Box::new)))
+    }
+
+    /// Takes out of `below` what `style`, standing nearer, hides of it.
+    fn hide_under(&self, style: &'a a::ShapeStyle, below: &mut a::ShapeProperties) {
+        if style.fill_ref.is_some() {
+            below.choice_2 = None;
+        }
+        if style.effect_ref.is_some() {
+            below.choice_3 = None;
+        }
+        let (Some(line), Some(reference)) = (below.ln.as_deref_mut(), style.ln_ref.as_deref())
+        else {
+            return;
+        };
+        if names_none(reference) {
+            line.choice = None;
+        } else if let Some(theme) = self.theme_line(reference) {
+            line_hidden(line, theme);
+        }
     }
 
     /// The list style that gives the text of `shape` what its text styles and its own list
@@ -202,7 +241,7 @@ impl<'a> Scope<'a> {
                     }
                     list_under(&mut out, list);
                 }
-                Stage::FontRef(reference) => {
+                Stage::FontRef(_, reference) => {
                     if let Some(run) = reference_run(reference) {
                         let level = || {
                             Some(Box::new(a::TextParagraphProperties {
@@ -243,7 +282,7 @@ impl<'a> Scope<'a> {
         name: &str,
         taken: &mut Taken,
     ) -> Result<T, ReadError> {
-        with_taken(value, name, self.master.theme_rels(), taken)
+        with_taken(value, name, self.theme().format_rels, taken)
     }
 
     /// `value`, stated at `source`, with the relationships it names taken along: the element's
@@ -411,6 +450,12 @@ fn run_under(top: &mut a::TextCharacterProperties, below: a::TextCharacterProper
 /// Gives `top` what it does not state of `below`.
 fn line_under(top: &mut a::LineProperties, below: a::LineProperties) {
     under!(top, below;
+        w, cap, cmpd, algn, choice, choice_2, choice_3, head_end, tail_end);
+}
+
+/// Takes out of `below` what `nearer` states.
+fn line_hidden(below: &mut a::LineProperties, nearer: &a::LineProperties) {
+    hidden!(below, nearer;
         w, cap, cmpd, algn, choice, choice_2, choice_3, head_end, tail_end);
 }
 

@@ -183,8 +183,7 @@ pub(crate) fn segment(
         outline: Some(outline),
         placement: Placement {
             size: Some((w, h)),
-            rotation: 0.0,
-            to_page: None,
+            ..Placement::default()
         },
         stroke_scale,
         drawing_defaults: *defaults,

@@ -1,9 +1,9 @@
-//! The text inheritance chains of a presentation. A shape's chain is its own `a:lstStyle`,
-//! its `a:fontRef`, the paired layout placeholder's list style, the paired master
-//! placeholder's, the master text style the shape takes, and the presentation's
-//! `p:defaultTextStyle` (which a slide's title and body placeholders do not reach); a table
-//! cell's puts the table style's cell text style after its own
-//! list style.
+//! The text inheritance chains of a presentation. A shape's chain is its own `a:lstStyle` and
+//! its style's `a:fontRef`, the same two of the paired layout placeholder, then of the paired
+//! master placeholder (PowerPoint 16.114, `testing/powerpoint-probes/theme-overrides`, `held`),
+//! the master text style the shape takes, and the presentation's `p:defaultTextStyle` (which a
+//! slide's title and body placeholders do not reach); a table cell's puts the table style's
+//! cell text style after its own list style.
 
 use super::{MasterTextStyle, Placed, Scope, Site, Source, builtin, stage};
 use crate::schema::p;
@@ -25,35 +25,26 @@ impl<'a> Scope<'a> {
     /// The stages of [`Self::shape_text`], nearest first.
     pub(super) fn shape_text_stages(&self, shape: &'a p::Shape) -> Vec<Stage<'a>> {
         let node = Placed::Shape(shape);
-        let own = shape
-            .tx_body
-            .as_deref()
-            .and_then(|b| b.lst_style.as_deref());
-        let font_ref = shape.style.as_deref().and_then(|s| s.font_ref.as_deref());
         let ph = node.placeholder();
         let pairs = ph.map(|ph| self.pairs(ph)).unwrap_or_default();
         let ty = ph.map(|ph| pairs.ty.unwrap_or_else(|| super::placeholder_type(ph)));
 
-        let mut stages = Vec::with_capacity(7);
-        if let Some(own) = own {
-            stages.push(Stage::List(Source::ListStyle, own));
-        }
-        if let Some(font_ref) = font_ref {
-            stages.push(Stage::FontRef(font_ref));
-        }
-        let site_list = |site: Option<(&'a str, Site<'a>)>| {
-            site.and_then(|(key, s)| {
-                s.node
-                    .text_body()
-                    .and_then(|b| b.lst_style.as_deref())
-                    .map(|l| (key, l))
-            })
+        let mut stages = Vec::with_capacity(9);
+        let mut push_node = |node: Placed<'a>, list: Source<'a>, font_ref: Source<'a>| {
+            let body = node.text_body();
+            if let Some(own) = body.and_then(|b| b.lst_style.as_deref()) {
+                stages.push(Stage::List(list, own));
+            }
+            if let Some(reference) = node.style().and_then(|s| s.font_ref.as_deref()) {
+                stages.push(Stage::FontRef(font_ref, reference));
+            }
         };
-        if let Some((key, list)) = site_list(pairs.layout) {
-            stages.push(Stage::List(stage::layout(key), list));
+        push_node(node, Source::ListStyle, Source::FontRef);
+        if let Some((key, site)) = pairs.layout {
+            push_node(site.node, stage::layout(key), stage::layout(key));
         }
-        if let Some((key, list)) = site_list(pairs.master) {
-            stages.push(Stage::List(stage::master(key), list));
+        if let Some((key, site)) = pairs.master {
+            push_node(site.node, stage::master(key), stage::master(key));
         }
         let bodiless = |site: Option<(&'a str, Site<'a>)>| {
             site.is_some_and(|(_, s)| s.node.text_body().is_none())

@@ -3,9 +3,9 @@
 
 use typecore_font::text_model::TextBody;
 use typecore_model::element::{ElementKind, ElementView};
-use typecore_model::resolve::AppliedBody;
-use typecore_model::resolve::Theme;
-use typecore_model::resolve::{Applied, AppliedShape};
+use typecore_model::parts::ThemeOverride;
+use typecore_model::relationship::Relationship;
+use typecore_model::resolve::{Applied, AppliedBody, AppliedShape, Source, Theme};
 use typecore_model::schema::a;
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
@@ -19,9 +19,35 @@ use typecore_render::inheritance::Inheritance;
 /// A presentation's inheritance over one slide, layout or master: the views it reads are
 /// those of its `p:` elements.
 #[derive(Clone)]
-pub struct SlideScope<'a>(pub Scope<'a>);
+pub struct SlideScope<'a> {
+    scope: Scope<'a>,
+    /// What the words resolve through, where it is not `scope`.
+    words: Option<Scope<'a>>,
+}
 
 impl<'a> SlideScope<'a> {
+    /// The inheritance of elements that resolve through `scope`.
+    pub fn new(scope: Scope<'a>) -> Self {
+        SlideScope { scope, words: None }
+    }
+
+    /// The inheritance of the shapes a chart of `scope`'s part draws on itself, the chart's
+    /// theme override being `theme_override`: PowerPoint 16.114 wrote their words in the
+    /// colours and fonts of the override, and drew their fills, lines and effects with the
+    /// slide's theme (`testing/powerpoint-probes/theme-overrides`, `chart`).
+    pub fn on_chart(scope: Scope<'a>, theme_override: Option<&'a ThemeOverride>) -> Self {
+        let words = theme_override.map(|over| {
+            let theme = scope.theme().overridden(Some(over));
+            scope.clone().drawn_in(theme)
+        });
+        SlideScope { scope, words }
+    }
+
+    /// What the words resolve through.
+    fn words(&self) -> &Scope<'a> {
+        self.words.as_ref().unwrap_or(&self.scope)
+    }
+
     /// The presentation element a view is over, as the resolver names it.
     fn placed(element: &ElementView<'a>) -> Result<Placed<'a>, RenderError> {
         let foreign = || RenderError::ForeignElement(element.kind);
@@ -56,14 +82,14 @@ impl<'a> Inheritance<'a> for SlideScope<'a> {
         &self,
         element: &ElementView<'a>,
     ) -> Result<Option<Applied<'a, &'a a::Transform2D>>, RenderError> {
-        Ok(self.0.transform(Self::placed(element)?))
+        Ok(self.scope.transform(Self::placed(element)?))
     }
 
     fn shape(&self, element: &ElementView<'a>) -> Result<AppliedShape<'a>, RenderError> {
         Ok(match Self::placed(element)? {
-            Placed::Shape(s) => self.0.shape_properties(s),
-            Placed::Picture(pic) => self.0.picture_properties(pic),
-            Placed::Connector(c) => self.0.connector_properties(c),
+            Placed::Shape(s) => self.scope.shape_properties(s),
+            Placed::Picture(pic) => self.scope.picture_properties(pic),
+            Placed::Connector(c) => self.scope.connector_properties(c),
             Placed::Frame(_) => return Err(RenderError::ForeignElement(element.kind)),
         })
     }
@@ -74,7 +100,7 @@ impl<'a> Inheritance<'a> for SlideScope<'a> {
 
     fn body(&self, element: &ElementView<'a>) -> Result<AppliedBody<'a>, RenderError> {
         match Self::placed(element)? {
-            Placed::Shape(s) => Ok(self.0.body_properties(s)),
+            Placed::Shape(s) => Ok(self.scope.body_properties(s)),
             _ => Err(RenderError::ForeignElement(element.kind)),
         }
     }
@@ -87,22 +113,26 @@ impl<'a> Inheritance<'a> for SlideScope<'a> {
     }
 
     fn theme(&self) -> Theme<'a> {
-        self.0.theme()
+        self.scope.theme()
+    }
+
+    fn rels(&self, source: Source<'a>) -> &'a [Relationship] {
+        self.scope.rels(source)
     }
 
     fn text_body(&self, element: &ElementView<'a>) -> Result<Option<TextBody>, RenderError> {
-        shape_text_body(&self.0, Self::shape_of(element)?).map_err(RenderError::from)
+        shape_text_body(self.words(), Self::shape_of(element)?).map_err(RenderError::from)
     }
 
     fn empty_text_body(&self, element: &ElementView<'a>) -> Result<Option<TextBody>, RenderError> {
-        bare_shape_text_body(&self.0, Self::shape_of(element)?).map_err(RenderError::from)
+        bare_shape_text_body(self.words(), Self::shape_of(element)?).map_err(RenderError::from)
     }
 
     fn text_paint(
         &self,
         element: &ElementView<'a>,
     ) -> Result<Option<Vec<ParagraphPaint<'a>>>, RenderError> {
-        Ok(shape_text_paint(&self.0, Self::shape_of(element)?)?)
+        Ok(shape_text_paint(self.words(), Self::shape_of(element)?)?)
     }
 }
 

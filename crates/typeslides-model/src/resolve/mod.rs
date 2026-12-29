@@ -24,7 +24,7 @@ use std::sync::Arc;
 
 use typecore_model::resolve::{
     Applied, AppliedLine, AppliedShape, ColorError, DefaultRule, DrawingDefaults, Effects, Fill,
-    LineJoin, Palette, Source, Theme, Themed, Typeface, fonts,
+    LineJoin, Palette, Source, Theme, Themed, Typeface,
 };
 
 use crate::deck::{Deck, Layout};
@@ -40,7 +40,7 @@ pub use parts::NOTES_MASTER_KEY;
 use parts::{MasterPart, OwnPart};
 pub use shape::{Background, PRESENTATION_DRAWING_DEFAULTS};
 pub use table::{
-    AppliedCell, CellFill, CellPosition, Edge, Region, regions, table_style, table_style_of,
+    AppliedCell, CellFill, CellPosition, Edge, Region, StyleOfTable, regions, table_style,
 };
 
 /// The stages of a presentation's inheritance, as `Origin::stage` names them.
@@ -179,6 +179,8 @@ pub struct Scope<'a> {
     layout: Option<&'a Layout>,
     slide: Option<OwnPart<'a>>,
     above: Arc<Above<'a>>,
+    /// The theme the part's elements are drawn in instead of its own ([`Scope::drawn_in`]).
+    drawn_in: Option<Theme<'a>>,
 }
 
 impl<'a> Scope<'a> {
@@ -205,6 +207,7 @@ impl<'a> Scope<'a> {
             layout: Some(layout),
             slide: Some(OwnPart::Slide(slide)),
             above: Arc::new(Above::of(Some(layout), master.c_sld())),
+            drawn_in: None,
         })
     }
 
@@ -225,6 +228,7 @@ impl<'a> Scope<'a> {
             layout: Some(l),
             slide: None,
             above: Arc::new(Above::of(None, master.c_sld())),
+            drawn_in: None,
         })
     }
 
@@ -240,61 +244,12 @@ impl<'a> Scope<'a> {
             layout: None,
             slide: None,
             above: Arc::default(),
+            drawn_in: None,
         })
     }
 
     pub fn deck(&self) -> &'a Deck {
         self.deck
-    }
-
-    /// The key of the master this scope inherits from.
-    fn master_key(&self) -> &'a str {
-        self.master.key()
-    }
-
-    /// The overrides of this scope's theme, nearest first: the slide's, then its
-    /// layout's.
-    fn theme_overrides(&self) -> impl Iterator<Item = &'a a::BaseStylesOverride> {
-        let slide = self.slide.and_then(OwnPart::theme_override);
-        let layout = self.layout.and_then(|l| l.theme_override.as_ref());
-        slide.into_iter().chain(layout)
-    }
-
-    /// The nearest theme override stating a scheme, else the master's theme's.
-    fn theme_scheme<T>(
-        &self,
-        of_override: impl Fn(&'a a::BaseStylesOverride) -> Option<&'a T>,
-        of_theme: impl Fn(&'a a::BaseStyles) -> Option<&'a T>,
-    ) -> Option<&'a T> {
-        self.theme_overrides().find_map(of_override).or_else(|| {
-            self.master
-                .theme()
-                .theme_elements
-                .as_deref()
-                .and_then(of_theme)
-        })
-    }
-
-    /// The theme's font scheme: the slide's override, the layout's, then the master's
-    /// theme.
-    pub fn font_scheme(&self) -> Option<&'a a::FontScheme> {
-        self.theme_scheme(|o| o.font_scheme.as_deref(), |t| t.font_scheme.as_deref())
-    }
-
-    /// The theme's colour scheme, by the same order as [`Scope::font_scheme`].
-    pub fn color_scheme(&self) -> Option<&'a a::ColorScheme> {
-        self.theme_scheme(|o| o.clr_scheme.as_deref(), |t| t.clr_scheme.as_deref())
-    }
-
-    /// The theme's format scheme, by the same order as [`Scope::font_scheme`].
-    pub fn format_scheme(&self) -> Option<&'a a::StyleMatrix> {
-        self.theme_scheme(|o| o.fmt_scheme.as_deref(), |t| t.fmt_scheme.as_deref())
-    }
-
-    /// A stated face, a theme token resolved against this scope's theme for a run in
-    /// `lang`.
-    pub fn typeface(&self, font: &'a a::TextFont, lang: Option<&str>) -> Option<Typeface<'a>> {
-        fonts::stated(font, self.font_scheme(), lang)
     }
 
     /// The relationships of the part a value from `source` was stated in, which is where
@@ -317,8 +272,11 @@ impl<'a> Scope<'a> {
                 // A stage no presentation states has no part's XML here.
                 _ => &[],
             },
-            // The deck keeps no relationships of a theme part of its own.
-            Source::TableStyle | Source::Theme(_) | Source::Default(_) => &[],
+            // A style of the deck's list; one a table holds itself is found where the table is
+            // (`Scope::table_style_of`).
+            Source::TableStyle => &self.deck.table_styles_rels,
+            Source::Theme(_) => self.theme().format_rels,
+            Source::Default(_) => &[],
         }
     }
 
@@ -485,12 +443,30 @@ impl<'a> Placed<'a> {
         self.nv_pr()?.ph.as_deref()
     }
 
+    /// The node's `p:spPr`; a graphic frame has none.
+    fn properties(self) -> Option<&'a a::ShapeProperties> {
+        match self {
+            Placed::Shape(s) => s.sp_pr.as_deref(),
+            Placed::Picture(s) => s.sp_pr.as_deref(),
+            Placed::Connector(s) => s.sp_pr.as_deref(),
+            Placed::Frame(_) => None,
+        }
+    }
+
+    /// The node's `p:style`; a graphic frame has none.
+    fn style(self) -> Option<&'a a::ShapeStyle> {
+        match self {
+            Placed::Shape(s) => s.style.as_deref(),
+            Placed::Picture(s) => s.style.as_deref(),
+            Placed::Connector(s) => s.style.as_deref(),
+            Placed::Frame(_) => None,
+        }
+    }
+
     fn xfrm(self) -> Option<&'a a::Transform2D> {
         match self {
-            Placed::Shape(s) => s.sp_pr.as_deref()?.xfrm.as_deref(),
-            Placed::Picture(s) => s.sp_pr.as_deref()?.xfrm.as_deref(),
             Placed::Frame(s) => s.xfrm.as_deref(),
-            Placed::Connector(s) => s.sp_pr.as_deref()?.xfrm.as_deref(),
+            _ => self.properties()?.xfrm.as_deref(),
         }
     }
 

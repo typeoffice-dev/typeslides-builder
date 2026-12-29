@@ -47,7 +47,7 @@ pub(crate) fn tc(attrs: &str, inner: &str) -> String {
 }
 
 /// A `a:tcPr` holding `inner`.
-pub(super) fn tc_pr(inner: &str) -> String {
+pub(crate) fn tc_pr(inner: &str) -> String {
     format!("<a:tcPr>{inner}</a:tcPr>")
 }
 
@@ -70,7 +70,7 @@ pub(super) fn line(tag: &str, hex: &str) -> String {
 }
 
 /// A table style stated inside `a:tblPr`, holding `parts`.
-pub(super) fn inline_style(parts: &str) -> String {
+pub(crate) fn inline_style(parts: &str) -> String {
     format!(
         r#"<a:tableStyle styleId="{{ABCDEF00-0000-0000-0000-000000000000}}" styleName="Probe">{parts}</a:tableStyle>"#
     )
@@ -209,6 +209,6 @@ pub(super) fn filled_x(drawn: &Rendered, hex: &str) -> f64 {
 }
 
 /// Every item of the drawing at any depth with its map to the slide.
-pub(super) fn everything(drawn: &Rendered) -> Vec<(Affine, &Item)> {
+pub(crate) fn everything(drawn: &Rendered) -> Vec<(Affine, &Item)> {
     all(drawn)
 }

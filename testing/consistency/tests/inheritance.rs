@@ -41,7 +41,7 @@ struct Counts {
 
 /// Compares every element under `group` and its groups.
 fn compare<'a>(scope: Scope<'a>, group: &'a p::GroupShape, counts: &mut Counts) {
-    let slide = SlideScope(scope.clone());
+    let slide = SlideScope::new(scope.clone());
     for child in &group.choice {
         let (view, placed) = match child {
             p::GroupShapeChoiceChoice::Sp(s) => {
@@ -132,7 +132,7 @@ fn a_view_over_another_element_is_refused() {
     let mut view = presentation::picture_view(&picture);
     view.kind = ElementKind::Shape;
     assert!(matches!(
-        SlideScope(scope).frame(&view),
+        SlideScope::new(scope).frame(&view),
         Err(RenderError::ForeignElement(ElementKind::Shape))
     ));
 }

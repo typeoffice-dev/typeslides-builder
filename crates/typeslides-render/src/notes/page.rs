@@ -214,7 +214,7 @@ pub(super) fn draw_notes(
         r.frame_content = Some(&walker);
         let mut items = draw_background(&mut r, walker.colour, &scope, page_tree, width, height)?;
         let master_part =
-            SlidePart::new(master_scope.clone(), NOTES_MASTER_KEY, &master.rels, false);
+            SlidePart::new(scope.master_under(), NOTES_MASTER_KEY, &master.rels, false);
         if let Some(tree) = master_tree
             && scope.shows_master_shapes().value
         {

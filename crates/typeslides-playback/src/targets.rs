@@ -517,16 +517,16 @@ struct Shapes<'d> {
 impl<'d> Shapes<'d> {
     fn of(deck: &'d Deck, index: usize, holder: Holder) -> Option<Self> {
         let slide = deck.slides.get(index)?;
+        let own = Scope::slide(deck, index).ok()?;
         let (scope, c_sld) = match holder {
-            Holder::Slide => (Scope::slide(deck, index).ok()?, &slide.slide.c_sld),
+            Holder::Slide => (own, &slide.slide.c_sld),
             Holder::Layout | Holder::Master => {
                 let (m, l) = made_from(deck, slide)?;
                 let master = &deck.masters[m];
                 if holder == Holder::Layout {
-                    let scope = Scope::layout(deck, m, l).ok()?;
-                    (scope, &master.layouts[l].layout.c_sld)
+                    (own.layout_under()?, &master.layouts[l].layout.c_sld)
                 } else {
-                    (Scope::master(deck, m).ok()?, &master.master.c_sld)
+                    (own.master_under(), &master.master.c_sld)
                 }
             }
         };
@@ -769,6 +769,7 @@ pub(crate) fn inherited(deck: &Deck, index: usize) -> Option<Inherited> {
     let (m, l) = made_from(deck, slide)?;
     let master = &deck.masters[m];
     let layout = &master.layouts[l];
+    let own = Scope::slide(deck, index).ok()?;
     let own_tree = slide
         .slide
         .c_sld
@@ -784,20 +785,20 @@ pub(crate) fn inherited(deck: &Deck, index: usize) -> Option<Inherited> {
         (
             LAYOUT,
             shows_master,
-            Scope::layout(deck, m, l).ok(),
+            own.layout_under()?,
             layout.layout.c_sld.as_deref(),
             &layout.key,
         ),
         (
             MASTER,
             shows_master && layout.layout.show_master_sp.unwrap_or(true),
-            Scope::master(deck, m).ok(),
+            own.master_under(),
             master.master.c_sld.as_deref(),
             &master.key,
         ),
     ];
     for (name, shown, scope, c_sld, key) in parts {
-        let (Some(scope), Some(tree)) = (scope, c_sld.and_then(|c| c.sp_tree.as_deref())) else {
+        let Some(tree) = c_sld.and_then(|c| c.sp_tree.as_deref()) else {
             continue;
         };
         let mut drawn = BTreeMap::new();

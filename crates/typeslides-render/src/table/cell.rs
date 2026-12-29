@@ -5,13 +5,13 @@ use typecore_draw::{EdgeMode, Group, Item, Path, Rect};
 use typecore_model::resolve::SchemaColor;
 use typecore_model::resolve::Source;
 use typecore_text::drawn::frame::ShapeBox;
-use typeslides_model::resolve::AppliedCell;
+use typeslides_model::resolve::{AppliedCell, StyleOfTable};
 use typeslides_text::applied::{cell_text_body, cell_text_paint};
 use typeslides_text::table::cell_body_properties;
 
-use super::at;
 use super::edges::{edges, segment};
 use super::grid::Placed;
+use super::{at, rels_of};
 use crate::slide::{Place, Renderer, SlidePart};
 use typecore_render::error::RenderError;
 use typecore_render::fill::{Notes, Placement};
@@ -22,18 +22,27 @@ use typecore_render::spec::{FillSpec, Paints};
 use typecore_render::text::{BodyInput, body_items, composed_body};
 use typecore_render::three_d::{self, Solid, Solids};
 
+/// The table a cell lies in, as it is drawn.
+#[derive(Clone, Copy)]
+pub(super) struct Sheet<'c, 'a> {
+    /// Where the table is drawn: its frame's map to the slide.
+    pub place: &'c Place<'a>,
+    /// True when the table lands axis-aligned on the slide.
+    pub crisp: bool,
+    /// The table's width and height in px.
+    pub size: (f64, f64),
+}
+
 /// What one cell is drawn from.
 pub(super) struct Cell<'c, 'a> {
     /// The key the table is drawn under.
     pub key: &'c str,
     pub part: &'c SlidePart<'a>,
     pub paints: &'c Paints<'c>,
+    pub style: Option<&'c StyleOfTable<'c>>,
     pub placed: &'c Placed<'a>,
     pub applied: &'c AppliedCell<'c>,
-    /// Where the table is drawn: its frame's map to the slide.
-    pub table_place: &'c Place<'a>,
-    /// True when the table lands axis-aligned on the slide.
-    pub crisp: bool,
+    pub sheet: Sheet<'c, 'a>,
 }
 
 /// A cell's items, and its `lnR`, which is drawn after its row.
@@ -54,14 +63,14 @@ impl<'a> Cell<'_, 'a> {
     ) -> Result<DrawnCell, RenderError> {
         let (part, placed, applied) = (self.part, self.placed, self.applied);
         let (x, y, w, h) = (placed.x, placed.y, placed.w, placed.h);
-        let fill = match applied
-            .fill
-            .as_ref()
-            .and_then(|f| part.scope.cell_fill(f.value))
-        {
-            Some(t) => self
-                .paints
-                .fill(t.value, t.placeholder_color.map(SchemaColor::from))?,
+        let stated = applied.fill.clone();
+        let fill = match stated.and_then(|fill| part.scope.cell_fill(fill)) {
+            Some(fill) => {
+                let color = fill.value.placeholder_color.map(SchemaColor::from);
+                self.paints
+                    .found_in(rels_of(&part.scope, self.style, fill.source))
+                    .fill(fill.value.value, color)?
+            }
             None => FillSpec::None,
         };
         // A `a:cell3D` lights the cell's face: the bevel is drawn over the
@@ -71,17 +80,10 @@ impl<'a> Cell<'_, 'a> {
             .cell_3d
             .as_ref()
             .map(|c| three_d::of_cell(c.value, c.source == Source::Own));
-        let mut items = face(
-            r,
-            &fill,
-            (x, y, w, h),
-            (self.table_place, self.crisp),
-            three_d.as_ref(),
-            notes,
-        )?;
+        let mut items = face(r, &fill, (x, y, w, h), self.sheet, three_d.as_ref(), notes)?;
 
         let edges = edges(self.paints, &part.scope, applied)?;
-        let stroke_scale = self.table_place.stroke_scale;
+        let stroke_scale = self.sheet.place.stroke_scale;
         let mut stroke =
             |o: &Option<_>, from, to, out: &mut Vec<Item>| -> Result<(), RenderError> {
                 if let Some(outline) = o {
@@ -156,12 +158,13 @@ impl<'a> Cell<'_, 'a> {
         {
             composed_body(&mut body, &mut paints, edits, &state.fields);
         }
+        let table = self.sheet.place;
         let place = Place {
-            to_page: self.table_place.to_page.then(at(placed.x, placed.y)),
-            ancestors: self.table_place.ancestors.clone(),
-            stroke_scale: self.table_place.stroke_scale,
+            to_page: table.to_page.then(at(placed.x, placed.y)),
+            ancestors: table.ancestors.clone(),
+            stroke_scale: table.stroke_scale,
             scene: None,
-            grouped: self.table_place.grouped,
+            grouped: table.grouped,
         };
         let drawn = body_items(
             r,
@@ -205,13 +208,13 @@ impl<'a> Cell<'_, 'a> {
     }
 }
 
-/// A rectangle `(x, y, w, h)` of the table filled with `fill`, lit by
+/// A rectangle `(x, y, w, h)` of the table `sheet` filled with `fill`, lit by
 /// `three_d` where it has one, drawn in its own space at its top left.
 pub(super) fn face(
     r: &mut Renderer<'_>,
     fill: &FillSpec,
     (x, y, w, h): (f64, f64, f64, f64),
-    (table, crisp): (&Place<'_>, bool),
+    sheet: Sheet<'_, '_>,
     three_d: Option<&three_d::ThreeD>,
     notes: &mut Notes,
 ) -> Result<Vec<Item>, RenderError> {
@@ -225,11 +228,15 @@ pub(super) fn face(
             rotation: 0.0,
             // A pattern in a cell lays its tiles on the slide's grid, as a
             // shape's does.
-            to_page: Some(table.to_page.then(at(x, y))),
+            to_page: Some(sheet.place.to_page.then(at(x, y))),
+            // PowerPoint 16.114 ran the tiles of a picture on from the table's corner
+            // across its cells, and stretched a picture over each cell
+            // (`testing/powerpoint-probes/theme-overrides`, `table`).
+            tiled_in: Some(Rect::new(-x, -y, sheet.size.0, sheet.size.1)),
         },
-        stroke_scale: table.stroke_scale,
+        stroke_scale: sheet.place.stroke_scale,
         drawing_defaults: r.drawing_defaults,
-        crisp: crisp && three_d.is_none(),
+        crisp: sheet.crisp && three_d.is_none(),
         outline_edges: EdgeMode::Smooth,
         align: Align::Centre,
         clip: rect.clone(),

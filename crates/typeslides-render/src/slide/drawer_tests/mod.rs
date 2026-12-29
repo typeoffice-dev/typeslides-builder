@@ -3,6 +3,7 @@
 
 mod boxes;
 mod diagram;
+mod files_of_parts;
 mod grouped_effects;
 mod model3d;
 pub(crate) mod picture;

@@ -84,7 +84,7 @@ impl<'a> FrameContent<'a> for Walker<'a> {
                 return Ok(Some(Vec::new()));
             }
         };
-        let shapes_part = SlidePart::of(part.with_rels(shapes.rels), scope);
+        let shapes_part = SlidePart::of_frame(part, shapes, scope);
         let shapes_place = Place {
             to_page,
             ancestors: vec![presentation::group_view(&shapes.tree)],
