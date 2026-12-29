@@ -14,11 +14,12 @@ impl<'d> Assembly<'d> {
         let mut slide_parts: Vec<Pending> = Vec::new();
         // The slide relationship each diagram's drawing is related by.
         let mut drawing_rels: BTreeMap<usize, String> = BTreeMap::new();
-        let mut comment_roots: Vec<(String, &'static str, Root)> = Vec::new();
+        let mut comment_parts: Vec<Pending> = Vec::new();
         let mut legacy_number = 0;
         let mut last_idx: BTreeMap<i64, i64> = BTreeMap::new();
         for (i, slide) in deck.slides.iter().enumerate() {
             let number = i + 1;
+            let name = format!("ppt/slides/slide{number}.xml");
             let r_id = self
                 .presentation_rels
                 .add(rel::SLIDE, format!("slides/slide{number}.xml"));
@@ -40,27 +41,17 @@ impl<'d> Assembly<'d> {
                     && deck.diagrams.get(*i).is_some_and(|d| d.drawing.is_some())
                     && !drawing_rels.contains_key(i)
                 {
-                    let target = relative(
-                        &format!("ppt/slides/slide{number}.xml"),
-                        &diagram_drawing::part_name(*i),
-                    );
+                    let target = relative(&name, &diagram_drawing::part_name(*i));
                     drawing_rels.insert(*i, rels.add(diagram_drawing::REL, target));
                 }
             }
             if let Some(o) = &slide.theme_override {
-                self.override_number += 1;
-                let override_number = self.override_number;
-                rels.add(
-                    rel::THEME_OVERRIDE,
-                    format!("../theme/themeOverride{override_number}.xml"),
-                );
-                slide_parts.push(theme_override_part(override_number, o));
+                slide_parts.push(self.overrides.related(&name, &mut rels, o));
             }
             let slide_id = FIRST_SLIDE_ID + i as i64;
             let mut part = slide.slide.clone();
             name_elements(&mut part.c_sld, language);
             let c_id = creation_id(&mut part, &slide.key);
-            let mut comment_parts = Vec::new();
             if !slide.comments.is_empty() {
                 let file = format!("modernComment_{slide_id}_{c_id:X}.xml");
                 let r_id = rels.add(rel::COMMENTS, format!("../comments/{file}"));
@@ -91,6 +82,8 @@ impl<'d> Assembly<'d> {
                         cm: comments,
                         ..Default::default()
                     })),
+                    Relationships::default(),
+                    slide.comment_rels.clone(),
                 ));
             }
             if !slide.legacy_comments.is_empty() {
@@ -112,45 +105,49 @@ impl<'d> Assembly<'d> {
                         cm: slide.legacy_comments.clone(),
                         ..Default::default()
                     })),
+                    Relationships::default(),
+                    Vec::new(),
                 ));
             }
             // The notes slide is related after every relationship the slide's own XML names
             // (a modern comment list), so adding or taking out a slide's notes renumbers none
             // of them and leaves the slide part's bytes as they were.
-            let notes_part = slide.notes.as_ref().map(|notes| {
+            let mut notes_parts: Vec<Pending> = Vec::new();
+            if let Some(notes) = &slide.notes {
                 notes_number += 1;
-                rels.add(
-                    rel::NOTES_SLIDE,
-                    format!("../notesSlides/notesSlide{notes_number}.xml"),
-                );
+                let notes_name = format!("ppt/notesSlides/notesSlide{notes_number}.xml");
+                rels.add(rel::NOTES_SLIDE, relative(&name, &notes_name));
                 let mut notes_rels = Relationships::avoiding(&notes.rels);
                 notes_rels.add(rel::NOTES_MASTER, "../notesMasters/notesMaster1.xml".into());
-                notes_rels.add(rel::SLIDE, format!("../slides/slide{number}.xml"));
+                notes_rels.add(rel::SLIDE, relative(&notes_name, &name));
+                if let Some(o) = &notes.theme_override {
+                    let part = self.overrides.related(&notes_name, &mut notes_rels, o);
+                    notes_parts.push(part);
+                }
                 let mut part = notes.notes.clone();
                 name_elements(&mut part.c_sld, language);
-                (
-                    format!("ppt/notesSlides/notesSlide{notes_number}.xml"),
+                notes_parts.push((
+                    notes_name,
                     content_type::NOTES_SLIDE,
                     Root::NotesSlide(Box::new(part)),
                     notes_rels,
                     notes.rels.clone(),
-                )
-            });
+                ));
+            }
             slide_parts.push((
-                format!("ppt/slides/slide{number}.xml"),
+                name,
                 content_type::SLIDE,
                 Root::Slide(Box::new(part)),
                 rels,
                 slide.rels.clone(),
             ));
-            slide_parts.extend(notes_part);
-            comment_roots.extend(comment_parts);
+            slide_parts.extend(notes_parts);
         }
         self.slide_ids = slide_ids;
         self.slide_rels = slide_rels;
         self.slide_parts.extend(slide_parts);
         self.drawing_rels = drawing_rels;
-        self.comment_roots = comment_roots;
+        self.comment_parts = comment_parts;
         self.last_idx = last_idx;
     }
 }

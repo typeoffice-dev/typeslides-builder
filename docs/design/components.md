@@ -275,13 +275,13 @@ export default function Results() {
 | --- | --- | --- | --- |
 | `Presentation` | 프레젠테이션 | 슬라이드 크기, 발표자 노트 크기, 기본 텍스트 스타일, 인쇄 설정, 문서 속성, 포함 글꼴, 사용자 지정 XML 자산, 태그. 쇼 설정은 자식 `PresentationProperties`, 보기 설정은 자식 `ViewProperties`가 쓴다 | 없음 |
 | `Theme` | 테마 | 색 체계, 글꼴 체계, 서식 체계(채우기, 선, 효과, 배경 채우기 목록) | 없음 |
-| `ThemeOverride` | 테마 재정의 | 슬라이드 레이아웃, 슬라이드, 차트가 마스터 테마 대신 쓰는 색 체계, 글꼴 체계, 서식 체계 | 없음 |
+| `ThemeOverride` | 테마 재정의 | 슬라이드 레이아웃, 슬라이드, 발표자 노트, 차트, 확장 차트가 원래 적용되는 테마 대신 쓰는 색 체계, 글꼴 체계, 서식 체계 | 없음 |
 | `Master` | 마스터 | `id`, 색 대응, 텍스트 스타일(제목, 본문, 기타), 배경, 머리글/바닥글 표시, 도형과 개체 틀 | 자식 `Theme` |
 | `Layout` | 슬라이드 레이아웃 | `id`, 이름, 형식(`ST_SlideLayoutType`), 일치 이름, 색 대응 재정의, 배경, 마스터 도형 표시, 도형과 개체 틀 | 마스터, 자식 `ThemeOverride` |
 | `NotesMaster`, `HandoutMaster` | 발표자 노트 마스터, 유인물 마스터 | 테마, 색 대응, 텍스트 스타일, 머리글/바닥글 표시, 도형과 개체 틀 | 자식 `Theme` |
 | `Section` | 섹션 | 이름. 자식이 그 섹션의 슬라이드다 | 없음 |
 | `Slide` | 슬라이드 | `layout`(슬라이드 레이아웃 키), 배경, 숨김, 색 대응 재정의, 화면 전환, 도형 | 슬라이드 레이아웃, 자식 `ThemeOverride` |
-| `Notes` | 발표자 노트 | 본문 개체 틀의 텍스트, 도형 | 발표자 노트 마스터 |
+| `Notes` | 발표자 노트 | 본문 개체 틀의 텍스트, 도형, 색 대응 재정의 | 발표자 노트 마스터, 자식 `ThemeOverride` |
 | `CustomShow` | 사용자 지정 쇼 | `name`, `slides`(슬라이드 키 목록) | 없음 |
 | `Comment` | 최신 메모(`p188`) | `id`(중괄호로 감싼 GUID), `author`, `initials`, `created`(UTC로 적은 ISO 날짜와 시각), `status`(`active` · `resolved` · `closed`), `pos`(길이), 자식 텍스트 또는 `P`, `replies`(`{ id, author, initials, created, text }` 목록. `created`는 UTC다. 빈 목록도 빈 답글 목록으로 쓴다) | 없음 |
 | `LegacyComment` | 레거시 메모(`p:cm`) | `author`, `initials`, `created`(현지 시각), `pos`(1/576인치 단위의 정수), 자식 텍스트 | 없음 |
@@ -770,9 +770,9 @@ props 이름은 taffy `Style` 필드에 대응하는 CSS 속성 이름을 camelC
 | --- | --- |
 | 슬라이드, 레이아웃, 마스터의 공통 슬라이드 데이터 | 도형은 자식, 나머지는 `cSld` prop. 도형 트리 자체의 속성은 `cSld.spTree` |
 | 차트를 보여 주는 그래픽 프레임 | `Chart`와, 자식으로 둔 차트 스타일, 차트 색, 차트 안 도형, 테마 재정의 파트. 프레임은 `graphicFrame`으로 그대로 두고, 통합 문서가 없는 차트는 `workbook={false}` |
-| 확장 차트를 보여 주는 그래픽 프레임 | `ExtendedChart`와, 자식으로 둔 차트 스타일과 차트 색 파트. 프레임은 `graphicFrame`으로 그대로 둔다 |
+| 확장 차트를 보여 주는 그래픽 프레임 | `ExtendedChart`와, 자식으로 둔 차트 스타일, 차트 색, 테마 재정의 파트. 프레임은 `graphicFrame`으로 그대로 둔다 |
 | SmartArt를 보여 주는 그래픽 프레임 | `Diagram`과, 자식으로 둔 그 파트들 |
-| 메모와 메모 작성자 | 메모 파트와 작성자 파트의 스키마 목록 컴포넌트 |
+| 메모와 메모 작성자 | 메모 파트와 작성자 파트의 스키마 목록 컴포넌트. 메모 글의 링크는 `rId`에 주소나 `slide:<키>`를 쓰고, 빌더는 메모 파트의 관계로 만든다 |
 | 태그 목록 참조 | 이름이 오름차순이면 `{ 이름: 값 }`, 아니면 목록 순서대로 `[[이름, 값], ...]` |
 | 프레젠테이션 속성, 보기 속성, 표 스타일, 유인물 마스터 | `Presentation`의 자식 |
 | 문서 속성과 축소판, 프린터 설정, 사용자 지정 XML 데이터 | `Presentation`의 `documentFiles`, `printerSettings`, `customXml` |
@@ -784,7 +784,7 @@ props 이름은 taffy `Style` 필드에 대응하는 CSS 속성 이름을 camelC
 | 도형 번호로 도형을 가리키는 필드(타이밍 대상, 연결선 끝, 컨트롤, OLE 개체) | `cNvPr/@id`가 그 번호인 도형의 키. 그런 도형이 없는 값과 VML 도형 아이디는 쓴 그대로 |
 | `inkXml` 관계로 연결한 잉크 파일 | 콘텐츠 파트의 `rId`에 `inkXml:`을 붙인 파일 경로(`inkXml:ink/ink1.xml`). 접두사가 없는 경로는 사용자 지정 XML 관계의 잉크로 쓴다([model.md](model.md) 「그림과 미디어」) |
 | 스킴 없는 외부 대상(연결한 통합 문서 `Книга1`, Windows 경로) | 대상 앞에 `external:`을 쓴다(`external:Книга1`). 접두사가 없으면 덱 폴더의 파일 경로로 읽는다. 패키지 바깥의 통합 문서를 가리키는 `c:externalData`는 빌더가 OLE 개체 관계로 연결한다 |
-| 테마와 SmartArt 데이터·그림 파트가 참조하는 그림 | 각 파트 컴포넌트(`Theme`, `Diagram`의 자식)의 `rEmbed`에 덱 경로. 빌더는 그 파트의 관계로 만든다. HD Photo 파일(`.wdp`)은 `hdphoto` 관계로 연결한다 |
+| 테마, 테마 재정의, 표 스타일, SmartArt 데이터·그림 파트가 참조하는 그림 | 각 파트 컴포넌트(`Theme`, `ThemeOverride`, `TableStyleList`, `Diagram`의 자식)의 `rEmbed`에 덱 경로. 빌더는 그 파트의 관계로 만든다. HD Photo 파일(`.wdp`)은 `hdphoto` 관계로 연결한다 |
 | 요소의 기본과 다른 관계 형식으로 연결한 미디어 파일 | `a:videoFile`은 비디오, `a:audioFile`은 오디오, `p14:media`는 미디어 관계로 파일을 연결한다. 패키지가 다른 관계 형식으로 연결했으면 `rLink`나 `rEmbed`의 경로 앞에 그 형식의 이름과 `:`을 쓴다(`video:media/clip.mp4`, `audio:`, `media:`). 기본 형식이면 경로만 쓰고, 빌더는 쓴 형식으로 관계를 만든다 |
 
 빌더는 이 형태를 다시 같은 덱으로 만든다. 같은 패키지 폴더에 이미 있는 파일은 이름을 유지하고, 기록한

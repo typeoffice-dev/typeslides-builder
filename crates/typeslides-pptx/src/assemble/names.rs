@@ -141,16 +141,30 @@ impl Names {
 /// the deck's own.
 pub(super) type Pending = (String, &'static str, Root, Relationships, Vec<Relationship>);
 
-/// The theme override part numbered `number`, which relates nothing.
-pub(super) fn theme_override_part(
-    number: usize,
-    theme_override: &a::BaseStylesOverride,
-) -> Pending {
-    (
-        format!("ppt/theme/themeOverride{number}.xml"),
-        content_type::THEME_OVERRIDE,
-        Root::Drawing(DrawingRoot::ThemeOverride(Box::new(theme_override.clone()))),
-        Relationships::avoiding(&[]),
-        Vec::new(),
-    )
+/// The theme override parts written so far.
+#[derive(Debug, Default)]
+pub(super) struct Overrides(usize);
+
+impl Overrides {
+    /// The part of `theme_override`, numbered after those before, for `part` to relate through
+    /// `rels`.
+    pub(super) fn related(
+        &mut self,
+        part: &str,
+        rels: &mut Relationships,
+        theme_override: &ThemeOverride,
+    ) -> Pending {
+        self.0 += 1;
+        let name = format!("ppt/theme/themeOverride{}.xml", self.0);
+        rels.add(rel::THEME_OVERRIDE, relative(part, &name));
+        (
+            name,
+            content_type::THEME_OVERRIDE,
+            Root::Drawing(DrawingRoot::ThemeOverride(Box::new(
+                theme_override.styles.clone(),
+            ))),
+            Relationships::default(),
+            theme_override.rels.clone(),
+        )
+    }
 }

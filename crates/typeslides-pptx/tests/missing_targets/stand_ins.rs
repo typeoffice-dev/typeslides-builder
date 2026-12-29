@@ -1,6 +1,6 @@
-//! What stands in for a choice whose content the package lacks, and the parts the deck holds
-//! without their relationships.
+//! What stands in for a choice whose content the package lacks, and the pictures table styles name.
 
+use typecore_model::relationship::RelTarget;
 use typeslides_pptx::{disassemble, read};
 
 use super::{Change, SHOWS, SLIDE, changed, dangling, deck, on_the_slide, text, written};
@@ -163,19 +163,19 @@ const PICTURED: &str = concat!(
     "<a:blip r:embed=\"rId1\"/><a:stretch/></a:blipFill></a:fill></a:tblBg></a:tblStyle>",
 );
 
-/// The deck holds table styles without relationships: each they have is told, whether what it leads
-/// to is in the package or not, and so is one they name and lack.
+/// The pictures of the table styles are read and written with them. A fill whose picture or whose
+/// relationship the package lacks stays and names nothing, as PowerPoint 16.114 leaves it.
 #[test]
-fn a_picture_the_table_styles_name_is_told() {
+fn the_pictures_of_the_table_styles_stay_and_a_lost_one_is_told() {
     let image = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image";
-    let related = format!("{STYLES}: a relationship of type {image} to {PICTURE}");
+    let lost = format!("{STYLES}: a relationship to {PICTURE}, which the package lacks");
     let lacking = format!(
         "{STYLES}: r:embed of a:blip: it names the relationship \"rId1\", which the part lacks"
     );
-    for (relationship, picture, line) in [
-        (true, true, &related),
-        (true, false, &related),
-        (false, false, &lacking),
+    for (relationship, picture, told) in [
+        (true, true, None),
+        (true, false, Some(&lost)),
+        (false, false, Some(&lacking)),
     ] {
         let bytes = edited(&deck(SHOWS), |files| {
             let styles = String::from_utf8(files[STYLES].clone()).unwrap();
@@ -196,12 +196,31 @@ fn a_picture_the_table_styles_name_is_told() {
             }
         });
         let back = disassemble(&read(&bytes).unwrap()).unwrap();
-        let of_styles: Vec<&String> = back
-            .dropped
-            .iter()
-            .filter(|told| told.contains(STYLES) || told.contains(PICTURE))
-            .collect();
-        assert_eq!(of_styles, [line], "{relationship} {picture}");
+        assert_eq!(Vec::from_iter(&back.dropped), Vec::from_iter(told));
+        let held = back.deck.table_styles_rels.iter().map(|rel| {
+            let RelTarget::Asset(path) = &rel.target else {
+                panic!("a file of the deck: {rel:?}");
+            };
+            back.deck.assets.load(path).unwrap().to_vec()
+        });
+        let pictures: Vec<Vec<u8>> = held.collect();
+        assert_eq!(
+            pictures,
+            Vec::from_iter(picture.then(|| b"a picture".to_vec()))
+        );
+
+        let package = written(&back);
+        let styles = text(&package, STYLES);
+        assert!(styles.contains("styleName=\"Pictured\""), "{styles}");
+        assert_eq!(
+            styles.contains("<a:blip r:embed=\"rId1\"/>"),
+            picture,
+            "{styles}"
+        );
+        let again = disassemble(&package).unwrap();
+        assert_eq!(again.dropped, [""; 0]);
+        assert_eq!(again.deck.table_styles, back.deck.table_styles);
+        assert_eq!(again.deck.table_styles_rels.len(), pictures.len());
     }
     let unchanged: [Change<'_>; 0] = [];
     assert_eq!(changed(SHOWS, &unchanged).dropped, [""; 0]);

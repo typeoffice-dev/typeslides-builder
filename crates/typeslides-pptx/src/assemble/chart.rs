@@ -5,22 +5,22 @@
 //! The style and colors parts are numbered after the extended charts' (`styleN.xml`,
 //! `colorsN.xml`), so the two kinds of chart never name one part; the drawings are
 //! `ppt/drawings/drawingN.xml` in chart order. A theme override takes the number after the
-//! layouts' and slides' (`ppt/theme/themeOverrideN.xml`).
+//! layouts', slides' and notes pages' (`ppt/theme/themeOverrideN.xml`).
 
 use typecore_model::schema::c;
 use typeslides_model::deck::Deck;
 
-use super::{AssembleError, Builder, Names, Relationships, content_type, rel, relative};
+use super::{AssembleError, Builder, Names, Overrides, Relationships, content_type, rel, relative};
 use crate::Root;
 use typecore_package::DrawingRoot;
 
-/// Writes every chart part with the parts beside it and its relationships; `overrides` is
-/// the number of theme override parts written before.
+/// Writes every chart part with the parts beside it and its relationships; `overrides` are the
+/// theme override parts written before.
 pub(super) fn write(
     b: &mut Builder,
     names: &Names,
     deck: &Deck,
-    mut overrides: usize,
+    overrides: &mut Overrides,
 ) -> Result<(), AssembleError> {
     let mut drawings = 0;
     for (i, chart) in deck.charts.iter().enumerate() {
@@ -71,14 +71,7 @@ pub(super) fn write(
             );
         }
         if let Some(o) = &chart.theme_override {
-            overrides += 1;
-            let override_name = format!("ppt/theme/themeOverride{overrides}.xml");
-            rels.add(rel::THEME_OVERRIDE, relative(&name, &override_name));
-            b.typed(
-                override_name,
-                content_type::THEME_OVERRIDE,
-                Root::Drawing(DrawingRoot::ThemeOverride(Box::new(o.clone()))),
-            );
+            b.write(names, overrides.related(&name, &mut rels, o))?;
         }
         b.typed(
             name.clone(),

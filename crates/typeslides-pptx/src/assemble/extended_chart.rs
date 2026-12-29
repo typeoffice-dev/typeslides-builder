@@ -1,9 +1,10 @@
 //! Extended chart parts: each written as `ppt/charts/chartExN.xml`, its chart style and
-//! chart colors parts beside it as `styleN.xml` and `colorsN.xml`, related from it.
+//! chart colors parts beside it as `styleN.xml` and `colorsN.xml`, related from it, and its
+//! theme override, which takes the number after the charts' (`ppt/theme/themeOverrideN.xml`).
 
 use typeslides_model::deck::Deck;
 
-use super::{AssembleError, Builder, Names, Relationships, content_type, rel, relative};
+use super::{AssembleError, Builder, Names, Overrides, Relationships, content_type, rel, relative};
 use crate::Root;
 use typecore_package::DrawingRoot;
 
@@ -14,9 +15,14 @@ pub(super) fn names(deck: &Deck) -> Vec<String> {
         .collect()
 }
 
-/// Writes every extended chart part with its style and colors parts and its
-/// relationships.
-pub(super) fn write(b: &mut Builder, names: &Names, deck: &Deck) -> Result<(), AssembleError> {
+/// Writes every extended chart part with the parts beside it and its relationships;
+/// `overrides` are the theme override parts written before.
+pub(super) fn write(
+    b: &mut Builder,
+    names: &Names,
+    deck: &Deck,
+    overrides: &mut Overrides,
+) -> Result<(), AssembleError> {
     for (i, chart) in deck.extended_charts.iter().enumerate() {
         let number = i + 1;
         let name = names.extended_charts[i].clone();
@@ -43,6 +49,9 @@ pub(super) fn write(b: &mut Builder, names: &Names, deck: &Deck) -> Result<(), A
                 content_type::CHART_COLOR_STYLE,
                 Root::Drawing(DrawingRoot::ChartColorStyle(Box::new(colors.clone()))),
             );
+        }
+        if let Some(o) = &chart.theme_override {
+            b.write(names, overrides.related(&name, &mut rels, o))?;
         }
         b.rels(names, &name, rels, &chart.rels, None)?;
     }

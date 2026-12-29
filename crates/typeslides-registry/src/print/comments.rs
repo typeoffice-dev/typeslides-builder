@@ -18,23 +18,38 @@ impl Printer<'_> {
             written_creation_id(&slide.slide, &slide.key),
             FIRST_SLIDE_ID + index as i64,
         );
+        let rels = &slide.comment_rels;
+        if !rels.is_empty() {
+            let list = p188::CommentList {
+                cm: slide.comments.clone(),
+                ..Default::default()
+            };
+            let xml = typecore_ooxml::write_fragment(&list, "p188:cmLst");
+            self.unnamed("a slide's comments", &xml, rels);
+        }
         let mut out = Vec::new();
         let mut raw: Vec<p188::Comment> = Vec::new();
         for c in &slide.comments {
-            match self.comment(c, &anchor) {
+            match self.comment(c, &anchor, rels) {
                 Some(node) => {
-                    self.raw_comments(&mut raw, &mut out);
+                    self.raw_comments(&mut raw, &mut out, rels);
                     out.push(Child::from(node));
                 }
                 None => raw.push(c.clone()),
             }
         }
-        self.raw_comments(&mut raw, &mut out);
+        self.raw_comments(&mut raw, &mut out, rels);
         out
     }
 
-    /// The comments of `raw` as one comments list, which leaves `raw` empty.
-    fn raw_comments(&mut self, raw: &mut Vec<p188::Comment>, out: &mut Vec<Child>) {
+    /// The comments of `raw`, which refer to files and addresses through `rels`, as one comments
+    /// list, which leaves `raw` empty.
+    fn raw_comments(
+        &mut self,
+        raw: &mut Vec<p188::Comment>,
+        out: &mut Vec<Child>,
+        rels: &[Relationship],
+    ) {
         if raw.is_empty() {
             return;
         }
@@ -42,20 +57,26 @@ impl Printer<'_> {
             cm: std::mem::take(raw),
             ..Default::default()
         };
-        out.push(Child::from(self.node(&list, "p188:cmLst", &[])));
+        out.push(Child::from(self.node(&list, "p188:cmLst", rels)));
     }
 
     /// `c` as a `Comment`, when building the element gives `c` back field for field: its GUID,
     /// an author the deck's authors list names once, its time, status, place, text and
-    /// replies, and the slide's own anchor or none.
-    fn comment(&mut self, c: &p188::Comment, anchor: &p188::CommentChoiceChoice) -> Option<Node> {
+    /// replies, and the slide's own anchor or none. `rels` is what the slide's comments refer
+    /// to.
+    fn comment(
+        &mut self,
+        c: &p188::Comment,
+        anchor: &p188::CommentChoiceChoice,
+        rels: &[Relationship],
+    ) -> Option<Node> {
         let id = c.id.as_deref().filter(|id| is_braced_guid(id))?;
         let (author, initials) = self.listed(c.author_id.as_deref()?)?;
         let created = c.created.as_deref()?;
         let resolved = matches!(c.status, Some(p188::CommentStatus::Resolved));
         let mut replies = Vec::new();
         for r in c.reply_lst.iter().flat_map(|l| &l.reply) {
-            replies.push(Prop::Object(self.reply(r)?));
+            replies.push(Prop::Object(self.reply(r, rels)?));
         }
         let expected = p188::Comment {
             id: c.id.clone(),
@@ -83,7 +104,7 @@ impl Printer<'_> {
         if expected != *c || c.choice.as_ref().is_some_and(|choice| choice != anchor) {
             return None;
         }
-        let body = self.comment_body(c.tx_body.as_deref()?)?;
+        let body = self.comment_body(c.tx_body.as_deref()?, rels)?;
         if !body
             .iter()
             .all(|child| matches!(child, Child::Node(n) if n.component == "P"))
@@ -123,7 +144,11 @@ impl Printer<'_> {
 
     /// A reply as the object a `Comment`'s `replies` lists, when building it gives the reply
     /// back: its GUID, a listed author, its time and its text as one plain paragraph.
-    fn reply(&mut self, r: &p188::CommentReply) -> Option<BTreeMap<String, Prop>> {
+    fn reply(
+        &mut self,
+        r: &p188::CommentReply,
+        rels: &[Relationship],
+    ) -> Option<BTreeMap<String, Prop>> {
         let id = r.id.as_deref().filter(|id| is_braced_guid(id))?;
         let (author, initials) = self.listed(r.author_id.as_deref()?)?;
         let created = r.created.as_deref()?;
@@ -137,7 +162,7 @@ impl Printer<'_> {
         if expected != *r {
             return None;
         }
-        let text = match &self.comment_body(r.tx_body.as_deref()?)?[..] {
+        let text = match &self.comment_body(r.tx_body.as_deref()?, rels)?[..] {
             [Child::Node(p)] if p.component == "P" && p.props.is_empty() => match &p.children[..] {
                 [Child::Text(t)] => t.clone(),
                 _ => return None,
@@ -169,8 +194,8 @@ impl Printer<'_> {
     /// The paragraphs of a comment's text as `P` children, when its body is the one a
     /// `Comment` writes: empty body properties and list style, and paragraphs the conveniences
     /// write.
-    fn comment_body(&mut self, body: &a::TextBody) -> Option<Vec<Child>> {
-        let mut node = self.node(body, "p188:txBody", &[]);
+    fn comment_body(&mut self, body: &a::TextBody, rels: &[Relationship]) -> Option<Vec<Child>> {
+        let mut node = self.node(body, "p188:txBody", rels);
         let p = node.props.remove("p")?;
         let written: BTreeMap<String, Prop> = [
             ("bodyPr".to_string(), Prop::Bool(true)),

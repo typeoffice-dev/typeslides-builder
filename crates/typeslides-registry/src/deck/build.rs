@@ -278,7 +278,9 @@ async fn build(
                 deck.view_properties_rels = rels;
             }
             "tableStyles" => {
-                deck.table_styles = Some(b.settings(n, "a:CT_TableStyleList", "a:tblStyleLst"));
+                let (styles, rels) = b.part("a:CT_TableStyleList", "a:tblStyleLst", n, slot);
+                deck.table_styles = Some(styles);
+                deck.table_styles_rels = rels;
             }
             "themeVariants" => {
                 let (list, rels) = b.part::<thm15::ThemeVariantList>(

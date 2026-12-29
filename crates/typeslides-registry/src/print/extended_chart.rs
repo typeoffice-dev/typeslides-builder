@@ -26,6 +26,10 @@ impl Printer<'_> {
             let colors = self.node(colors, "cs:colorStyle", &[]);
             out.children.push(Child::from(colors));
         }
+        if let Some(theme_override) = &chart.theme_override {
+            let theme_override = self.theme_override(theme_override);
+            out.children.push(Child::from(theme_override));
+        }
         let mut frame_props = frame.props;
         frame_props.remove("graphic");
         out.props

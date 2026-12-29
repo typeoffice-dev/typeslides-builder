@@ -21,6 +21,7 @@ mod catalog;
 mod chartex_forms;
 mod child_rules;
 mod clipboard;
+mod comment_links;
 mod comment_sites;
 mod connector_routes;
 mod corpus_components;

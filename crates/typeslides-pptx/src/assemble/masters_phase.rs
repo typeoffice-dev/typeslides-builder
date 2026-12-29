@@ -29,10 +29,8 @@ impl<'d> Assembly<'d> {
             let mut layout_parts = Vec::new();
             for layout in &master.layouts {
                 layout_number += 1;
-                let r_id = rels.add(
-                    rel::SLIDE_LAYOUT,
-                    format!("../slideLayouts/slideLayout{layout_number}.xml"),
-                );
+                let layout_name = format!("ppt/slideLayouts/slideLayout{layout_number}.xml");
+                let r_id = rels.add(rel::SLIDE_LAYOUT, relative(&name, &layout_name));
                 layout_ids.push(p::SlideLayoutIdListEntry {
                     id: Some(next_list_id),
                     r_id: Some(r_id),
@@ -45,18 +43,13 @@ impl<'d> Assembly<'d> {
                     format!("../slideMasters/slideMaster{}.xml", i + 1),
                 );
                 if let Some(o) = &layout.theme_override {
-                    self.override_number += 1;
-                    let override_number = self.override_number;
-                    layout_rels.add(
-                        rel::THEME_OVERRIDE,
-                        format!("../theme/themeOverride{override_number}.xml"),
-                    );
-                    layout_parts.push(theme_override_part(override_number, o));
+                    let part = self.overrides.related(&layout_name, &mut layout_rels, o);
+                    layout_parts.push(part);
                 }
                 let mut layout_part = layout.layout.clone();
                 name_elements(&mut layout_part.c_sld, language);
                 layout_parts.push((
-                    format!("ppt/slideLayouts/slideLayout{layout_number}.xml"),
+                    layout_name,
                     content_type::SLIDE_LAYOUT,
                     Root::SlideLayout(Box::new(layout_part)),
                     layout_rels,
@@ -203,7 +196,7 @@ impl<'d> Assembly<'d> {
                 content_type::TABLE_STYLES,
                 Root::Drawing(DrawingRoot::TableStyles(Box::new(styles.clone()))),
                 Relationships::default(),
-                Vec::new(),
+                deck.table_styles_rels.clone(),
             ));
         }
 

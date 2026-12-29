@@ -5811,7 +5811,8 @@
       "FormatOverrides",
       "Preserved",
       "ShapeProperties",
-      "TextBody"
+      "TextBody",
+      "ThemeOverride"
     ],
     "rule": "slots",
     "slots": [
@@ -5832,6 +5833,15 @@
         "max": 1,
         "min": 0,
         "name": "colorStyle"
+      },
+      {
+        "accept": [
+          "ThemeOverride"
+        ],
+        "description": "The colors, fonts and formats the chart takes in place of its slide's theme.",
+        "max": 1,
+        "min": 0,
+        "name": "themeOverride"
       },
       {
         "accept": [
@@ -9452,10 +9462,20 @@
       "Subtitle",
       "TakeawayBand",
       "TextBox",
+      "ThemeOverride",
       "Title"
     ],
     "rule": "slots",
     "slots": [
+      {
+        "accept": [
+          "ThemeOverride"
+        ],
+        "description": "The colors, fonts and formats the part takes in place of its master's theme.",
+        "max": 1,
+        "min": 0,
+        "name": "themeOverride"
+      },
       {
         "accept": [
           "P"

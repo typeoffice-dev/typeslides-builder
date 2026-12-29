@@ -1,4 +1,5 @@
-//! Extended chart parts read into the deck with their chart style and chart colors parts.
+//! Extended chart parts read into the deck with their chart style, chart colors and theme
+//! override parts.
 
 use typecore_model::held::Held;
 use typecore_model::parts::ExtendedChart;
@@ -31,8 +32,13 @@ impl Reading<'_> {
         let mut style = None;
         let mut colors = None;
         let mut rels = Vec::new();
-        for r in self.rels(name).unwrap_or_default() {
+        let related = self.rels(name).unwrap_or_default();
+        let theme_override = self.theme_override(&related);
+        for r in related {
             let kind = r.kind.as_str();
+            if kind == rel::THEME_OVERRIDE {
+                continue;
+            }
             if kind == rel::CHART_STYLE || kind == CHART_STYLE_2012 {
                 match self.copied_alone(&r.target).ok().flatten() {
                     Some(Root::Drawing(DrawingRoot::ChartStyle(s))) => style = Some((**s).clone()),
@@ -64,6 +70,7 @@ impl Reading<'_> {
             style,
             colors,
             rels,
+            theme_override,
         }));
         self.extended_charts.insert(name.to_string(), index);
         Some(index)

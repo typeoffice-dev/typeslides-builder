@@ -10,12 +10,16 @@ impl Builder<'_> {
     /// writes on every notes page, which take their boxes from the notes master; a page
     /// without them shows no slide image and no number (PowerPoint 16.114에서 측정).
     pub(super) fn notes(&mut self, node: &Node, slide: &str) -> Notes {
+        let mut theme_override = None;
         let mut paragraphs: Vec<Child> = Vec::new();
         let mut shapes: Vec<Child> = Vec::new();
         for (slot, child) in self.slotted("Notes", node) {
-            match slot {
-                "paragraphs" => paragraphs.push(child.clone()),
-                _ => shapes.push(child.clone()),
+            match (slot, child) {
+                ("themeOverride", Child::Node(n)) => {
+                    theme_override = Some(self.theme_override(n, &format!("notes:{slide}")));
+                }
+                ("paragraphs", child) => paragraphs.push(child.clone()),
+                (_, child) => shapes.push(child.clone()),
             }
         }
         if !paragraphs.is_empty() {
@@ -71,7 +75,11 @@ impl Builder<'_> {
             &tree,
             &format!("notes:{slide}"),
         );
-        Notes { notes, rels }
+        Notes {
+            notes,
+            rels,
+            theme_override,
+        }
     }
 
     pub(super) fn notes_master(&mut self, node: &Node) -> NotesMaster {
@@ -151,8 +159,8 @@ impl Builder<'_> {
         self.record_sites(id, &[], &shapes);
     }
 
-    /// A part the deck holds without relationships of its own: the table styles, the authors of
-    /// the comments.
+    /// A part the deck holds without relationships of its own: the authors of the comments,
+    /// the legacy comments.
     pub(super) fn settings<T: Element + Default>(
         &mut self,
         node: &Node,

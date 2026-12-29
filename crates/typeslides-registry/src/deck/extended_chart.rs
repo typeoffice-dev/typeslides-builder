@@ -1,6 +1,6 @@
 //! An `ExtendedChart`: its props other than the frame's make the extended chart part,
-//! its chart style and chart colors children make the parts beside it, and the graphic
-//! frame that shows it takes the rest.
+//! its chart style, chart colors and theme override children make the parts beside it, and
+//! the graphic frame that shows it takes the rest.
 
 use std::collections::BTreeMap;
 
@@ -36,18 +36,20 @@ impl Builder<'_> {
                 frame_props.insert(k.to_string(), v);
             }
         }
-        let [style, colors] = self.take_part_children(
+        let [style, colors, theme_override] = self.take_part_children(
             &key,
             "an ExtendedChart",
             &mut space,
-            [&style_component, &colors_component],
+            [&style_component, &colors_component, "ThemeOverride"],
         );
+        let theme_override = theme_override.map(|n| self.theme_override(&n, &key));
         let (chart, rels) = self.part::<cx::ChartSpace>(space_ct, "cx:chartSpace", &space, &key);
         let (style, colors) = self.chart_style_parts(&key, style, colors);
         self.extended_charts.push(Held::new(ExtendedChart {
             chart,
             style,
             colors,
+            theme_override,
             rels,
         }));
         let target = object([("rId", Prop::String(format!("chartex:{index}")))]);

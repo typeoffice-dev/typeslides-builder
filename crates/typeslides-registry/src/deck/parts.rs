@@ -19,8 +19,12 @@ impl Builder<'_> {
         self.part("a:CT_OfficeStyleSheet", "a:theme", node, key)
     }
 
-    pub(super) fn theme_override(&mut self, node: &Node) -> a::BaseStylesOverride {
-        self.settings(node, "a:CT_BaseStylesOverride", "a:themeOverride")
+    /// The theme override of the part `owner` and what it refers to: pictures in its fill
+    /// styles.
+    pub(super) fn theme_override(&mut self, node: &Node, owner: &str) -> ThemeOverride {
+        let key = format!("themeOverride:{owner}");
+        let (styles, rels) = self.part("a:CT_BaseStylesOverride", "a:themeOverride", node, &key);
+        ThemeOverride { styles, rels }
     }
 
     /// Records where the master `master`, built of `node`, and each of its layouts are written:
@@ -168,7 +172,7 @@ impl Builder<'_> {
         for (slot, child) in self.slotted("Layout", node) {
             match (slot, child) {
                 ("themeOverride", Child::Node(n)) => {
-                    theme_override = Some(self.theme_override(n));
+                    theme_override = Some(self.theme_override(n, &format!("layout:{key}")));
                 }
                 (_, other) => children.push(other.clone()),
             }
@@ -223,6 +227,7 @@ impl Builder<'_> {
         };
         let mut notes = None;
         let mut comments = Vec::new();
+        let mut comment_rels = Vec::new();
         let mut legacy_comments = Vec::new();
         let mut comment_sites = Vec::new();
         let mut legacy_sites = Vec::new();
@@ -237,7 +242,7 @@ impl Builder<'_> {
             match (slot, child) {
                 ("notes", Child::Node(n)) => notes = Some(self.notes(n, &key)),
                 ("themeOverride", Child::Node(n)) => {
-                    theme_override = Some(self.theme_override(n));
+                    theme_override = Some(self.theme_override(n, &format!("slide:{key}")));
                 }
                 ("timing", Child::Node(n)) => timing = Some(Node::clone(n)),
                 // Its picture stands among the slide's shapes where the call does.
@@ -248,7 +253,7 @@ impl Builder<'_> {
                 }
                 ("comments", Child::Node(n)) => {
                     let index = comments.len();
-                    comments.push(self.comment(n, &key, index));
+                    comments.push(self.comment(n, &key, index, &mut comment_rels));
                     comment_sites.push(Some(Site::from(&**n)));
                 }
                 ("legacyComments", Child::Node(n)) => {
@@ -260,8 +265,14 @@ impl Builder<'_> {
                 // comment's site is the list's, and its place in the list is its place among
                 // the comments the list's site gives.
                 ("commentList", Child::Node(n)) => {
-                    let list: p188::CommentList =
-                        self.settings(n, "p188:CT_CommentList", "p188:cmLst");
+                    let part = format!("comments:{key}");
+                    let list: p188::CommentList = self.piece(
+                        "p188:CT_CommentList",
+                        "p188:cmLst",
+                        n,
+                        &part,
+                        &mut comment_rels,
+                    );
                     comment_sites.extend(list.cm.iter().map(|_| Some(Site::from(&**n))));
                     comments.extend(list.cm);
                 }
@@ -358,6 +369,7 @@ impl Builder<'_> {
                 theme_override,
                 notes,
                 comments,
+                comment_rels,
                 legacy_comments,
             },
             comment_sites.into(),

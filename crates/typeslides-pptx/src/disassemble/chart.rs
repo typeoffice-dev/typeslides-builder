@@ -29,7 +29,9 @@ impl Reading<'_> {
             .user_shapes
             .as_ref()
             .and_then(|u| u.r_id.clone());
-        for r in self.rels(name).unwrap_or_default() {
+        let rels = self.rels(name).unwrap_or_default();
+        chart.theme_override = self.theme_override(&rels);
+        for r in rels {
             let kind = r.kind.as_str();
             if kind == rel::CHART_STYLE || kind == CHART_STYLE_2012 {
                 match self.copied_alone(&r.target).ok().flatten() {
@@ -54,14 +56,6 @@ impl Reading<'_> {
                 continue;
             }
             if kind == rel::THEME_OVERRIDE {
-                match self.copied_alone(&r.target).ok().flatten() {
-                    Some(Root::Drawing(DrawingRoot::ThemeOverride(o))) => {
-                        chart.theme_override = Some((**o).clone())
-                    }
-                    _ => self
-                        .dropped
-                        .push(format!("{name}: {}: no typed theme override", r.target)),
-                }
                 continue;
             }
             if kind == rel::CHART_USER_SHAPES {

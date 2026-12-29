@@ -345,6 +345,7 @@ fn disassemble_from(
             .ok_or_else(|| DisassembleError::MissingPart(format!("the layout of {name}")))?;
         let mut notes = None;
         let mut comments = Vec::new();
+        let mut comment_rels = Vec::new();
         let mut legacy_comments = Vec::new();
         for r in &rels {
             match r.kind.as_str() {
@@ -358,17 +359,22 @@ fn disassemble_from(
                         let own = reading.own_rels(
                             &r.target,
                             &notes_rels,
-                            &[rel::NOTES_MASTER, rel::SLIDE],
+                            &[rel::NOTES_MASTER, rel::SLIDE, rel::THEME_OVERRIDE],
                         );
                         notes = Some(Notes {
                             notes: n,
                             rels: own,
+                            theme_override: reading.theme_override(&notes_rels),
                         });
                     }
                 }
                 k if k == rel::COMMENTS => {
-                    if let Some(Root::PowerPointComment(list)) = reading.related_alone(&name, r)? {
+                    if let Some(root @ Root::PowerPointComment(list)) = reading.related(&name, r)? {
                         comments = list.cm.clone();
+                        let rels = reading.rels(&r.target)?;
+                        comment_rels = reading.own_rels(&r.target, &rels, &[]);
+                        let of = format!("the comments of {key}");
+                        warnings.extend(leading_nowhere(&of, &root.write(), &comment_rels));
                     }
                 }
                 k if k == rel::LEGACY_COMMENTS => {
@@ -400,6 +406,7 @@ fn disassemble_from(
             theme_override,
             notes,
             comments,
+            comment_rels,
             legacy_comments,
         }));
     }
@@ -475,9 +482,12 @@ fn disassemble_from(
                 }
             }
             k if k == rel::TABLE_STYLES => {
-                let root = reading.related_alone(&presentation_name, r)?;
+                let root = reading.related(&presentation_name, r)?;
                 if let Some(Root::Drawing(DrawingRoot::TableStyles(styles))) = root {
-                    reading.deck.table_styles = Some((**styles).clone());
+                    let styles = (**styles).clone();
+                    let rels = reading.rels(&r.target)?;
+                    reading.deck.table_styles = Some(styles);
+                    reading.deck.table_styles_rels = reading.own_rels(&r.target, &rels, &[]);
                 }
             }
             // A custom show names its slides through the presentation's own relationships,

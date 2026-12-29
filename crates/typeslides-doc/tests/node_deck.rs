@@ -10,9 +10,10 @@ use crate::common;
 
 use common::{frame, list, n, placeholder, theme};
 use typecore_doc::Files;
-use typecore_model::schema::a;
+use typecore_model::parts::ThemeOverride;
 use typecore_registry::{Child, Node, Prop, object};
 use typeslides_doc::{export_pptx, import_pptx};
+use typeslides_model::deck::Notes;
 use typeslides_pptx::{Content, assemble, read, write};
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::{Registry, build_deck};
@@ -640,8 +641,8 @@ fn an_imported_deck_keeps_embed_true_type_fonts_absent_through_a_round_trip() {
     assert!(!xml.contains("embedTrueTypeFonts"), "{xml}");
 }
 
-/// A `ThemeOverride` child of a layout or a slide becomes its theme override, and the
-/// deck's component tree writes it back as that child.
+/// A `ThemeOverride` child of a layout, a slide or a notes page becomes its theme override, and
+/// the deck's component tree writes it back as that child.
 #[test]
 fn a_theme_override_child_becomes_the_parts_override_and_prints_back() {
     let fonts = object([
@@ -650,14 +651,14 @@ fn a_theme_override_child_becomes_the_parts_override_and_prints_back() {
         ("minorFont", common::font("Georgia")),
     ]);
     let theme_override = || Node::new("ThemeOverride").prop("fontScheme", fonts.clone());
-    // Every slide and layout, wherever the tree holds it, takes the override.
+    // Every slide, notes page and layout, wherever the tree holds it, takes the override.
     fn add(node: &mut Node, child: &Node) {
         for c in &mut node.children {
             if let Child::Node(n) = c {
                 add(n, child);
             }
         }
-        if node.component == "Slide" || node.component == "Layout" {
+        if matches!(node.component.as_str(), "Slide" | "Notes" | "Layout") {
             node.children.insert(0, Child::from(child.clone()));
         }
     }
@@ -669,9 +670,9 @@ fn a_theme_override_child_becomes_the_parts_override_and_prints_back() {
         &BTreeMap::new(),
     )
     .unwrap_or_else(|f| panic!("{f:?}"));
-    let major = |o: &Option<a::BaseStylesOverride>| {
+    let major = |o: &Option<ThemeOverride>| {
         o.as_ref()
-            .and_then(|o| o.font_scheme.as_deref())
+            .and_then(|o| o.styles.font_scheme.as_deref())
             .and_then(|f| f.major_font.as_deref())
             .and_then(|f| f.latin.as_deref())
             .and_then(|l| l.typeface.clone())
@@ -701,6 +702,11 @@ fn a_theme_override_child_becomes_the_parts_override_and_prints_back() {
         walk(node, &mut n);
         n
     };
-    // Two slides and one layout.
-    assert_eq!(count(&printed.root), 3);
+    let notes: Vec<&Notes> = built.deck.slides.iter().flat_map(|s| &s.notes).collect();
+    for page in &notes {
+        assert_eq!(major(&page.theme_override).as_deref(), Some("Impact"));
+    }
+    // Two slides, the notes page of one of them and one layout.
+    assert_eq!(notes.len(), 1);
+    assert_eq!(count(&printed.root), 4);
 }

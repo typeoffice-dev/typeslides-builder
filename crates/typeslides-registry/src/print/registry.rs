@@ -172,7 +172,8 @@ impl Registry {
         }
         if let Some(styles) = &deck.table_styles {
             w.part = "tableStyles".into();
-            children.push(Child::from(w.node(styles, "a:tblStyleLst", &[])));
+            let rels = &deck.table_styles_rels;
+            children.push(Child::from(w.node(styles, "a:tblStyleLst", rels)));
         }
         if let Some(list) = &deck.theme_variants {
             w.part = "themeVariants".into();
@@ -210,7 +211,10 @@ impl Registry {
             }
             if let Some(notes) = &slide.notes {
                 w.part = format!("notes:{}", slide.key);
-                let n = w.slide_like("Notes", &notes.notes, "p:notes", &notes.rels);
+                let mut n = w.slide_like("Notes", &notes.notes, "p:notes", &notes.rels);
+                if let Some(o) = &notes.theme_override {
+                    n.children.insert(0, Child::from(w.theme_override(o)));
+                }
                 node.children.push(Child::from(n));
             }
             let comments = w.slide_comments(index, slide);

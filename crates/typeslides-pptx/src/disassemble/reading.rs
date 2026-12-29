@@ -621,21 +621,21 @@ impl<'p> Reading<'p> {
         out
     }
 
-    /// The theme override a layout or a slide relates, if it relates one.
-    pub(super) fn theme_override(&mut self, rels: &[RawRel]) -> Option<a::BaseStylesOverride> {
-        let target = rels
-            .iter()
-            .find(|r| r.kind == rel::THEME_OVERRIDE)?
-            .target
-            .clone();
-        match self.copied_alone(&target).ok()? {
-            Some(Root::Drawing(DrawingRoot::ThemeOverride(o))) => Some((**o).clone()),
-            _ => {
-                self.dropped
-                    .push(format!("{target}: no typed theme override"));
-                None
-            }
-        }
+    /// The theme override among the relationships `rels` of a part, with what the override
+    /// relates, if the part relates one.
+    pub(super) fn theme_override(&mut self, rels: &[RawRel]) -> Option<ThemeOverride> {
+        let r = rels.iter().find(|r| r.kind == rel::THEME_OVERRIDE)?;
+        let Some(Root::Drawing(DrawingRoot::ThemeOverride(styles))) =
+            self.copied(&r.target).ok().flatten()
+        else {
+            self.dropped
+                .push(format!("{}: no typed theme override", r.target));
+            return None;
+        };
+        Some(ThemeOverride {
+            styles: (**styles).clone(),
+            rels: self.part_rels(&r.target, &[]),
+        })
     }
 
     /// The relationships of part `name`: none for a part with no relationships part, and for one

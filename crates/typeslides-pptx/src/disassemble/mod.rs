@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use quick_xml::Reader;
 use quick_xml::events::Event;
-use typecore_model::parts::Diagram;
+use typecore_model::parts::{Diagram, ThemeOverride};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::a;
 use typecore_ooxml::{ReadError, ReadFailure, Unknown, attribute_value};

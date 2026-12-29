@@ -277,12 +277,12 @@ pub enum NumDataSourceChoiceChoice {
 Presentation                      ppt/presentation.xml
 ├─ properties                     presProps, viewProps, docProps (core, app, custom), customXml, tags
 ├─ masters[]                      ppt/slideMasters/*, each owning its theme
-│  └─ layouts[]                   ppt/slideLayouts/*, each owned by exactly one master
-├─ slides[]                       ppt/slides/*: layout link, notes, comments
+│  └─ layouts[]                   ppt/slideLayouts/*, each owned by exactly one master: theme override
+├─ slides[]                       ppt/slides/*: layout link, theme override, notes, comments
 ├─ charts[], extended_charts[]    ppt/charts/*, each owned by the graphic frame that shows it
 ├─ notes_master, handout_master   each owning its theme
 ├─ sections[], custom_shows[]
-├─ table_styles                   ppt/tableStyles.xml
+├─ table_styles                   ppt/tableStyles.xml, relating the pictures of its fills
 ├─ comment_authors                legacy and modern
 ├─ embedded_fonts
 └─ assets                         media, images, fonts, embedded packages, keyed by content hash
@@ -735,8 +735,10 @@ SmartArt의 레이아웃 정의는 노드마다 되풀이하는 식이므로, �
 - 차트 스타일 파트, 차트 색 파트, 차트 안 도형 파트, 테마 재정의 파트는 `Deck::charts`의 각 차트에
   둔다(`style`, `colors`, `user_shapes`, `theme_override`). 쓰기 단계는 차트 안 도형 파트를 차트 파트와
   관계로 연결하고 그 관계를 `c:userShapes`에 적으므로, 읽은 차트 파트에는 `c:userShapes`를 남기지
-  않는다. 테마 재정의는 다른 덱에서 붙여 넣은 차트에 PowerPoint가 남기는 파트이고, 쓰기 단계는
-  슬라이드 레이아웃과 슬라이드의 테마 재정의 다음 번호(`ppt/theme/themeOverrideN.xml`)로 쓴다.
+  않는다. 테마 재정의는 다른 덱에서 붙여 넣은 차트에 PowerPoint가 남기는 파트이고, 확장 차트에도 둔다. 쓰기
+  단계는 슬라이드 레이아웃, 슬라이드, 발표자 노트, 차트, 확장 차트 순서로 번호를 매겨 재정의한 파트마다 하나씩
+  쓴다(`ppt/theme/themeOverrideN.xml`). 두 슬라이드가 테마 재정의 파트 하나를 함께 가리키는 패키지는 PowerPoint가
+  복구를 묻기 때문이다.
 - 셀 범위를 참조하지 않는 리터럴 데이터 차트에서 걸러 낸 항목의 캐시(`c16:filteredLitCache`)는 한 요소
   이름에 타입이 셋이다. 숫자 값은 `c16:numCache`, 문자열은 `c16:strCache`, 다단계 항목 이름은
   `c16:multiLvlStrCache`를 담는다. MS-ODRAWXML은 이 요소를 둘 상위 요소를 정하지 않으므로 범용 확장

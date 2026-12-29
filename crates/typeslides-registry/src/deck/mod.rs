@@ -15,7 +15,7 @@ use typecore_model::assets::{AssetError, DocumentFiles, FileBytes};
 use typecore_model::geometry::preset;
 use typecore_model::held::Held;
 use typecore_model::ids::guid;
-use typecore_model::parts::{Chart, ChartDrawing, Diagram, ExtendedChart, Workbook};
+use typecore_model::parts::{Chart, ChartDrawing, Diagram, ExtendedChart, ThemeOverride, Workbook};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::{a, c, cdr, cs, dgm, dsp, thm15};
 use typecore_ooxml::value::Emu;
@@ -804,24 +804,42 @@ impl Builder<'_> {
         node: &Node,
         key: &str,
     ) -> (T, Vec<Relationship>) {
-        let Some(xml) = self.writer.part(ct, qname, node, key) else {
+        let mut rels = Vec::new();
+        let value = self.piece(ct, qname, node, key, &mut rels);
+        (value, rels)
+    }
+
+    /// Writes one element of a part built element by element and reads it back, as
+    /// [`part`](Self::part) does a whole one. `rels` holds what the elements before it refer to,
+    /// and takes what this one adds.
+    fn piece<T: Element + Default>(
+        &mut self,
+        ct: &str,
+        qname: &str,
+        node: &Node,
+        key: &str,
+        rels: &mut Vec<Relationship>,
+    ) -> T {
+        self.writer.rels = std::mem::take(rels);
+        let written = self.writer.piece(ct, qname, node, key);
+        *rels = std::mem::take(&mut self.writer.rels);
+        let Some(xml) = written else {
             self.finding(
                 Code::PartInvalid,
                 node,
                 format!("the model has no type {ct}"),
             );
-            return (T::default(), Vec::new());
+            return T::default();
         };
-        let rels = std::mem::take(&mut self.writer.rels);
         let value: T = match typeslides_model::read_part(xml.as_bytes()) {
             Ok(v) => v,
             Err(e) => {
                 self.finding(Code::PartInvalid, node, format!("{key}: {}", e.message));
-                return (T::default(), rels);
+                return T::default();
             }
         };
         self.check(node, key, &value, &xml);
-        (value, rels)
+        value
     }
 
     /// Lifts every chart among `children`, and among the children of their groups and of

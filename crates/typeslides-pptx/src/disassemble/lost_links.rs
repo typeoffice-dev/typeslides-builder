@@ -1,5 +1,5 @@
-//! The links of a slide that name a relationship the slide does not hold. What they are on is
-//! drawn, and they lead nowhere; reading the package says how many there are.
+//! The links of a slide and of its comments that name a relationship the part does not hold. What
+//! they are on is drawn, and they lead nowhere; reading the package says how many there are.
 
 use std::collections::HashSet;
 
@@ -10,9 +10,9 @@ use super::numbered_jumps::{LINKS, attribute, unescape};
 /// The most characters of an id a warning names.
 const NAMED: usize = 40;
 
-/// What is told of the links of the slide `slide`, read from its `xml`, whose relationship is not
-/// among `rels`; `None` when there are none.
-pub(super) fn leading_nowhere(slide: &str, xml: &str, rels: &[Relationship]) -> Option<String> {
+/// What is told of the links of the part called `of`, read from its `xml`, whose relationship is
+/// not among `rels`; `None` when there are none.
+pub(super) fn leading_nowhere(of: &str, xml: &str, rels: &[Relationship]) -> Option<String> {
     let held: HashSet<&str> = rels.iter().map(|rel| rel.id.as_str()).collect();
     let lost = |tag: &str| {
         let id = attribute(tag, "r:id").map(|id| unescape(&id))?;
@@ -36,7 +36,7 @@ pub(super) fn leading_nowhere(slide: &str, xml: &str, rels: &[Relationship]) -> 
     let (_, id) = first?;
     let id: String = id.chars().take(NAMED).collect();
     Some(format!(
-        "{slide}: links that lead nowhere, their relationship is not in the file: {count}, the \
+        "{of}: links that lead nowhere, their relationship is not in the file: {count}, the \
          first names {id:?}"
     ))
 }

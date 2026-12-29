@@ -13,9 +13,11 @@ use std::sync::Arc;
 use crate::schema::{p, p188};
 use typecore_model::assets::Assets;
 use typecore_model::held::Held;
-use typecore_model::parts::{Chart, Diagram, ExtendedChart};
+use typecore_model::parts::{Chart, Diagram, ExtendedChart, ThemeOverride};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::{a, thm15};
+
+mod relationships;
 
 /// Every part of a deck that the deck's sources describe.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -54,6 +56,8 @@ pub struct Deck {
     pub view_properties_rels: Vec<Relationship>,
     /// `a:tblStyleLst`: the table styles the deck defines.
     pub table_styles: Option<a::TableStyleList>,
+    /// What the table styles refer to: the pictures of their fills.
+    pub table_styles_rels: Vec<Relationship>,
     /// The handout master with its theme.
     pub handout_master: Option<HandoutMaster>,
     /// `thm15:themeVariantLst`: the theme variants the package relates from its root in a
@@ -200,48 +204,6 @@ impl Deck {
                 })
             })
     }
-
-    /// Every relationship list of the deck, in the order its parts are written.
-    pub fn all_rels(&self) -> Vec<&[Relationship]> {
-        let mut out: Vec<&[Relationship]> = vec![&self.presentation_rels];
-        for m in &self.masters {
-            out.push(&m.rels);
-            out.extend(m.layouts.iter().map(|l| l.rels.as_slice()));
-            out.push(&m.theme_rels);
-        }
-        if let Some(nm) = &self.notes_master {
-            out.push(&nm.rels);
-            out.push(&nm.theme_rels);
-        }
-        if let Some(hm) = &self.handout_master {
-            out.push(&hm.rels);
-            out.push(&hm.theme_rels);
-        }
-        for s in &self.slides {
-            out.push(&s.rels);
-            if let Some(n) = &s.notes {
-                out.push(&n.rels);
-            }
-        }
-        for d in &self.diagrams {
-            out.push(&d.data_rels);
-            out.push(&d.drawing_rels);
-        }
-        out.extend(
-            self.charts
-                .iter()
-                .filter_map(|c| c.user_shapes.as_ref())
-                .map(|u| u.rels.as_slice()),
-        );
-        out.push(&self.presentation_properties_rels);
-        out.push(&self.view_properties_rels);
-        out.push(&self.theme_variant_rels);
-        // The charts' lists come last: a workbook target is resolved by the chart's place
-        // among them.
-        out.extend(self.extended_charts.iter().map(|c| c.rels.as_slice()));
-        out.extend(self.charts.iter().map(|c| c.rels.as_slice()));
-        out
-    }
 }
 
 /// A named run of slides.
@@ -270,9 +232,8 @@ pub struct Layout {
     pub key: String,
     pub layout: p::SlideLayout,
     pub rels: Vec<Relationship>,
-    /// `a:themeOverride`: the colours, fonts and formats the layout takes in place of
-    /// its master's theme.
-    pub theme_override: Option<a::BaseStylesOverride>,
+    /// What the layout takes in place of its master's theme.
+    pub theme_override: Option<ThemeOverride>,
 }
 
 /// The notes master with its theme.
@@ -347,13 +308,14 @@ pub struct Slide {
     pub layout: String,
     pub slide: p::Slide,
     pub rels: Vec<Relationship>,
-    /// `a:themeOverride`: the colours, fonts and formats the slide takes in place of its
-    /// layout's override or its master's theme.
-    pub theme_override: Option<a::BaseStylesOverride>,
+    /// What the slide takes in place of its layout's override or its master's theme.
+    pub theme_override: Option<ThemeOverride>,
     pub notes: Option<Notes>,
     /// The slide's comments. The writer anchors each one that names no anchor to the
     /// slide, and links the comments part from the slide.
     pub comments: Vec<p188::Comment>,
+    /// What the comments part refers to: the targets of the links in the comments' words.
+    pub comment_rels: Vec<Relationship>,
     /// The slide's legacy comments.
     pub legacy_comments: Vec<p::Comment>,
 }
@@ -383,6 +345,8 @@ impl Slide {
 pub struct Notes {
     pub notes: p::NotesSlide,
     pub rels: Vec<Relationship>,
+    /// What the page takes in place of its notes master's theme.
+    pub theme_override: Option<ThemeOverride>,
 }
 
 /// The relationship type of a presentation's reference to one of its slides.

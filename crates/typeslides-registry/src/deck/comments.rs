@@ -138,8 +138,15 @@ impl Builder<'_> {
         (entry.id, idx)
     }
 
-    /// A comment's text: its child paragraphs, or its text children as one paragraph.
-    fn comment_body(&mut self, node: &Node, key: &str, children: &[Child]) -> a::TextBody {
+    /// A comment's text: its child paragraphs, or its text children as one paragraph. What its
+    /// words refer to joins `rels`, the relationships of the slide's comments.
+    fn comment_body(
+        &mut self,
+        node: &Node,
+        key: &str,
+        children: &[Child],
+        rels: &mut Vec<Relationship>,
+    ) -> a::TextBody {
         let registry = self.registry;
         let has_paragraphs = children
             .iter()
@@ -156,15 +163,7 @@ impl Builder<'_> {
             paragraph.children = children.to_vec().into();
             body.children.push(Child::from(paragraph));
         }
-        let (body, rels): (a::TextBody, _) = self.part("a:CT_TextBody", "p188:txBody", &body, key);
-        if !rels.is_empty() {
-            self.finding(
-                Code::ValueInvalid,
-                node,
-                format!("{key}: comment text refers to no file or address"),
-            );
-        }
-        body
+        self.piece("a:CT_TextBody", "p188:txBody", &body, key, rels)
     }
 
     /// The GUID of a comment or a reply: the `id` it states, which keeps the GUID PowerPoint
@@ -187,8 +186,14 @@ impl Builder<'_> {
 
     /// A comment: its author, when it was made, where it sits, its text and its replies,
     /// whose list is written whenever `replies` is, empty or not. The package writer anchors it
-    /// to the slide.
-    pub(super) fn comment(&mut self, node: &Node, slide: &str, index: usize) -> p188::Comment {
+    /// to the slide. `rels` holds what the slide's comments refer to.
+    pub(super) fn comment(
+        &mut self,
+        node: &Node,
+        slide: &str,
+        index: usize,
+        rels: &mut Vec<Relationship>,
+    ) -> p188::Comment {
         let name = node.key.clone().unwrap_or_else(|| index.to_string());
         let key = format!("comment:{slide}:{name}");
         for prop in node.props.keys() {
@@ -222,7 +227,8 @@ impl Builder<'_> {
             .props
             .get("pos")
             .map(|v| Box::new(self.point(node, &key, v)));
-        let tx_body = Some(Box::new(self.comment_body(node, &key, &node.children)));
+        let body = self.comment_body(node, &key, &node.children, rels);
+        let tx_body = Some(Box::new(body));
         let mut replies = Vec::new();
         // A reply list written, even an empty one, is written as the comment's reply list:
         // PowerPoint keeps an empty `p188:replyLst` once a comment's last reply is deleted.
@@ -249,11 +255,8 @@ impl Builder<'_> {
                     let created = self.required_text(&r, &reply_key, "created", "reply");
                     let text = self.required_text(&r, &reply_key, "text", "reply");
                     let id = self.comment_id(&r, &reply_key);
-                    let tx_body = Some(Box::new(self.comment_body(
-                        &r,
-                        &reply_key,
-                        &[Child::Text(text)],
-                    )));
+                    let body = self.comment_body(&r, &reply_key, &[Child::Text(text)], rels);
+                    let tx_body = Some(Box::new(body));
                     replies.push(p188::CommentReply {
                         id: Some(id),
                         author_id: Some(author_id),

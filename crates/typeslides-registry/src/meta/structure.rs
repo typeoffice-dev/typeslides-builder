@@ -211,6 +211,11 @@ const CHART_PARTS: &[Slot] = &[
         &[Accept::Component("ColorStyle")],
         "The chart colors part.",
     ),
+    one(
+        "themeOverride",
+        &[Accept::Component("ThemeOverride")],
+        "The colors, fonts and formats the chart takes in place of its slide's theme.",
+    ),
 ];
 
 const CHART_SLOTS: &[Slot] = &[
@@ -221,11 +226,7 @@ const CHART_SLOTS: &[Slot] = &[
         &[Accept::Component("CdrDrawing")],
         "The shapes drawn over the chart.",
     ),
-    one(
-        "themeOverride",
-        &[Accept::Component("ThemeOverride")],
-        "The colors, fonts and formats the chart takes in place of its slide's theme.",
-    ),
+    CHART_PARTS[2],
     many(
         "fields",
         &[Accept::Fields("c:CT_ChartSpace")],
@@ -236,6 +237,7 @@ const CHART_SLOTS: &[Slot] = &[
 const EXTENDED_CHART_SLOTS: &[Slot] = &[
     CHART_PARTS[0],
     CHART_PARTS[1],
+    CHART_PARTS[2],
     many(
         "fields",
         &[Accept::Fields("cx:CT_ChartSpace")],
@@ -519,6 +521,7 @@ pub(crate) const RECORDS: &[Record] = &[
             instead: &[],
         },
         ChildRule::Slots(&[
+            THEME_OVERRIDE,
             many(
                 "paragraphs",
                 &[Accept::Component("P")],
@@ -618,15 +621,22 @@ pub(crate) const RECORDS: &[Record] = &[
     ),
     structure(
         "ThemeOverride",
-        "Colors, fonts and formats a layout, slide or chart takes instead of its master's theme.",
+        "Colors, fonts and formats a layout, slide, notes page or chart takes in place of the theme it follows.",
         Guidance {
-            use_when: "One layout or slide uses colors or fonts other than its master's theme.",
+            use_when: "One layout, slide, notes page or chart uses colors, fonts or formats other than those of the theme it follows.",
             instead: &[("the look of a whole master", "Theme")],
         },
         ChildRule::Schema("a:CT_BaseStylesOverride"),
         PropSource::Schema("a:CT_BaseStylesOverride"),
         LayoutProps::None,
-        &["Theme", "Layout", "Slide", "Chart"],
+        &[
+            "Theme",
+            "Layout",
+            "Slide",
+            "Notes",
+            "Chart",
+            "ExtendedChart",
+        ],
     ),
     structure(
         "Section",

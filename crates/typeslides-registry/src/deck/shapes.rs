@@ -200,7 +200,9 @@ impl Builder<'_> {
             add(Named::Master(i), &m.rels);
             add(Named::MasterTheme(i), &m.theme_rels);
             for (j, l) in m.layouts.iter().enumerate() {
-                add(Named::Layout(i, j), &l.rels);
+                let [own, theme_override] = l.all_rels();
+                add(Named::Layout(i, j), own);
+                add(Named::LayoutOverride(i, j), theme_override);
             }
         }
         if let Some(nm) = &deck.notes_master {
@@ -208,27 +210,33 @@ impl Builder<'_> {
             add(Named::NotesMasterTheme, &nm.theme_rels);
         }
         for (i, s) in deck.slides.iter().enumerate() {
-            add(Named::Slide(i), &s.rels);
-            if let Some(n) = &s.notes {
-                add(Named::Notes(i), &n.rels);
-            }
+            let [own, theme_override, comments, notes, notes_override] = s.all_rels();
+            add(Named::Slide(i), own);
+            add(Named::SlideOverride(i), theme_override);
+            add(Named::Comments(i), comments);
+            add(Named::Notes(i), notes);
+            add(Named::NotesOverride(i), notes_override);
         }
         for (i, d) in deck.diagrams.iter().enumerate() {
-            add(Named::Diagram(i), &d.data_rels);
-            add(Named::Diagram(i), &d.drawing_rels);
-        }
-        for c in &deck.charts {
-            add(Named::Chart, &c.rels);
-            if let Some(drawing) = &c.user_shapes {
-                add(Named::ChartShapes, &drawing.rels);
+            for rels in d.all_rels() {
+                add(Named::Diagram(i), rels);
             }
         }
+        for c in &deck.charts {
+            let [own, shapes, theme_override] = c.all_rels();
+            add(Named::Chart, own);
+            add(Named::ChartShapes, shapes);
+            add(Named::ChartOverride, theme_override);
+        }
         for c in &deck.extended_charts {
-            add(Named::ExtendedChart, &c.rels);
+            let [own, theme_override] = c.all_rels();
+            add(Named::ExtendedChart, own);
+            add(Named::ChartOverride, theme_override);
         }
         let properties = &deck.presentation_properties_rels;
         add(Named::PresentationProperties, properties);
         add(Named::ViewProperties, &deck.view_properties_rels);
+        add(Named::TableStyles, &deck.table_styles_rels);
         add(Named::ThemeVariants, &deck.theme_variant_rels);
         targets.extend(
             deck.document_files
@@ -353,16 +361,22 @@ enum Named {
     Master(usize),
     MasterTheme(usize),
     Layout(usize, usize),
+    LayoutOverride(usize, usize),
     NotesMaster,
     NotesMasterTheme,
     Slide(usize),
+    SlideOverride(usize),
+    Comments(usize),
     Notes(usize),
+    NotesOverride(usize),
     Diagram(usize),
     Chart,
     ChartShapes,
+    ChartOverride,
     ExtendedChart,
     PresentationProperties,
     ViewProperties,
+    TableStyles,
     ThemeVariants,
     Package,
     PreservedPart,
@@ -380,16 +394,24 @@ impl Named {
             Named::Master(i) => format!("master:{}", deck.masters[i].key),
             Named::MasterTheme(i) => format!("theme:{}", deck.masters[i].key),
             Named::Layout(i, j) => format!("layout:{}", deck.masters[i].layouts[j].key),
+            Named::LayoutOverride(i, j) => {
+                format!("themeOverride:layout:{}", deck.masters[i].layouts[j].key)
+            }
             Named::NotesMaster => "notesMaster".into(),
             Named::NotesMasterTheme => "theme:notesMaster".into(),
             Named::Slide(i) => format!("slide:{}", deck.slides[i].key),
+            Named::SlideOverride(i) => format!("themeOverride:slide:{}", deck.slides[i].key),
+            Named::Comments(i) => format!("comments:{}", deck.slides[i].key),
             Named::Notes(i) => format!("notes:{}", deck.slides[i].key),
+            Named::NotesOverride(i) => format!("themeOverride:notes:{}", deck.slides[i].key),
             Named::Diagram(i) => format!("diagram {i}"),
             Named::Chart => "chart".into(),
             Named::ChartShapes => "a chart's user shapes".into(),
+            Named::ChartOverride => "a chart's theme override".into(),
             Named::ExtendedChart => "extended chart".into(),
             Named::PresentationProperties => "presentationProperties".into(),
             Named::ViewProperties => "viewProperties".into(),
+            Named::TableStyles => "tableStyles".into(),
             Named::ThemeVariants => "themeVariants".into(),
             Named::Package => "the package".into(),
             Named::PreservedPart => "a preserved part".into(),

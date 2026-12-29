@@ -45,7 +45,7 @@ impl Builder<'_> {
                 "ThemeOverride",
             ],
         );
-        let theme_override = theme_override.map(|n| self.theme_override(&n));
+        let theme_override = theme_override.map(|n| self.theme_override(&n, &key));
         // A non-finite value caches as `0`, as Excel caches an error cell; the workbook cell
         // keeps the error.
         let non_finite: Vec<_> = space

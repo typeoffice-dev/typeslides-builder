@@ -13503,6 +13503,14 @@
         },
         {
           "accept": [
+            "ThemeOverride"
+          ],
+          "description": "The colors, fonts and formats the chart takes in place of its slide's theme.",
+          "max": 1,
+          "name": "themeOverride"
+        },
+        {
+          "accept": [
             {
               "fields": "cx:CT_ChartSpace"
             }
@@ -23530,6 +23538,14 @@
     "children": {
       "rule": "slots",
       "slots": [
+        {
+          "accept": [
+            "ThemeOverride"
+          ],
+          "description": "The colors, fonts and formats the part takes in place of its master's theme.",
+          "max": 1,
+          "name": "themeOverride"
+        },
         {
           "accept": [
             "P"
@@ -42953,7 +42969,7 @@
           "when": "the look of a whole master"
         }
       ],
-      "use": "One layout or slide uses colors or fonts other than its master's theme."
+      "use": "One layout, slide, notes page or chart uses colors, fonts or formats other than those of the theme it follows."
     },
     "name": "ThemeOverride",
     "props": {
@@ -42975,9 +42991,11 @@
       "Theme",
       "Layout",
       "Slide",
-      "Chart"
+      "Notes",
+      "Chart",
+      "ExtendedChart"
     ],
-    "summary": "Colors, fonts and formats a layout, slide or chart takes instead of its master's theme.",
+    "summary": "Colors, fonts and formats a layout, slide, notes page or chart takes in place of the theme it follows.",
     "tier": "authoring"
   },
   {

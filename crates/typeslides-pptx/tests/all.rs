@@ -25,6 +25,7 @@ mod chart_ranges;
 mod chart_workbook;
 mod clip_written;
 mod clipboard;
+mod comment_links;
 mod deck_parts;
 mod encrypted;
 mod ink_units;

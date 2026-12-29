@@ -1697,9 +1697,9 @@ export declare const TextBox: S.Component<{
 export declare const Theme: S.Component<S.OfficeStyleSheetProps & S.MarkupCompatibilityProps>;
 
 /**
- * Colors, fonts and formats a layout, slide or chart takes instead of its master's theme.
+ * Colors, fonts and formats a layout, slide, notes page or chart takes in place of the theme it follows.
  *
- * Use when: One layout or slide uses colors or fonts other than its master's theme.
+ * Use when: One layout, slide, notes page or chart uses colors, fonts or formats other than those of the theme it follows.
  * Instead: `Theme` for the look of a whole master.
  */
 export declare const ThemeOverride: S.Component<S.BaseStylesOverrideProps & S.MarkupCompatibilityProps>;

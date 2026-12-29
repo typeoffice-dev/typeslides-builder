@@ -15,7 +15,7 @@ use typecore_model::assets::{AssetError, AssetId};
 use typecore_model::geometry::refused_adjust_lists;
 use typecore_model::ids::guid;
 use typecore_model::language::Language;
-use typecore_model::parts::Workbook;
+use typecore_model::parts::{ThemeOverride, Workbook};
 use typecore_model::schema::a;
 use typecore_ooxml::value::Emu;
 use typeslides_model::deck::{Deck, DocumentFile};

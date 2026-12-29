@@ -42,10 +42,10 @@ impl<'d> Assembly<'d> {
             settings,
             slide_parts,
             drawing_rels,
-            comment_roots,
+            comment_parts,
             own_rels,
             author_roots,
-            override_number,
+            mut overrides,
             ..
         } = self;
         // Parts in a fixed order: the presentation, masters with their layouts, the notes
@@ -82,11 +82,14 @@ impl<'d> Assembly<'d> {
         for part in slide_parts {
             b.write(&names, part)?;
         }
-        for (name, ty, root) in comment_roots.into_iter().chain(author_roots) {
+        for part in comment_parts {
+            b.write(&names, part)?;
+        }
+        for (name, ty, root) in author_roots {
             b.typed(name, ty, root);
         }
-        chart::write(&mut b, &names, deck, override_number)?;
-        extended_chart::write(&mut b, &names, deck)?;
+        chart::write(&mut b, &names, deck, &mut overrides)?;
+        extended_chart::write(&mut b, &names, deck, &mut overrides)?;
         for (i, d) in deck.diagrams.iter().enumerate() {
             let held = &names.diagrams[i];
             let data_model = match (drawing_rels.get(&i), &d.drawing) {

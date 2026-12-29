@@ -6,9 +6,9 @@
 //! when it has them. A slide-like part's shapes are its children and the rest of its
 //! common slide data, the shape tree's own properties included, is its `cSld` prop. A
 //! graphic frame that shows a chart becomes a `Chart` with the chart part's props and its
-//! chart style, chart colors and user shapes parts as children, one that shows an extended
-//! chart an `ExtendedChart` holding its style and colors parts, and one that shows a
-//! diagram a `Diagram` holding the diagram's parts; all keep the frame as
+//! chart style, chart colors, user shapes and theme override parts as children, one that shows
+//! an extended chart an `ExtendedChart` holding its style, colors and theme override parts, and
+//! one that shows a diagram a `Diagram` holding the diagram's parts; all keep the frame as
 //! `graphicFrame`. A shape tree's alternate content holds its branches' shapes as children.
 //! A relationship attribute takes the target its part's relationship names, and a tag list
 //! reference takes the list's names and values.
@@ -16,7 +16,7 @@
 use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
-use typecore_model::parts::{Chart, Workbook};
+use typecore_model::parts::{Chart, ThemeOverride, Workbook};
 use typecore_model::relationship::{ProductTarget, RelKind, RelTarget, Relationship};
 use typecore_model::schema::a;
 use typecore_ooxml::{Bound, Element, FieldKind};
@@ -597,8 +597,11 @@ impl Printer<'_> {
         node
     }
 
-    fn theme_override(&mut self, theme_override: &a::BaseStylesOverride) -> Node {
-        let mut node = self.node(theme_override, "a:themeOverride", &[]);
+    fn theme_override(&mut self, theme_override: &ThemeOverride) -> Node {
+        let ThemeOverride { styles, rels } = theme_override;
+        let xml = typecore_ooxml::write_fragment(styles, "a:themeOverride");
+        self.unnamed("a theme override", &xml, rels);
+        let mut node = self.node(styles, "a:themeOverride", rels);
         node.component = "ThemeOverride".into();
         node
     }
