@@ -71,6 +71,83 @@ fn what_stands_in_for_lost_content_reads_whatever_it_declares_and_names() {
     }
 }
 
+/// A branch of an `mc:AlternateContent`: whether it is a choice, or the fallback, and whether the
+/// package lacks what it holds.
+type Branch = (bool, bool);
+
+const BRANCHES: [Branch; 4] = [(true, false), (true, true), (false, false), (false, true)];
+
+/// The branches `order` one after another, each with a shape named `name` and its place, or with
+/// lost ink.
+fn alternate(name: &str, order: &[Branch]) -> String {
+    let requires =
+        "xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" Requires=\"p14\"";
+    let branch = |(at, (is_choice, is_lost)): (usize, &Branch)| {
+        let shape = STAND_IN.replacen("Stands in", &format!("{name} {at}"), 1);
+        match (is_choice, is_lost) {
+            (true, true) => LOST_INK.to_string(),
+            (true, false) => format!("<mc:Choice {requires}>{shape}</mc:Choice>"),
+            (false, true) => LOST_INK
+                .replace("mc:Choice", "mc:Fallback")
+                .replace(" Requires=\"p14\"", ""),
+            (false, false) => format!("<mc:Fallback>{shape}</mc:Fallback>"),
+        }
+    };
+    let held: String = order.iter().enumerate().map(branch).collect();
+    format!("<mc:AlternateContent {COMPATIBILITY}>{held}</mc:AlternateContent>")
+}
+
+/// What is lost goes with its branch, and what the fallback holds stands in where no choice is
+/// left. Branches in another order than the standard's (ECMA-376 Part 3: the choices, then the
+/// fallback) read as well, whatever stays of them.
+#[test]
+fn what_is_left_of_the_branches_reads_in_whatever_order_they_stand() {
+    let longer = |orders: &[Vec<Branch>]| -> Vec<Vec<Branch>> {
+        let with = |order: &Vec<Branch>| BRANCHES.map(|branch| [&order[..], &[branch]].concat());
+        orders.iter().flat_map(with).collect()
+    };
+    let one = longer(&[Vec::new()]);
+    let two = longer(&one);
+    let three = longer(&two);
+    let is_standard = |order: &Vec<Branch>| {
+        let choices = order.iter().take_while(|(is_choice, _)| *is_choice);
+        let choices = choices.count();
+        choices > 0 && order.len() <= choices + 1
+    };
+    let orders = [one, two, three].concat();
+    let (standard, others): (Vec<_>, Vec<_>) = orders.into_iter().partition(is_standard);
+    assert_eq!((standard.len(), others.len()), (26, 58));
+
+    // Each stands on the slide, and once more in a fallback that stands in itself.
+    let slide = |orders: &[Vec<Branch>]| {
+        let named = orders.iter().enumerate();
+        let held = named.map(|(i, order)| alternate(&format!("Shape {i}"), order));
+        let held: String = held.collect();
+        let within = ink_or(&held.replace("Shape ", "Within "));
+        let ends = format!("{held}{within}</p:spTree>");
+        let back = changed(SHOWS, &[(SLIDE, "</p:spTree>", &ends)]);
+        let package = written(&back);
+        let mut left = dangling(&package);
+        left.retain(|line| !line.contains(": a:hlink"));
+        assert_eq!(left, [""; 0]);
+        (on_the_slide(&back), text(&package, SLIDE))
+    };
+    let (names, xml) = slide(&standard);
+    for of in ["Shape", "Within"] {
+        for (i, order) in standard.iter().enumerate() {
+            let of = format!("{of} {i} ");
+            let left: Vec<&String> = names.iter().filter(|name| name.starts_with(&of)).collect();
+            let stay = (0..order.len()).filter(|at| !order[*at].1);
+            let stay: Vec<String> = stay.map(|at| format!("{of}{at}")).collect();
+            assert_eq!(left, Vec::from_iter(&stay), "{order:?}");
+        }
+    }
+    let with_choice = |order: &&Vec<Branch>| order.contains(&(true, false));
+    let alternates = 2 * standard.iter().filter(with_choice).count();
+    assert_eq!(xml.matches("<mc:AlternateContent").count(), alternates);
+    slide(&others);
+}
+
 const STYLES: &str = "ppt/tableStyles.xml";
 const STYLES_RELS: &str = "ppt/_rels/tableStyles.xml.rels";
 const PICTURE: &str = "ppt/media/behind-the-table.png";

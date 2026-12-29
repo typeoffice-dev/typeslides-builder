@@ -201,7 +201,7 @@ struct Reading<'p> {
     /// The parts of the package a relationship that was read leads to.
     led: HashSet<String>,
     /// The bytes the deck holds beyond the package's own: parts copied, or whose relationships
-    /// were read, after the first time, and names held anew.
+    /// were read, after the first time, names held anew, and namespaces declared again.
     again: usize,
     /// How many preserved parts each part of the deck's structure keeps, by its identity.
     preserved: HashMap<String, usize>,

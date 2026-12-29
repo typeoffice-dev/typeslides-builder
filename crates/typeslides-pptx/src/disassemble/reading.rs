@@ -201,14 +201,7 @@ impl<'p> Reading<'p> {
     /// bound.
     pub(super) fn within(&self, name: &str) -> Result<(), DisassembleError> {
         match self.is_past() {
-            true => Err(DisassembleError::Relationships {
-                part: name.to_string(),
-                failure: ReadFailure::TooLarge,
-                message: format!(
-                    "relationships make the deck hold more than {AGAIN_BYTES} bytes beyond the \
-                     package"
-                ),
-            }),
+            true => Err(past_bound(name)),
             false => Ok(()),
         }
     }
@@ -730,15 +723,28 @@ fn names_of(part: &PreservedPart) -> usize {
 const TARGET_BYTES: usize = 16 << 20;
 
 /// The most bytes a deck holds beyond its package: the XML of the parts read into it again, a part
-/// once for each time after its first, the names each preserved part holds, and what the folder of
-/// a part adds to the targets of its relationships. As much as [`ReadLimits::total_xml_bytes`]
-/// allows the whole package, so a deck holds at most twice the XML of its package.
+/// once for each time after its first, the names each preserved part holds, what the folder of a
+/// part adds to the targets of its relationships, and the namespaces declared again on what takes
+/// the place of lost content. As much as [`ReadLimits::total_xml_bytes`] allows the whole package,
+/// so a deck holds at most twice the XML of its package.
 ///
 /// [`ReadLimits::total_xml_bytes`]: typecore_package::limits::ReadLimits::total_xml_bytes
 pub(super) const AGAIN_BYTES: usize = 32 << 20;
 
 /// What reading a part again counts beside its XML: the names and the lists it is held by.
 const AGAIN_LEAST: usize = 256;
+
+/// The refusal of a package that makes the deck hold more than [`AGAIN_BYTES`] beyond it, by the
+/// part `name` the last.
+pub(super) fn past_bound(name: &str) -> DisassembleError {
+    DisassembleError::Relationships {
+        part: name.to_string(),
+        failure: ReadFailure::TooLarge,
+        message: format!(
+            "relationships make the deck hold more than {AGAIN_BYTES} bytes beyond the package"
+        ),
+    }
+}
 
 /// The relationships of `part`, read from its relationships part's bytes, with each internal
 /// target resolved to a part name.

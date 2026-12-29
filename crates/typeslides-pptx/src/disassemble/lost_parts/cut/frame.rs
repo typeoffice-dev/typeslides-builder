@@ -62,49 +62,23 @@ pub(super) enum What {
 #[derive(Default)]
 pub(super) struct Branches {
     pub(super) choices: usize,
-    pub(super) fallback: Option<Fallback>,
     /// A branch went.
     pub(super) fewer: bool,
+    /// What takes its place.
+    pub(super) held: Option<Held>,
 }
 
-/// What an `mc:Fallback` holds: from where to where, and its elements.
-pub(super) struct Fallback {
-    pub(super) from: usize,
+/// What a fallback holds that takes the place of its `mc:AlternateContent`: where it ends, and how
+/// many cuts there were by then.
+pub(super) struct Held {
     pub(super) to: usize,
-    pub(super) held: Vec<Opened>,
-    pub(super) declared: Vec<Declaration>,
+    pub(super) cuts: usize,
 }
 
-/// An attribute that declares a namespace, its value as written.
+/// An attribute that declares a namespace, its value as it stands between double quotes.
 pub(super) struct Declaration {
     pub(super) name: String,
     pub(super) value: String,
-}
-
-/// An element that stays, as far as it can take over the declarations of the elements around it.
-pub(super) struct Opened {
-    pub(super) name_end: usize,
-    /// The attributes that declare a namespace on it.
-    pub(super) declares: Vec<String>,
-}
-
-impl Opened {
-    /// The cut that writes on it those of `declared`, the nearest first, that it does not declare
-    /// itself; `None` when it declares each.
-    pub(super) fn take_over<'d>(
-        &mut self,
-        declared: impl IntoIterator<Item = &'d Declaration>,
-    ) -> Option<Cut> {
-        let mut with = String::new();
-        for Declaration { name, value } in declared {
-            if !self.declares.contains(name) {
-                with.push_str(&format!(" {name}=\"{value}\""));
-                self.declares.push(name.clone());
-            }
-        }
-        let (from, to) = (self.name_end, self.name_end);
-        (!with.is_empty()).then_some(Cut { from, to, with })
-    }
 }
 
 /// An element whose end is not read yet.
@@ -121,8 +95,8 @@ pub(super) struct Frame<'x> {
     /// It names by a `uri` what it holds.
     pub(super) holder: bool,
     pub(super) declared: Vec<Declaration>,
-    /// The elements it holds, those that stay.
-    pub(super) held: Vec<Opened>,
+    /// What it holds takes its place.
+    pub(super) gives_place: bool,
     /// The fields an element of which stays, and those an element of which went. An element the
     /// type does not declare counts as one of a field without a name.
     pub(super) stays: Vec<&'static str>,

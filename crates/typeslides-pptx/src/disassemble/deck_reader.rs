@@ -42,7 +42,7 @@ fn disassemble_from(
     let deferred_part = |name: &str| deferred.is_some_and(|d| d.get(name).is_some());
     let listed = package.parts.iter().find(|p| p.name == CONTENT_TYPES);
     let types = types::PartTypes::of_part(listed.map(|p| &p.content));
-    let lost = without_lost_parts(package, &types, &deferred_part);
+    let lost = without_lost_parts(package, &types, &deferred_part)?;
     let parts: BTreeMap<&str, &Content> = package
         .parts
         .iter()
@@ -62,7 +62,7 @@ fn disassemble_from(
         copied: HashSet::new(),
         related: HashSet::new(),
         led: HashSet::new(),
-        again: 0,
+        again: lost.again,
         preserved: HashMap::new(),
         slides: BTreeMap::new(),
         charts: BTreeMap::new(),

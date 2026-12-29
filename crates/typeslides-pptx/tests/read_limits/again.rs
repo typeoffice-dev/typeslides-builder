@@ -286,6 +286,55 @@ fn the_names_of_a_part_preserved_for_each_relationship_are_counted() {
     assert!(asked < 200 << 20, "{asked} bytes asked for");
 }
 
+/// `held` in the place of ink the package lacks, in the slide of a deck whose slide has the
+/// relationships `related` more. The prefix `x` stands for `namespace` in it.
+fn standing_in(namespace: &str, held: &str, related: &str) -> Vec<u8> {
+    let alternate = format!(
+        r#"<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" Requires="p14"><p:contentPart r:id="none"/></mc:Choice><mc:Fallback xmlns:x="{namespace}">{held}</mc:Fallback></mc:AlternateContent>"#
+    );
+    deck(
+        &[
+            (SLIDE, &|t| within(&t, "p:spTree", &alternate)),
+            (SLIDE_RELS, &|t| {
+                within(&t, "Relationships", &format!("{related}<!-- -->"))
+            }),
+        ],
+        &[],
+    )
+}
+
+#[test]
+fn the_namespaces_declared_again_on_what_stands_in_for_lost_content_are_counted() {
+    let _one = one_at_a_time();
+    // The name of a namespace of a megabyte, which each element is written with that takes the
+    // place of the lost ink.
+    let namespace = "n".repeat(1 << 20);
+    let bytes = |count: usize| standing_in(&namespace, &"<x:mark/>".repeat(count), "");
+    let back = deck_of(&bytes(4)).0.unwrap();
+    let slide = Root::Slide(Box::new(back.deck.slides[0].slide.clone()));
+    assert_eq!(slide.write().matches("<x:mark ").count(), 4);
+    let (back, asked) = deck_of(&bytes(400));
+    refused_again(back);
+    assert!(asked < 200 << 20, "{asked} bytes asked for");
+}
+
+#[test]
+fn a_long_name_many_elements_give_for_what_is_lost_is_told_cut() {
+    let _one = one_at_a_time();
+    let count = 400;
+    // Ink of a megabyte's name, which the package lacks.
+    let target = format!("../{}", "t".repeat(1 << 20));
+    let related = format!(r#"<Relationship Id="long" Type="{IMAGE}" Target="{target}"/>"#);
+    let ink = r#"<p:contentPart r:id="long"/>"#.repeat(count);
+    let (back, asked) = deck_of(&standing_in("urn:x", &ink, &related));
+    let dropped = back.unwrap().dropped;
+    let of_ink = |line: &&String| line.contains("p:contentPart: it names ppt/ttt");
+    let told: Vec<&String> = dropped.iter().filter(of_ink).collect();
+    assert_eq!(told.len(), count);
+    assert!(told.iter().all(|line| line.len() < 400));
+    assert!(asked < 100 << 20, "{asked} bytes asked for");
+}
+
 /// The bytes merging an edit that adds `count` slides into `original` asks for. Every part
 /// written costs its compression, so an edit is held against the same one of another original.
 fn merging(original: &[u8], count: usize) -> usize {

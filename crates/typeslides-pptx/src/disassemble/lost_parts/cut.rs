@@ -14,10 +14,10 @@ use std::collections::HashSet;
 
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
-use typecore_ooxml::{FieldBinding, FieldKind, TypeBinding, attribute_value};
+use typecore_ooxml::{FieldBinding, FieldKind, ReadFailure, TypeBinding, attribute_value};
 use typeslides_model::schema::PRESENTATION_EXTENSIONS;
 
-use self::frame::{Branches, Called, Cause, Cut, Declaration, Fallback, Frame, Opened, What};
+use self::frame::{Branches, Called, Cause, Cut, Declaration, Frame, Held, What};
 use super::super::reading::Reference;
 
 /// What becomes of a reference.
@@ -42,6 +42,8 @@ pub(super) struct Kept {
     pub(super) alone: Vec<String>,
     /// The numbers of the shapes that stay without their sound or video.
     pub(super) silent: Vec<String>,
+    /// The bytes of the namespace declarations written again.
+    pub(super) again: usize,
 }
 
 /// The elements that give a shape the file it plays.
@@ -55,23 +57,29 @@ const FILES: [&str; 4] = [
 /// The element that names the same file beside one of [`FILES`], for applications that embed it.
 pub(super) const MEDIA: &str = "p14:media";
 
-/// The most characters of a name a line shows.
-const NAMED: usize = 40;
+/// The branch of an `mc:AlternateContent` for an application that can take none of its choices. It
+/// stands after them.
+const FALLBACK: &str = "mc:Fallback";
 
-/// `text` as a line shows it.
-pub(super) fn shown(text: &str) -> String {
-    text.chars().take(NAMED).collect()
+/// The most characters of a name a line shows.
+pub(super) const NAMED: usize = 40;
+
+/// `text` as a line shows it, no longer than `most` characters.
+pub(super) fn shown(text: &str, most: usize) -> String {
+    text.chars().take(most).collect()
 }
 
 /// `xml`, whose root element is of `root`'s type, without what `judge` says goes of its
 /// `references` and without what is nothing then. `judge` is told whether the schema requires the
-/// reference. `None` for XML that does not parse.
+/// reference. The namespace declarations written again take no more than `room` bytes: refused past
+/// that, as XML that does not parse is.
 pub(super) fn cut(
     xml: &str,
     root: TypeBinding,
     references: &[Reference<'_>],
     judge: &dyn Fn(&Reference<'_>, bool) -> Verdict,
-) -> Option<Kept> {
+    room: usize,
+) -> Result<Kept, ReadFailure> {
     let mut walk = Walk {
         xml,
         root,
@@ -82,12 +90,14 @@ pub(super) fn cut(
         cuts: Vec::new(),
         lines: Vec::new(),
         silent: Vec::new(),
+        again: 0,
     };
     let mut reader = Reader::from_str(xml);
+    let mut end = 0;
     loop {
-        let start = usize::try_from(reader.buffer_position()).ok()?;
-        let event = reader.read_event().ok()?;
-        let end = usize::try_from(reader.buffer_position()).ok()?;
+        let start = end;
+        let event = reader.read_event().map_err(|_| ReadFailure::Malformed)?;
+        end = usize::try_from(reader.buffer_position()).map_err(|_| ReadFailure::TooLarge)?;
         match event {
             Event::Start(tag) => walk.open(&tag, start, end),
             Event::Empty(tag) => {
@@ -98,15 +108,21 @@ pub(super) fn cut(
             Event::Eof => break,
             _ => {}
         }
+        if walk.again > room {
+            return Err(ReadFailure::TooLarge);
+        }
     }
     let Walk {
         cuts,
         lines,
         silent,
+        again,
         ..
     } = walk;
-    // An element is cut from its `<` on, and a reference from the white space before it.
-    let from: HashSet<usize> = cuts.iter().map(|cut| cut.from).collect();
+    // An element is cut from its `<` on, a reference from the white space before it, and nothing
+    // where a declaration is written.
+    let out = cuts.iter().filter(|cut| cut.to > cut.from);
+    let from: HashSet<usize> = out.map(|cut| cut.from).collect();
     let alone = references.iter().filter(|r| from.contains(&r.start));
     let alone = alone.map(|r| r.value.to_string()).collect();
     let mut out = String::with_capacity(xml.len());
@@ -117,11 +133,12 @@ pub(super) fn cut(
         at = cut.to;
     }
     out.push_str(&xml[at..]);
-    Some(Kept {
+    Ok(Kept {
         xml: out,
         lines,
         alone,
         silent,
+        again,
     })
 }
 
@@ -136,6 +153,8 @@ struct Walk<'x, 'j> {
     cuts: Vec<Cut>,
     lines: Vec<String>,
     silent: Vec<String>,
+    /// The bytes of the declarations written again so far.
+    again: usize,
 }
 
 impl<'x> Walk<'x, '_> {
@@ -153,7 +172,7 @@ impl<'x> Walk<'x, '_> {
             bare: true,
             holder: false,
             declared: Vec::new(),
-            held: Vec::new(),
+            gives_place: false,
             stays: Vec::new(),
             went: Vec::new(),
             cause: None,
@@ -167,18 +186,15 @@ impl<'x> Walk<'x, '_> {
             if key == "xmlns" || key.starts_with("xmlns:") {
                 frame.declared.push(Declaration {
                     name: key.to_owned(),
-                    value: attribute.value.into_owned(),
+                    value: attribute.value.replace('"', "&quot;"),
                 });
                 continue;
             }
             frame.bare = false;
             frame.holder |= key == "uri";
         }
-        if let Some(around) = self.stack.last_mut() {
-            around.held.push(Opened {
-                name_end,
-                declares: frame.declared.iter().map(|d| d.name.clone()).collect(),
-            });
+        if !self.gives_place(&mut frame) {
+            self.declare(&frame, name_end);
         }
         self.name(tag, name);
         if name == "p:custShow" {
@@ -190,6 +206,49 @@ impl<'x> Walk<'x, '_> {
         }
         self.judged(&mut frame, end);
         self.stack.push(frame);
+    }
+
+    /// Gives the place of the `mc:AlternateContent` around to what the branch `frame` opening here
+    /// holds, where it is the fallback and no choice is left. Whether it does.
+    fn gives_place(&mut self, frame: &mut Frame<'x>) -> bool {
+        let Some(around) = self.stack.last_mut() else {
+            return false;
+        };
+        let What::Alternate(_, branches) = &around.what else {
+            return false;
+        };
+        let stands_in = branches.fewer && branches.choices == 0 && !around.gives_place;
+        if frame.name != FALLBACK || !stands_in {
+            return false;
+        }
+        around.gives_place = true;
+        frame.gives_place = true;
+        self.cuts.truncate(around.cuts);
+        self.cuts.push(Cut::out(around.start, frame.inner));
+        true
+    }
+
+    /// Writes on the element `frame`, whose name ends at `name_end`, the namespaces declared on the
+    /// elements whose place it takes: of each name it does not declare itself, the nearest
+    /// declaration.
+    fn declare(&mut self, frame: &Frame<'x>, name_end: usize) {
+        let around = self.stack.iter().rev().take_while(|f| f.gives_place);
+        let mut declares: Vec<&str> = frame.declared.iter().map(|d| d.name.as_str()).collect();
+        let mut with = String::new();
+        for Declaration { name, value } in around.flat_map(|f| &f.declared) {
+            if !declares.contains(&name.as_str()) {
+                with.push_str(&format!(" {name}=\"{value}\""));
+                declares.push(name);
+            }
+        }
+        if !with.is_empty() {
+            self.again += with.len();
+            self.cuts.push(Cut {
+                from: name_end,
+                to: name_end,
+                with,
+            });
+        }
     }
 
     /// What the element `name` opening here is, and the field that holds it.
@@ -290,7 +349,7 @@ impl<'x> Walk<'x, '_> {
     fn of(&self) -> String {
         let named = |f: &Frame<'_>| {
             let name = &f.called.as_ref()?.name;
-            (!name.is_empty()).then(|| format!(" of {:?}", shown(name)))
+            (!name.is_empty()).then(|| format!(" of {:?}", shown(name, NAMED)))
         };
         self.stack.iter().rev().find_map(named).unwrap_or_default()
     }
@@ -335,72 +394,48 @@ impl<'x> Walk<'x, '_> {
             around.went.append(&mut frame.went);
             if let What::Alternate(_, branches) = &mut around.what {
                 branches.fewer |= goes;
-                match (goes, frame.name) {
-                    (true, _) => {}
-                    (false, "mc:Fallback") => {
-                        branches.fallback = Some(Fallback {
-                            from: frame.inner,
+                match goes {
+                    true => {}
+                    false if frame.gives_place => {
+                        branches.held = Some(Held {
                             to: inner_end,
-                            held: frame.held,
-                            declared: frame.declared,
+                            cuts: self.cuts.len(),
                         });
                     }
-                    (false, _) => branches.choices += 1,
+                    false => branches.choices += usize::from(frame.name != FALLBACK),
                 }
             }
             return;
         }
         let field = frame.field.map_or("", |f| f.field);
         match goes {
-            true => {
-                around.held.pop();
-                around.went.push(field);
-            }
+            true => around.went.push(field),
             false => around.stays.push(field),
         }
     }
 
     /// Takes in the end, at `end`, of the `mc:AlternateContent` `frame`. One left without a choice
-    /// gives its place to what its fallback holds, and goes when that went too.
+    /// goes, but for what takes its place.
     fn close_alternate(&mut self, frame: Frame<'x>, end: usize) {
         let What::Alternate(_, branches) = frame.what else {
             return;
         };
-        let mut stands_in = None;
-        if branches.fewer && branches.choices == 0 {
-            let inner = self.cuts.split_off(frame.cuts);
-            match branches.fallback {
-                Some(mut fallback) => {
-                    self.cuts.push(Cut::out(frame.start, fallback.from));
-                    let mut within: Vec<Cut> = inner
-                        .into_iter()
-                        .filter(|cut| cut.from >= fallback.from && cut.to <= fallback.to)
-                        .collect();
-                    let declared = || fallback.declared.iter().chain(&frame.declared);
-                    let held = fallback.held.iter_mut();
-                    within.extend(held.filter_map(|element| element.take_over(declared())));
-                    // What an element takes over stands where its first attribute begins, which may
-                    // go.
-                    within.sort_by_key(|cut| (cut.from, cut.to));
-                    self.cuts.extend(within);
-                    self.cuts.push(Cut::out(fallback.to, end));
-                    stands_in = Some(fallback.held);
-                }
-                None => {
-                    self.cuts.push(Cut::out(frame.start, end));
-                    stands_in = Some(Vec::new());
-                }
+        match branches.held {
+            Some(held) => {
+                self.cuts.truncate(held.cuts);
+                self.cuts.push(Cut::out(held.to, end));
             }
+            None if frame.gives_place || branches.fewer && branches.choices == 0 => {
+                self.cuts.truncate(frame.cuts);
+                self.cuts.push(Cut::out(frame.start, end));
+            }
+            None => {}
         }
         let Some(around) = self.stack.last_mut() else {
             return;
         };
         if let Some(cause) = frame.cause {
             around.cause.get_or_insert(cause);
-        }
-        if let Some(held) = stands_in {
-            around.held.pop();
-            around.held.extend(held);
         }
         around.stays.extend(frame.stays);
         around.went.extend(frame.went);
@@ -415,7 +450,7 @@ impl<'x> Walk<'x, '_> {
         let Cause { element, names, .. } = &*cause;
         let line = match frame.called.as_ref().filter(|c| !c.name.is_empty()) {
             Some(called) => {
-                let name = shown(&called.name);
+                let name = shown(&called.name, NAMED);
                 let namer = match frame.lost {
                     true => "it".to_owned(),
                     false => format!("its {element}"),
