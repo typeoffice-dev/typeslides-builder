@@ -227,6 +227,43 @@ fn an_effect_that_names_a_bookmark_by_its_old_name_is_told() {
     renamed(r#""Here""#, r#""Now""#).unwrap_or_else(|e| panic!("{e}"));
 }
 
+/// The effect of a sound joins the group the step begins with, before the paragraphs that start on
+/// their own.
+#[test]
+fn a_text_goes_on_behind_the_sounds_that_start_with_its_first_part() {
+    let sound = |key: &str, start: &str| {
+        format!("      <Sound key=\"{key}\" src=\"media/tone.mp3\"{start} />\n")
+    };
+    let sounds = sound("first", " start={{ step: 1 }}") + &sound("again", " start={{ step: 1 }}");
+    let (animate, rows) = effects(&deck(&format!(
+        r#"{sounds}      <Animate>
+        <Fade target="list" build="paragraph" />
+        <Fade target="note" />
+      </Animate>"#
+    )));
+    let child = |component: &str, place: usize| Some((component.to_string(), place));
+    // The box's fill and the sounds on the first click, then its three paragraphs.
+    let mut expected = vec![child("Fade", 0), None, None];
+    expected.extend(vec![child("Fade", 0); 3]);
+    expected.push(child("Fade", 1));
+    expected.push(None);
+    assert_eq!(written(&animate, &rows), Some(expected), "{rows:#?}");
+
+    // In the step that starts with the slide, where the paragraphs follow each other.
+    let (animate, rows) = effects(&deck(&format!(
+        r#"{}      <Animate>
+        <Fade target="list" build="paragraph" start="afterPrevious" />
+        <Fade target="note" start="afterPrevious" />
+      </Animate>"#,
+        sound("first", "")
+    )));
+    let mut expected = vec![child("Fade", 0), None];
+    expected.extend(vec![child("Fade", 0); 3]);
+    expected.push(child("Fade", 1));
+    expected.push(None);
+    assert_eq!(written(&animate, &rows), Some(expected), "{rows:#?}");
+}
+
 #[test]
 fn a_timing_that_does_not_hold_what_the_children_write_names_none() {
     let (_, rows) = effects(&deck(

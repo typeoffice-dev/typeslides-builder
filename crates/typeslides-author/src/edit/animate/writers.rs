@@ -4,8 +4,9 @@
 //! one for each shape whose click starts some, in the order those shapes come first. A child
 //! that plays by paragraph writes an effect for each part of its text. The slide's other
 //! components write effects of their own among them: a narration plays its recording as the
-//! slide starts and shows its strokes, and a picture with a sound or a video plays it on a
-//! click.
+//! slide starts and shows its strokes, a picture with a sound or a video plays it on a click,
+//! and a sound plays in the group its step begins with, before the parts of a text that start
+//! after that.
 
 use std::collections::BTreeMap;
 
@@ -23,9 +24,8 @@ impl AnimateSource {
     /// effects where its place says, so that no row can be told to be a child's.
     pub fn writers(&self, rows: &[EffectRow]) -> Option<Vec<Option<usize>>> {
         let mut children = self.in_order()?.into_iter().peekable();
-        let mut rows = rows.iter().peekable();
-        let mut writers = Vec::new();
-        while let Some(row) = rows.next() {
+        let mut writers = Vec::with_capacity(rows.len());
+        while let Some(row) = rows.get(writers.len()) {
             let child = children.next_if(|child| writes(&self.effects[*child], row));
             writers.push(child);
             let Some(child) = child else { continue };
@@ -33,7 +33,8 @@ impl AnimateSource {
             if self.effects[child].component == KEPT {
                 continue;
             }
-            while rows.next_if(|next| next.continues(row)).is_some() {
+            while let Some(sounds) = sounds_before_next_part(&rows[writers.len()..], row) {
+                writers.resize(writers.len() + sounds, None);
                 writers.push(Some(child));
             }
         }
@@ -77,6 +78,16 @@ pub fn sequence(effects: &[EffectSource], place: usize) -> Vec<usize> {
         .filter(|(_, e)| e.props.get("trigger") == trigger)
         .map(|(place, _)| place)
         .collect()
+}
+
+/// How many sounds of the slide's other components play in `rows` before the next part of the text
+/// `part` plays on; none where the text has no further part.
+fn sounds_before_next_part(rows: &[EffectRow], part: &EffectRow) -> Option<usize> {
+    let sounds = rows
+        .iter()
+        .take_while(|row| row.class == EffectClass::Media)
+        .count();
+    rows.get(sounds)?.continues(part).then_some(sounds)
 }
 
 /// Whether the effect written as `effect` is one the timing holds as `row`: of its class and
