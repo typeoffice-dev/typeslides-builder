@@ -11,6 +11,15 @@ use crate::schema::p;
 /// Shapes by their number (`p:cNvPr@id`), as a timing names them.
 type Shapes<'s> = BTreeSet<&'s str>;
 
+/// What leaves the slide.
+#[derive(Clone, Copy)]
+struct Gone<'g> {
+    /// The shapes that leave it.
+    shapes: &'g Shapes<'g>,
+    /// The shapes that stay without the sound or video they played.
+    silent: &'g Shapes<'g>,
+}
+
 /// Takes out of `timing` what plays on a shape of `gone`, the numbers of the shapes that leave the
 /// slide: the behaviours on it with the effects, groups and steps they leave empty, its media node
 /// and its build entries. What a click on one, or a bookmark of one, started goes to the end of the
@@ -18,6 +27,35 @@ type Shapes<'s> = BTreeSet<&'s str>;
 ///
 /// The cost is the size of the one slide's timing.
 pub fn without_shapes(timing: &mut p::SlideTiming, gone: &Shapes<'_>) -> bool {
+    let silent = &Shapes::new();
+    let shapes = gone;
+    let mut changed = without(timing, Gone { shapes, silent });
+    if let Some(builds) = timing.bld_lst.as_deref_mut() {
+        let before = builds.choice.len();
+        builds
+            .choice
+            .retain(|build| !named(build_shape(build), shapes));
+        changed |= builds.choice.len() < before;
+        if builds.choice.is_empty() {
+            timing.bld_lst = None;
+        }
+    }
+    changed
+}
+
+/// Takes out of `timing` what plays the sound or video of a shape of `silent`, the numbers of the
+/// shapes that stay on the slide without it: the media nodes and the commands on it, with the
+/// effects, groups and steps they leave empty. What a bookmark of one started goes to the end of
+/// the slide's own order, and what a click on one starts stays. Answers whether the timing named one.
+///
+/// The cost is the size of the one slide's timing.
+pub fn without_media(timing: &mut p::SlideTiming, silent: &Shapes<'_>) -> bool {
+    let shapes = &Shapes::new();
+    without(timing, Gone { shapes, silent })
+}
+
+/// Takes out of the time nodes of `timing` what plays on `gone`. Answers whether anything was.
+fn without(timing: &mut p::SlideTiming, gone: Gone<'_>) -> bool {
     let mut changed = false;
     if let Some(list) = timing.tn_lst.as_deref_mut() {
         for root in roots(&mut list.choice) {
@@ -29,16 +67,6 @@ pub fn without_shapes(timing: &mut p::SlideTiming, gone: &Shapes<'_>) -> bool {
         }
         if list.choice.is_empty() {
             timing.tn_lst = None;
-        }
-    }
-    if let Some(builds) = timing.bld_lst.as_deref_mut() {
-        let before = builds.choice.len();
-        builds
-            .choice
-            .retain(|build| !named(build_shape(build), gone));
-        changed |= builds.choice.len() < before;
-        if builds.choice.is_empty() {
-            timing.bld_lst = None;
         }
     }
     changed
@@ -126,20 +154,28 @@ fn target(node: &p::TimeNodeListChoiceChoice) -> Option<&p::TLTimeTargetElement>
     }
 }
 
-/// Takes out of `nodes` what plays on a shape of `gone` and what waits for one, with every node
-/// left holding none. Answers whether anything was taken out.
-fn prune(nodes: &mut Vec<p::TimeNodeListChoiceChoice>, gone: &Shapes<'_>) -> bool {
+/// Whether `node` plays on a shape that leaves, or plays the sound or video a shape stays without.
+fn plays_on(node: &p::TimeNodeListChoiceChoice, gone: Gone<'_>) -> bool {
+    use p::TimeNodeListChoiceChoice as N;
+    let plays_a_file = matches!(node, N::Audio(_) | N::Video(_) | N::Cmd(_));
+    let target = target(node);
+    aims_at(target, gone.shapes) || plays_a_file && aims_at(target, gone.silent)
+}
+
+/// Takes out of `nodes` what plays on `gone` and what waits for it, with every node left holding
+/// none. Answers whether anything was taken out.
+fn prune(nodes: &mut Vec<p::TimeNodeListChoiceChoice>, gone: Gone<'_>) -> bool {
     let mut changed = false;
     nodes.retain_mut(|node| {
-        let stays = !aims_at(target(node), gone) && left(node, gone, &mut changed);
+        let stays = !plays_on(node, gone) && left(node, gone, &mut changed);
         changed |= !stays;
         stays
     });
     changed
 }
 
-/// Whether `node`, which plays on no shape of `gone` itself, has anything left to play.
-fn left(node: &mut p::TimeNodeListChoiceChoice, gone: &Shapes<'_>, changed: &mut bool) -> bool {
+/// Whether `node`, which plays on nothing of `gone` itself, has anything left to play.
+fn left(node: &mut p::TimeNodeListChoiceChoice, gone: Gone<'_>, changed: &mut bool) -> bool {
     let mut fewer = false;
     if let p::TimeNodeListChoiceChoice::Seq(steps) = node {
         fewer |= let_go(&mut steps.prev_cond_lst, gone) | let_go(&mut steps.next_cond_lst, gone);
@@ -168,21 +204,24 @@ fn left(node: &mut p::TimeNodeListChoiceChoice, gone: &Shapes<'_>, changed: &mut
 
 /// Whether `node` starts with something that happens to a shape of `gone`: its click, or a
 /// bookmark of it.
-fn waits_on(node: &p::TLCommonTimeNodeData, gone: &Shapes<'_>) -> bool {
+fn waits_on(node: &p::TLCommonTimeNodeData, gone: Gone<'_>) -> bool {
     let starts = node.st_cond_lst.as_deref();
     starts.is_some_and(|starts| starts.cond.iter().any(|cond| is_of(cond, gone)))
 }
 
-/// Whether `condition` is something that happens to a shape of `gone`.
-fn is_of(condition: &p::TLTimeCondition, gone: &Shapes<'_>) -> bool {
-    match &condition.choice {
-        Some(p::TLTimeConditionChoiceChoice::TgtEl(target)) => aims_at(Some(target), gone),
-        _ => false,
-    }
+/// Whether `condition` is something that no longer happens: to a shape that leaves, or a bookmark
+/// of a sound or video a shape stays without.
+fn is_of(condition: &p::TLTimeCondition, gone: Gone<'_>) -> bool {
+    use p::TLTimeTargetElementChoiceChoice as T;
+    let Some(p::TLTimeConditionChoiceChoice::TgtEl(target)) = &condition.choice else {
+        return false;
+    };
+    let is_bookmark = matches!(target.choice, Some(T::BmkTgt(_)));
+    aims_at(Some(target), gone.shapes) || is_bookmark && aims_at(Some(target), gone.silent)
 }
 
 /// Takes out of `conditions` those of a shape of `gone`. Answers whether there were any.
-fn let_go(conditions: &mut Option<Box<p::TLTimeConditionList>>, gone: &Shapes<'_>) -> bool {
+fn let_go(conditions: &mut Option<Box<p::TLTimeConditionList>>, gone: Gone<'_>) -> bool {
     let Some(listed) = conditions.as_deref_mut() else {
         return false;
     };
@@ -238,6 +277,31 @@ mod tests {
             appear("5"),
         );
         read_part(xml.as_bytes()).unwrap()
+    }
+
+    #[test]
+    fn the_video_a_shape_loses_leaves_with_what_plays_it_and_its_click_stays() {
+        let of = |timing: &p::SlideTiming| write_fragment(timing, "p:timing");
+        let mut timing = timing();
+        assert!(!without_media(
+            &mut timing,
+            &BTreeSet::from(["4", "5", "6"])
+        ));
+        assert!(without_media(&mut timing, &BTreeSet::from(["7"])));
+        let xml = of(&timing);
+        assert!(!xml.contains("p:video") && xml.contains("mainSeq"), "{xml}");
+
+        // A click on the shape 6 plays its own video, from its bookmark on too, and appears the
+        // shape 5: without the video, the click appears that shape alone.
+        let on = "<p:tgtEl><p:spTgt spid=\"6\"/></p:tgtEl>";
+        let plays = format!(
+            "<p:cmd type=\"call\" cmd=\"playFrom(0.0)\"><p:cBhvr><p:cTn dur=\"1\"/>{on}</p:cBhvr></p:cmd>"
+        );
+        let held = xml.replacen("<p:set>", &format!("{plays}<p:set>"), 3);
+        assert_eq!(held.matches("p:cmd ").count(), 3);
+        let mut timing: p::SlideTiming = read_part(held.as_bytes()).unwrap();
+        assert!(without_media(&mut timing, &BTreeSet::from(["6"])));
+        assert_eq!(of(&timing), xml);
     }
 
     /// What stays of the timing once the shapes `gone` have left, as written.

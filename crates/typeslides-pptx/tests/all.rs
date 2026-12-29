@@ -4,6 +4,10 @@
 mod compound_file;
 #[path = "../../../testing/feature-deck/slides.rs"]
 mod feature_deck;
+#[path = "../../../testing/package-files/missing_targets.rs"]
+mod missing_target_cases;
+#[path = "../../../testing/package-files/files.rs"]
+mod package_files;
 #[path = "../../typeslides-model/tests/typecore/mod.rs"]
 mod typecore;
 

@@ -46,8 +46,12 @@ pub struct Deck {
     pub tags: Vec<p::TagList>,
     /// `p:presentationPr`: show, print and colour settings.
     pub presentation_properties: Option<p::PresentationProperties>,
+    /// What the presentation properties refer to: the page the presentation was published as.
+    pub presentation_properties_rels: Vec<Relationship>,
     /// `p:viewPr`: the views the deck opens in.
     pub view_properties: Option<p::ViewProperties>,
+    /// What the view properties refer to: the slides the outline view lists.
+    pub view_properties_rels: Vec<Relationship>,
     /// `a:tblStyleLst`: the table styles the deck defines.
     pub table_styles: Option<a::TableStyleList>,
     /// The handout master with its theme.
@@ -229,6 +233,8 @@ impl Deck {
                 .filter_map(|c| c.user_shapes.as_ref())
                 .map(|u| u.rels.as_slice()),
         );
+        out.push(&self.presentation_properties_rels);
+        out.push(&self.view_properties_rels);
         out.push(&self.theme_variant_rels);
         // The charts' lists come last: a workbook target is resolved by the chart's place
         // among them.
@@ -392,6 +398,11 @@ pub const TAGS_RELATIONSHIP_TYPE: &str =
 pub const SMART_TAGS_RELATIONSHIP_TYPE: &str =
     "http://schemas.microsoft.com/office/2006/relationships/smartTags";
 
+/// The relationship type of the page a presentation was published as (`p:htmlPubPr`), an address
+/// outside the package (ECMA-376 Part 1, 13.4).
+pub const PUBLISHED_PAGE_RELATIONSHIP_TYPE: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/htmlPubSaveAs";
+
 /// The relationship type of a slide's reference to an ink action file: the strokes drawn while
 /// a recording was made, each with its start time (`iact:actions`).
 pub const INK_ACTION_RELATIONSHIP_TYPE: &str =
@@ -399,6 +410,9 @@ pub const INK_ACTION_RELATIONSHIP_TYPE: &str =
 
 /// A content part's reference to an ink action file of the deck.
 pub const INK_ACTION_RELATIONSHIP: RelKind = RelKind::Product(INK_ACTION_RELATIONSHIP_TYPE);
+
+/// A reference to the page the presentation was published as.
+pub const PUBLISHED_PAGE_RELATIONSHIP: RelKind = RelKind::Product(PUBLISHED_PAGE_RELATIONSHIP_TYPE);
 
 /// A reference to a slide, its target [`ProductTarget::Unit`] with the slide's key.
 pub const SLIDE_RELATIONSHIP: RelKind = RelKind::Product(SLIDE_RELATIONSHIP_TYPE);

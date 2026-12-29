@@ -6,6 +6,8 @@ use std::path::Path;
 
 use typeslides_pptx::{Content, Package, Part, assemble, disassemble, merge_edit, read, write};
 
+use crate::package_files::rewritten;
+
 const ORIGIN: &str =
     "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
 const SIGNATURE: &str =
@@ -128,19 +130,7 @@ fn poi_signed() -> Vec<u8> {
 
 /// `package` with each named part's bytes passed through `edit`.
 fn rezip(package: &[u8], edit: impl Fn(&str, Vec<u8>) -> Vec<u8>) -> Vec<u8> {
-    use std::io::{Cursor, Read, Write};
-    let mut zip = zip::ZipArchive::new(Cursor::new(package)).unwrap();
-    let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    for i in 0..zip.len() {
-        let mut f = zip.by_index(i).unwrap();
-        let name = f.name().unwrap().to_string();
-        let mut bytes = Vec::new();
-        f.read_to_end(&mut bytes).unwrap();
-        out.start_file(name.as_str(), zip::write::SimpleFileOptions::default())
-            .unwrap();
-        out.write_all(&edit(&name, bytes)).unwrap();
-    }
-    out.finish().unwrap().into_inner()
+    rewritten(package, |name, bytes| Some(edit(name, bytes)))
 }
 
 fn names(package: &[u8]) -> Vec<String> {

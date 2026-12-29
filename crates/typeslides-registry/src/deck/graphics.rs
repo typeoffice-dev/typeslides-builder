@@ -173,10 +173,31 @@ impl Builder<'_> {
         }
     }
 
-    /// A diagram written as its four parts, as an imported deck writes it: child nodes of
-    /// the data model, layout definition, quick style and color definition types, the
-    /// drawing it was read with when it had one, and the frame that shows it
-    /// (`graphicFrame`, `frame`, `name`).
+    /// A definition a diagram holds as a child node, which refers to no file; `None` for one it
+    /// does not hold.
+    fn definition<T: Bound + Element + Default>(
+        &mut self,
+        node: &Node,
+        key: &str,
+        qname: &'static str,
+        held: Option<&Node>,
+    ) -> Option<T> {
+        let (definition, rels) = self.part::<T>(T::binding().ct, qname, held?, key);
+        if !rels.is_empty() {
+            self.finding(
+                Code::ValueInvalid,
+                node,
+                format!("{key}: a diagram's layout, style or colors part refers to a file"),
+            );
+        }
+        Some(definition)
+    }
+
+    /// A diagram written as its parts, as an imported deck writes it: child nodes of the data
+    /// model, layout definition, quick style and color definition types, the drawing it was
+    /// read with when it had one, and the frame that shows it (`graphicFrame`, `frame`,
+    /// `name`). A definition may be left out: PowerPoint takes the one the data model names
+    /// from its own.
     pub(super) fn diagram(&mut self, node: &Node) -> Node {
         let registry = self.registry;
         let index = self.counts().diagrams;
@@ -206,12 +227,11 @@ impl Builder<'_> {
             take(<dgm::ColorTransform as Bound>::binding().ct),
         );
         let drawing = take(<dsp::Drawing as Bound>::binding().ct);
-        let (Some(data), Some(layout), Some(style), Some(colors)) = (data, layout, style, colors)
-        else {
+        let Some(data) = data else {
             self.finding(
                 Code::RequiredMissing,
                 node,
-                format!("{key}: a Diagram holds its data model, layout, quick style and colors"),
+                format!("{key}: a Diagram holds its data model"),
             );
             return Node::new(registry.component_name("p:CT_GraphicalObjectFrame"));
         };
@@ -221,24 +241,9 @@ impl Builder<'_> {
             data,
             &key,
         );
-        let (layout, layout_rels) = self.part::<dgm::DiagramDefinition>(
-            <dgm::DiagramDefinition as Bound>::binding().ct,
-            "dgm:layoutDef",
-            layout,
-            &key,
-        );
-        let (style, style_rels) = self.part::<dgm::StyleDefinition>(
-            <dgm::StyleDefinition as Bound>::binding().ct,
-            "dgm:styleDef",
-            style,
-            &key,
-        );
-        let (colors, colors_rels) = self.part::<dgm::ColorTransform>(
-            <dgm::ColorTransform as Bound>::binding().ct,
-            "dgm:colorsDef",
-            colors,
-            &key,
-        );
+        let layout = self.definition(node, &key, "dgm:layoutDef", layout);
+        let style = self.definition(node, &key, "dgm:styleDef", style);
+        let colors = self.definition(node, &key, "dgm:colorsDef", colors);
         // The drawing an imported diagram was read with, kept as its cache.
         let (drawing, drawing_rels) = match drawing {
             Some(d) => {
@@ -252,16 +257,6 @@ impl Builder<'_> {
             }
             None => (None, Vec::new()),
         };
-        if [layout_rels, style_rels, colors_rels]
-            .iter()
-            .any(|r| !r.is_empty())
-        {
-            self.finding(
-                Code::ValueInvalid,
-                node,
-                format!("{key}: a diagram's layout, style or colors part refers to a file"),
-            );
-        }
         self.diagrams.push(Held::new(Diagram {
             data,
             layout,
@@ -317,28 +312,22 @@ impl Builder<'_> {
         let layout_name = text("layout", "list").unwrap_or_default();
         let accent = text("colors", "accent1").unwrap_or_default();
         let urn = self.registry.product().writing.smartart_urn;
-        let layout = match smartart::layout(urn, &layout_name) {
-            Some(xml) => xml,
-            None => {
-                self.finding(
-                    Code::EnumInvalid,
-                    node,
-                    format!("{key}: layout is one of {}", smartart::LAYOUTS.join(", ")),
-                );
-                String::new()
-            }
-        };
-        let colors = match smartart::colors(urn, &accent) {
-            Some(xml) => xml,
-            None => {
-                self.finding(
-                    Code::EnumInvalid,
-                    node,
-                    format!("{key}: colors is one of {}", smartart::COLORS.join(", ")),
-                );
-                String::new()
-            }
-        };
+        let layout = smartart::layout(urn, &layout_name);
+        if layout.is_none() {
+            self.finding(
+                Code::EnumInvalid,
+                node,
+                format!("{key}: layout is one of {}", smartart::LAYOUTS.join(", ")),
+            );
+        }
+        let colors = smartart::colors(urn, &accent);
+        if colors.is_none() {
+            self.finding(
+                Code::EnumInvalid,
+                node,
+                format!("{key}: colors is one of {}", smartart::COLORS.join(", ")),
+            );
+        }
         let items = match node.props.get("items").map(smartart::items) {
             Some(Ok(items)) if !items.is_empty() => items,
             Some(Err(e)) => {
@@ -377,17 +366,9 @@ impl Builder<'_> {
         let data = smartart::data(urn, &identity, &layout_name, &accent, &items);
         let diagram = Diagram {
             data: self.diagram_part::<dgm::DataModelRoot>(node, &key, &data),
-            layout: if layout.is_empty() {
-                dgm::DiagramDefinition::default()
-            } else {
-                self.diagram_part(node, &key, &layout)
-            },
-            style: self.diagram_part(node, &key, &smartart::style(urn)),
-            colors: if colors.is_empty() {
-                dgm::ColorTransform::default()
-            } else {
-                self.diagram_part(node, &key, &colors)
-            },
+            layout: layout.map(|xml| self.diagram_part(node, &key, &xml)),
+            style: Some(self.diagram_part(node, &key, &smartart::style(urn))),
+            colors: colors.map(|xml| self.diagram_part(node, &key, &xml)),
             // Made by the layout pass, which knows the frame's size and the fonts.
             drawing: None,
             ..Default::default()

@@ -11,6 +11,7 @@
 //! them: that one may stand for another that was lost.
 
 use crate::feature_deck;
+use crate::missing_target_cases::cases;
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -119,37 +120,34 @@ fn round_trip_decks(paths: Vec<PathBuf>) {
     let mut failures = Vec::new();
     for path in paths {
         let label = path.file_name().unwrap().to_string_lossy().into_owned();
-        let bytes = fs::read(&path).unwrap();
-        let source = typeslides_pptx::read(&bytes).unwrap();
-        let imported = match import_pptx(&bytes) {
-            Ok(i) => i,
-            Err(e) => {
-                failures.push(format!("{label}: import: {e}"));
-                continue;
-            }
-        };
-        let exported = match export_pptx(&imported.files, "deck.tsx", None) {
-            Ok(b) => b,
-            Err(e) => {
-                failures.push(format!("{label}: export: {e}"));
-                continue;
-            }
-        };
-        let exported = typeslides_pptx::read(&exported).unwrap();
-        let report: Vec<String> = imported
-            .findings
-            .iter()
-            .chain(&imported.dropped)
-            .chain(&imported.problems)
-            .chain(&imported.warnings)
-            .cloned()
-            .collect();
-        let lost = lost(&source, &exported, &report);
-        if !lost.is_empty() {
-            failures.push(format!("{label}: lost unreported: {}", lost.join("; ")));
+        if let Err(failure) = round_trip_of(&fs::read(&path).unwrap()) {
+            failures.push(format!("{label}: {failure}"));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Imports the deck `bytes` and exports the TSX again: what the import reports, or what is wrong
+/// when the TSX does not build or a part was lost unreported.
+fn round_trip_of(bytes: &[u8]) -> Result<Vec<String>, String> {
+    let source = typeslides_pptx::read(bytes).unwrap();
+    let imported = import_pptx(bytes).map_err(|e| format!("import: {e}"))?;
+    let exported = export_pptx(&imported.files, "deck.tsx", None);
+    let exported = exported.map_err(|e| format!("export: {e}"))?;
+    let exported = typeslides_pptx::read(&exported).unwrap();
+    let report: Vec<String> = imported
+        .findings
+        .iter()
+        .chain(&imported.dropped)
+        .chain(&imported.problems)
+        .chain(&imported.warnings)
+        .cloned()
+        .collect();
+    let lost = lost(&source, &exported, &report);
+    match lost.is_empty() {
+        true => Ok(report),
+        false => Err(format!("lost unreported: {}", lost.join("; "))),
+    }
 }
 
 #[test]
@@ -215,6 +213,34 @@ fn tika_corpus_decks_round_trip_through_tsx() {
 #[test]
 fn zenodo_corpus_decks_round_trip_through_tsx() {
     round_trip("testing/corpus/decks/zenodo");
+}
+
+/// A deck that lacks a part an element names is imported as TSX that builds, and what went is told.
+#[test]
+fn decks_that_lack_a_part_round_trip_through_tsx() {
+    const MANIFEST: &str = env!("CARGO_MANIFEST_DIR");
+    let mut whole: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    let mut failures = Vec::new();
+    for case in cases() {
+        let told = whole.entry(case.deck).or_insert_with(|| {
+            round_trip_of(&case.whole(MANIFEST)).unwrap_or_else(|e| panic!("{case:?}: {e}"))
+        });
+        let cuts = [
+            ("part", case.without_part(MANIFEST), Some(case.part)),
+            ("relationship", case.without_relationship(MANIFEST), None),
+        ];
+        for (cut, bytes, part) in cuts {
+            // What the deck lacks is told, by the part's name where a relationship still says it.
+            let tells =
+                |line: &String| !told.contains(line) && part.is_none_or(|part| line.contains(part));
+            match round_trip_of(&bytes) {
+                Ok(report) if report.iter().any(tells) => {}
+                Ok(report) => failures.push(format!("{} ({cut}): told {report:?}", case.name)),
+                Err(failure) => failures.push(format!("{} ({cut}): {failure}", case.name)),
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 /// The slide of the feature deck that draws user shapes over its chart.

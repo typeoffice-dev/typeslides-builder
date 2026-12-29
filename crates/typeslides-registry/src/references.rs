@@ -4,7 +4,9 @@
 //! [`typecore_registry::SHAPE_REFERENCES`]); the registration holds these ([`typecore_registry::ProductComponents`]).
 
 use typecore_model::relationship::RelKind;
-use typeslides_model::deck::{SLIDE_RELATIONSHIP, SMART_TAGS_RELATIONSHIP, TAGS_RELATIONSHIP};
+use typeslides_model::deck::{
+    PUBLISHED_PAGE_RELATIONSHIP, SLIDE_RELATIONSHIP, SMART_TAGS_RELATIONSHIP, TAGS_RELATIONSHIP,
+};
 
 /// The relationship each referring attribute of a PresentationML element makes, by
 /// `(type, attribute)`.
@@ -19,7 +21,11 @@ pub const PRESENTATION_REL_ATTRIBUTES: &[(&str, &str, RelKind)] = &[
     ("p:CT_CustomerData", "r:id", RelKind::CustomXml),
     ("p:CT_Control", "r:id", RelKind::Control),
     ("p:CT_Rel", "r:id", RelKind::Ink),
-    ("p:CT_HtmlPublishProperties", "r:id", RelKind::Hyperlink),
+    (
+        "p:CT_HtmlPublishProperties",
+        "r:id",
+        PUBLISHED_PAGE_RELATIONSHIP,
+    ),
     ("p:CT_SmartTags", "r:id", SMART_TAGS_RELATIONSHIP),
     ("p:CT_OutlineViewSlideEntry", "r:id", SLIDE_RELATIONSHIP),
     (

@@ -5,8 +5,12 @@ mod common;
 mod feature_deck;
 #[path = "common/merged.rs"]
 mod merged;
+#[path = "../../../testing/package-files/missing_targets.rs"]
+mod missing_target_cases;
 #[path = "common/narrated.rs"]
 mod narrated;
+#[path = "../../../testing/package-files/files.rs"]
+mod package_files;
 
 mod arriving_faces;
 mod autofit_round_trip;

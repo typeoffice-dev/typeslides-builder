@@ -179,15 +179,9 @@ fn name_files(deck: &Deck, slide_names: BTreeMap<String, String>) -> Result<Name
                     .map(|_| format!("ppt/embeddings/Microsoft_Excel_Worksheet{}.xlsx", i + 1))
             })
             .collect(),
-        diagrams: (1..=deck.diagrams.len())
-            .map(|n| {
-                [
-                    format!("ppt/diagrams/data{n}.xml"),
-                    format!("ppt/diagrams/layout{n}.xml"),
-                    format!("ppt/diagrams/quickStyle{n}.xml"),
-                    format!("ppt/diagrams/colors{n}.xml"),
-                ]
-            })
+        diagrams: (1..)
+            .zip(&deck.diagrams)
+            .map(|(number, diagram)| DiagramNames::of(diagram, number))
             .collect(),
         tags: (1..=deck.tags.len())
             .map(|n| format!("ppt/tags/tag{n}.xml"))

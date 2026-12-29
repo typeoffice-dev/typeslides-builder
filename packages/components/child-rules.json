@@ -5186,7 +5186,7 @@
         ],
         "description": "The layout definition part.",
         "max": 1,
-        "min": 1,
+        "min": 0,
         "name": "layout"
       },
       {
@@ -5195,7 +5195,7 @@
         ],
         "description": "The quick style part.",
         "max": 1,
-        "min": 1,
+        "min": 0,
         "name": "quickStyle"
       },
       {
@@ -5204,7 +5204,7 @@
         ],
         "description": "The colors part.",
         "max": 1,
-        "min": 1,
+        "min": 0,
         "name": "colors"
       },
       {

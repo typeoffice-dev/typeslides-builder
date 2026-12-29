@@ -8,7 +8,7 @@
 //! graphic frame that shows a chart becomes a `Chart` with the chart part's props and its
 //! chart style, chart colors and user shapes parts as children, one that shows an extended
 //! chart an `ExtendedChart` holding its style and colors parts, and one that shows a
-//! diagram a `Diagram` holding the diagram's four parts; all keep the frame as
+//! diagram a `Diagram` holding the diagram's parts; all keep the frame as
 //! `graphicFrame`. A shape tree's alternate content holds its branches' shapes as children.
 //! A relationship attribute takes the target its part's relationship names, and a tag list
 //! reference takes the list's names and values.
@@ -422,12 +422,16 @@ impl Printer<'_> {
             frame_props.remove("graphic");
             out.props
                 .insert("graphicFrame".into(), Prop::Object(frame_props));
-            let mut parts = vec![
-                self.node(&diagram.data, "dgm:dataModel", &diagram.data_rels),
-                self.node(&diagram.layout, "dgm:layoutDef", &[]),
-                self.node(&diagram.style, "dgm:styleDef", &[]),
-                self.node(&diagram.colors, "dgm:colorsDef", &[]),
-            ];
+            let mut parts = vec![self.node(&diagram.data, "dgm:dataModel", &diagram.data_rels)];
+            if let Some(layout) = &diagram.layout {
+                parts.push(self.node(layout, "dgm:layoutDef", &[]));
+            }
+            if let Some(style) = &diagram.style {
+                parts.push(self.node(style, "dgm:styleDef", &[]));
+            }
+            if let Some(colors) = &diagram.colors {
+                parts.push(self.node(colors, "dgm:colorsDef", &[]));
+            }
             if let Some(drawing) = &diagram.drawing {
                 parts.push(self.node(drawing, "dsp:drawing", &diagram.drawing_rels));
             }

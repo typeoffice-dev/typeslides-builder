@@ -11919,7 +11919,6 @@
           ],
           "description": "The layout definition part.",
           "max": 1,
-          "min": 1,
           "name": "layout"
         },
         {
@@ -11928,7 +11927,6 @@
           ],
           "description": "The quick style part.",
           "max": 1,
-          "min": 1,
           "name": "quickStyle"
         },
         {
@@ -11937,7 +11935,6 @@
           ],
           "description": "The colors part.",
           "max": 1,
-          "min": 1,
           "name": "colors"
         },
         {
@@ -11988,7 +11985,7 @@
       ],
       "source": "declared"
     },
-    "summary": "A SmartArt diagram written as its four parts: data model, layout, quick style and colors, as children, with the drawing it was read with.",
+    "summary": "A SmartArt diagram written as its parts, its children: the data model, the layout, quick style and colors definitions, and the drawing it was read with. One without a definition is shown by its drawing, and PowerPoint takes the definition its data model names.",
     "tier": "primitive"
   },
   {

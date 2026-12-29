@@ -163,7 +163,7 @@ impl<'d> Assembly<'d> {
         let deck = self.deck;
         // The presentation's settings, its first master's theme, and its table styles, as
         // PowerPoint relates them.
-        let mut settings: Vec<(String, &'static str, Root)> = Vec::new();
+        let mut settings: Vec<Pending> = Vec::new();
         if let Some(props) = &deck.presentation_properties {
             self.presentation_rels
                 .add(rel::PRESENTATION_PROPERTIES, "presProps.xml".into());
@@ -171,6 +171,8 @@ impl<'d> Assembly<'d> {
                 "ppt/presProps.xml".into(),
                 content_type::PRESENTATION_PROPERTIES,
                 Root::PresentationProperties(Box::new(props.clone())),
+                Relationships::default(),
+                deck.presentation_properties_rels.clone(),
             ));
         }
         if let Some(view) = &deck.view_properties {
@@ -180,6 +182,8 @@ impl<'d> Assembly<'d> {
                 "ppt/viewProps.xml".into(),
                 content_type::VIEW_PROPERTIES,
                 Root::ViewProperties(Box::new(view.clone())),
+                Relationships::default(),
+                deck.view_properties_rels.clone(),
             ));
         }
         self.presentation_rels
@@ -198,6 +202,8 @@ impl<'d> Assembly<'d> {
                 "ppt/tableStyles.xml".into(),
                 content_type::TABLE_STYLES,
                 Root::Drawing(DrawingRoot::TableStyles(Box::new(styles.clone()))),
+                Relationships::default(),
+                Vec::new(),
             ));
         }
 

@@ -93,7 +93,7 @@ fn checked(
 }
 
 /// The binding of the complex type `ct`.
-fn binding(ct: &str) -> Option<TypeBinding> {
+pub(crate) fn binding(ct: &str) -> Option<TypeBinding> {
     static BINDINGS: OnceLock<Vec<TypeBinding>> = OnceLock::new();
     BINDINGS
         .get_or_init(typeslides_model::schema::bindings)

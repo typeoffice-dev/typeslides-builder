@@ -18,6 +18,7 @@ use typeslides_doc::{Imported, evaluate};
 use typeslides_registry::effect_presets;
 
 use crate::common;
+use crate::package_files::rewritten;
 use common::plan_deck::with_plan;
 
 fn repository(path: &str) -> std::path::PathBuf {
@@ -182,26 +183,10 @@ fn a_module_restructured_without_residue_loses_the_import_marker() {
 
 /// `package` with every entry `edit` gives new text for replaced.
 fn rewrite(package: &[u8], edit: impl Fn(&str, &str) -> Option<String>) -> Vec<u8> {
-    use std::io::{Cursor, Read, Write};
-    let mut archive = zip::ZipArchive::new(Cursor::new(package)).expect("a zip");
-    let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    for i in 0..archive.len() {
-        let mut entry = archive.by_index(i).expect("an entry");
-        let name = entry.name().expect("a UTF-8 name").into_owned();
-        let mut bytes = Vec::new();
-        entry.read_to_end(&mut bytes).expect("reads");
-        let bytes = match std::str::from_utf8(&bytes)
-            .ok()
-            .and_then(|t| edit(&name, t))
-        {
-            Some(text) => text.into_bytes(),
-            None => bytes,
-        };
-        out.start_file(name, zip::write::SimpleFileOptions::default())
-            .expect("starts");
-        out.write_all(&bytes).expect("writes");
-    }
-    out.finish().expect("finishes").into_inner()
+    rewritten(package, |name, bytes| {
+        let text = std::str::from_utf8(&bytes).ok().and_then(|t| edit(name, t));
+        Some(text.map_or(bytes, String::into_bytes))
+    })
 }
 
 /// The text of `part` in `package`.

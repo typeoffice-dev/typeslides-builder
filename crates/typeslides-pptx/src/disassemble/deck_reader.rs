@@ -1,6 +1,7 @@
 //! Reading a package into a deck.
 
 use super::lost_links::leading_nowhere;
+use super::lost_parts::without_lost_parts;
 use super::pointer_links::left_to_a_click;
 use super::*;
 use crate::sections::arrange;
@@ -21,6 +22,9 @@ pub fn disassemble_deferred(deferred: &Deferred) -> Result<Disassembled, Disasse
     disassemble_from(&deferred.package, Some(&deferred.parts))
 }
 
+/// The part that states the content types of the others.
+const CONTENT_TYPES: &str = "[Content_Types].xml";
+
 /// The part each relationship of `rels` leads to, by its identifier; the first of two with one
 /// identifier.
 fn targets_by_id(rels: &[RawRel]) -> HashMap<&str, &str> {
@@ -36,24 +40,28 @@ fn disassemble_from(
     deferred: Option<&Arc<DeferredParts>>,
 ) -> Result<Disassembled, DisassembleError> {
     let deferred_part = |name: &str| deferred.is_some_and(|d| d.get(name).is_some());
-    let unbroken = reading::without_missing_targets(package, &deferred_part);
+    let listed = package.parts.iter().find(|p| p.name == CONTENT_TYPES);
+    let types = types::PartTypes::of_part(listed.map(|p| &p.content));
+    let lost = without_lost_parts(package, &types, &deferred_part);
     let parts: BTreeMap<&str, &Content> = package
         .parts
         .iter()
         .map(|p| {
-            let content = unbroken.get(&p.name).unwrap_or(&p.content);
+            let content = lost.parts.get(&p.name).unwrap_or(&p.content);
             (p.name.as_str(), content)
         })
         .collect();
     let mut reading = Reading {
         deferred,
-        types: types::PartTypes::of_part(parts.get("[Content_Types].xml").copied()),
+        types,
         parts,
         deck: Deck::default(),
         dropped: dropped::Dropped::default(),
+        gone: lost.gone,
         files: HashSet::new(),
         copied: HashSet::new(),
         related: HashSet::new(),
+        led: HashSet::new(),
         again: 0,
         preserved: HashMap::new(),
         slides: BTreeMap::new(),
@@ -314,14 +322,22 @@ fn disassemble_from(
         };
         let mut slide = (**slide).clone();
         creation_id::move_creation_id(&mut slide);
+        let mut names_comments = false;
         if let Some(list) = slide.ext_lst.as_mut() {
+            let held = list.ext.len();
             list.ext
                 .retain(|e| e.uri.as_deref() != Some(COMMENT_REL_URI));
+            names_comments = list.ext.len() < held;
             if list.ext.is_empty() {
                 slide.ext_lst = None;
             }
         }
         let rels = reading.rels(&name)?;
+        if names_comments && !rels.iter().any(|r| r.kind == rel::COMMENTS) {
+            reading.dropped.push(format!(
+                "{name}: its comments, to which no relationship leads"
+            ));
+        }
         let layout = rels
             .iter()
             .find(|r| r.kind == rel::SLIDE_LAYOUT)
@@ -333,7 +349,7 @@ fn disassemble_from(
         for r in &rels {
             match r.kind.as_str() {
                 k if k == rel::NOTES_SLIDE => {
-                    if let Some(Root::NotesSlide(n)) = reading.copied(&r.target)? {
+                    if let Some(Root::NotesSlide(n)) = reading.related(&name, r)? {
                         let n = (**n).clone();
                         let notes_rels = reading.rels(&r.target)?;
                         reading
@@ -351,12 +367,12 @@ fn disassemble_from(
                     }
                 }
                 k if k == rel::COMMENTS => {
-                    if let Some(Root::PowerPointComment(list)) = reading.copied(&r.target)? {
+                    if let Some(Root::PowerPointComment(list)) = reading.related(&name, r)? {
                         comments = list.cm.clone();
                     }
                 }
                 k if k == rel::LEGACY_COMMENTS => {
-                    if let Some(Root::SlideComments(list)) = reading.copied(&r.target)? {
+                    if let Some(Root::SlideComments(list)) = reading.related(&name, r)? {
                         legacy_comments = list.cm.clone();
                     }
                 }
@@ -443,19 +459,27 @@ fn disassemble_from(
                 }
             }
             k if k == rel::PRESENTATION_PROPERTIES => {
-                if let Some(Root::PresentationProperties(props)) = reading.root(&r.target) {
-                    reading.deck.presentation_properties = Some((**props).clone());
+                let root = reading.related(&presentation_name, r)?;
+                if let Some(Root::PresentationProperties(properties)) = root {
+                    let properties = (**properties).clone();
+                    let rels = reading.rels(&r.target)?;
+                    reading.deck.presentation_properties = Some(properties);
+                    reading.deck.presentation_properties_rels =
+                        reading.own_rels(&r.target, &rels, &[]);
                 }
             }
             k if k == rel::VIEW_PROPERTIES => {
-                if let Some(Root::ViewProperties(view)) = reading.root(&r.target) {
-                    reading.deck.view_properties = Some((**view).clone());
+                let root = reading.related(&presentation_name, r)?;
+                if let Some(Root::ViewProperties(view)) = root {
+                    let view = (**view).clone();
+                    let rels = reading.rels(&r.target)?;
+                    reading.deck.view_properties = Some(view);
+                    reading.deck.view_properties_rels = reading.own_rels(&r.target, &rels, &[]);
                 }
             }
             k if k == rel::TABLE_STYLES => {
-                if let Some(Root::Drawing(DrawingRoot::TableStyles(styles))) =
-                    reading.root(&r.target)
-                {
+                let root = reading.related(&presentation_name, r)?;
+                if let Some(Root::Drawing(DrawingRoot::TableStyles(styles))) = root {
                     reading.deck.table_styles = Some((**styles).clone());
                 }
             }
@@ -520,6 +544,7 @@ fn disassemble_from(
         }
     }
     reading.within(&presentation_name)?;
+    reading.list_unled();
     own.sort_by(|a, b| a.id.cmp(&b.id));
     reading.deck.presentation = presentation;
     reading.deck.presentation_rels = own;

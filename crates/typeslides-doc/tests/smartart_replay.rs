@@ -156,10 +156,11 @@ fn drawing(reading: &Value) -> Option<dsp::Drawing> {
         None => layout_def(key, reading["layout"].as_str().unwrap()),
     };
     let diagram = &mut built.deck.diagrams[0];
-    diagram.layout = read_part(layout.as_bytes()).ok()?;
+    diagram.layout = Some(read_part(layout.as_bytes()).ok()?);
     diagram.data = read_part(data_model(&reading["data"]).as_bytes()).unwrap();
     if !reading["colors"].is_null() {
-        diagram.colors = read_part(colors_def(key, &reading["colors"]).as_bytes()).unwrap();
+        let colors = colors_def(key, &reading["colors"]);
+        diagram.colors = Some(read_part(colors.as_bytes()).unwrap());
     }
     diagram.drawing = None;
     static FONTS: OnceLock<Arc<AppFonts>> = OnceLock::new();

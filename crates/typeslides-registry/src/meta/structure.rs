@@ -813,7 +813,7 @@ pub(crate) const RECORDS: &[Record] = &[
         "Diagram",
         Area::Diagram,
         Category::Diagram,
-        "A SmartArt diagram written as its four parts: data model, layout, quick style and colors, as children, with the drawing it was read with.",
+        "A SmartArt diagram written as its parts, its children: the data model, the layout, quick style and colors definitions, and the drawing it was read with. One without a definition is shown by its drawing, and PowerPoint takes the definition its data model names.",
         &[
             Slot {
                 name: "dataModel",
@@ -822,27 +822,21 @@ pub(crate) const RECORDS: &[Record] = &[
                 max: Some(1),
                 description: "The data model part.",
             },
-            Slot {
-                name: "layout",
-                accept: &[Accept::Component("DiagramDefinition")],
-                min: 1,
-                max: Some(1),
-                description: "The layout definition part.",
-            },
-            Slot {
-                name: "quickStyle",
-                accept: &[Accept::Component("StyleDefinition")],
-                min: 1,
-                max: Some(1),
-                description: "The quick style part.",
-            },
-            Slot {
-                name: "colors",
-                accept: &[Accept::Component("ColorTransform")],
-                min: 1,
-                max: Some(1),
-                description: "The colors part.",
-            },
+            one(
+                "layout",
+                &[Accept::Component("DiagramDefinition")],
+                "The layout definition part.",
+            ),
+            one(
+                "quickStyle",
+                &[Accept::Component("StyleDefinition")],
+                "The quick style part.",
+            ),
+            one(
+                "colors",
+                &[Accept::Component("ColorTransform")],
+                "The colors part.",
+            ),
             one(
                 "drawing",
                 &[Accept::Component("DspDrawing")],

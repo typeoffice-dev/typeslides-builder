@@ -226,6 +226,9 @@ impl Builder<'_> {
         for c in &deck.extended_charts {
             add(Named::ExtendedChart, &c.rels);
         }
+        let properties = &deck.presentation_properties_rels;
+        add(Named::PresentationProperties, properties);
+        add(Named::ViewProperties, &deck.view_properties_rels);
         add(Named::ThemeVariants, &deck.theme_variant_rels);
         targets.extend(
             deck.document_files
@@ -358,6 +361,8 @@ enum Named {
     Chart,
     ChartShapes,
     ExtendedChart,
+    PresentationProperties,
+    ViewProperties,
     ThemeVariants,
     Package,
     PreservedPart,
@@ -383,6 +388,8 @@ impl Named {
             Named::Chart => "chart".into(),
             Named::ChartShapes => "a chart's user shapes".into(),
             Named::ExtendedChart => "extended chart".into(),
+            Named::PresentationProperties => "presentationProperties".into(),
+            Named::ViewProperties => "viewProperties".into(),
             Named::ThemeVariants => "themeVariants".into(),
             Named::Package => "the package".into(),
             Named::PreservedPart => "a preserved part".into(),

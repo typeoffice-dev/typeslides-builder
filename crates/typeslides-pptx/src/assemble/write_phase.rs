@@ -76,8 +76,8 @@ impl<'d> Assembly<'d> {
                 ),
             )?;
         }
-        for (name, ty, root) in settings {
-            b.typed(name, ty, root);
+        for part in settings {
+            b.write(&names, part)?;
         }
         for part in slide_parts {
             b.write(&names, part)?;
@@ -88,7 +88,7 @@ impl<'d> Assembly<'d> {
         chart::write(&mut b, &names, deck, override_number)?;
         extended_chart::write(&mut b, &names, deck)?;
         for (i, d) in deck.diagrams.iter().enumerate() {
-            let [data, layout, style, colors] = names.diagrams[i].clone();
+            let held = &names.diagrams[i];
             let data_model = match (drawing_rels.get(&i), &d.drawing) {
                 (Some(id), Some(drawing)) => {
                     b.write(
@@ -110,30 +110,36 @@ impl<'d> Assembly<'d> {
             b.write(
                 &names,
                 (
-                    data,
+                    held.data.clone(),
                     content_type::DIAGRAM_DATA,
                     Root::Drawing(DrawingRoot::DiagramData(Box::new(data_model))),
                     Relationships::default(),
                     d.data_rels.clone(),
                 ),
             )?;
-            b.typed(
-                layout,
-                content_type::DIAGRAM_LAYOUT,
-                Root::Drawing(DrawingRoot::DiagramLayoutDefinition(Box::new(
-                    d.layout.clone(),
-                ))),
-            );
-            b.typed(
-                style,
-                content_type::DIAGRAM_STYLE,
-                Root::Drawing(DrawingRoot::DiagramStyle(Box::new(d.style.clone()))),
-            );
-            b.typed(
-                colors,
-                content_type::DIAGRAM_COLORS,
-                Root::Drawing(DrawingRoot::DiagramColors(Box::new(d.colors.clone()))),
-            );
+            if let (Some(name), Some(layout)) = (&held.layout, &d.layout) {
+                b.typed(
+                    name.clone(),
+                    content_type::DIAGRAM_LAYOUT,
+                    Root::Drawing(DrawingRoot::DiagramLayoutDefinition(Box::new(
+                        layout.clone(),
+                    ))),
+                );
+            }
+            if let (Some(name), Some(style)) = (&held.style, &d.style) {
+                b.typed(
+                    name.clone(),
+                    content_type::DIAGRAM_STYLE,
+                    Root::Drawing(DrawingRoot::DiagramStyle(Box::new(style.clone()))),
+                );
+            }
+            if let (Some(name), Some(colors)) = (&held.colors, &d.colors) {
+                b.typed(
+                    name.clone(),
+                    content_type::DIAGRAM_COLORS,
+                    Root::Drawing(DrawingRoot::DiagramColors(Box::new(colors.clone()))),
+                );
+            }
         }
         for (i, tags) in deck.tags.iter().enumerate() {
             b.typed(

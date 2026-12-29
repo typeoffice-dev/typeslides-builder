@@ -161,12 +161,17 @@ impl Registry {
             children.push(Child::from(node));
         }
         if let Some(props) = &deck.presentation_properties {
-            children.push(Child::from(w.node(props, "p:presentationPr", &[])));
+            w.part = "presentationProperties".into();
+            let rels = &deck.presentation_properties_rels;
+            children.push(Child::from(w.node(props, "p:presentationPr", rels)));
         }
         if let Some(view) = &deck.view_properties {
-            children.push(Child::from(w.node(view, "p:viewPr", &[])));
+            w.part = "viewProperties".into();
+            let rels = &deck.view_properties_rels;
+            children.push(Child::from(w.node(view, "p:viewPr", rels)));
         }
         if let Some(styles) = &deck.table_styles {
+            w.part = "tableStyles".into();
             children.push(Child::from(w.node(styles, "a:tblStyleLst", &[])));
         }
         if let Some(list) = &deck.theme_variants {
@@ -178,6 +183,7 @@ impl Registry {
             )));
         }
         if !deck.authors.is_empty() {
+            w.part = "authors".into();
             let list = p188::AuthorList {
                 author: deck.authors.clone(),
                 ..Default::default()
@@ -185,6 +191,7 @@ impl Registry {
             children.push(Child::from(w.node(&list, "p188:authorLst", &[])));
         }
         if !deck.legacy_authors.is_empty() {
+            w.part = "legacyAuthors".into();
             let list = p::CommentAuthorList {
                 cm_author: deck.legacy_authors.clone(),
                 ..Default::default()

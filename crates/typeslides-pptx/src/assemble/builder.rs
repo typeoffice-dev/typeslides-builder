@@ -69,7 +69,7 @@ impl Builder {
         own: &[Relationship],
         chart: Option<usize>,
     ) -> Result<(), AssembleError> {
-        for r in own {
+        for r in own.iter().filter(|r| !names.is_of_no_part(r)) {
             let (target, external) = names.resolve(part, r, chart)?;
             structural.entries.push(Rel {
                 id: r.id.clone(),

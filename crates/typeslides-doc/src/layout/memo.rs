@@ -159,9 +159,9 @@ pub(super) struct KeptDrawing {
 /// whose master, slide layout, presentation and fonts are unchanged make the same drawing.
 pub(super) struct DrawingInputs {
     data: dgm::DataModelRoot,
-    layout: dgm::DiagramDefinition,
-    style: dgm::StyleDefinition,
-    colors: dgm::ColorTransform,
+    layout: Option<dgm::DiagramDefinition>,
+    style: Option<dgm::StyleDefinition>,
+    colors: Option<dgm::ColorTransform>,
     held: Option<dsp::Drawing>,
     size: (u64, u64),
 }

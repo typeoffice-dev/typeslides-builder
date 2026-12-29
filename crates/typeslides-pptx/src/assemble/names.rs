@@ -1,6 +1,7 @@
 //! Part names decided before anything is written, and the pending part type.
 
 use super::*;
+use typecore_model::parts::Diagram;
 use typecore_model::relationship::ProductTarget;
 use typecore_package::DrawingRoot;
 
@@ -10,13 +11,50 @@ pub(super) struct Names {
     pub(super) charts: Vec<String>,
     pub(super) extended_charts: Vec<String>,
     pub(super) workbooks: Vec<Option<String>>,
-    pub(super) diagrams: Vec<[String; 4]>,
+    pub(super) diagrams: Vec<DiagramNames>,
     pub(super) tags: Vec<String>,
     /// File parts by deck path.
     pub(super) files: BTreeMap<String, String>,
 }
 
+/// The parts of one diagram; a definition the diagram lacks has none.
+pub(super) struct DiagramNames {
+    pub(super) data: String,
+    pub(super) layout: Option<String>,
+    pub(super) style: Option<String>,
+    pub(super) colors: Option<String>,
+}
+
+impl DiagramNames {
+    /// Those of `diagram`, the deck's `number`th.
+    pub(super) fn of(diagram: &Diagram, number: usize) -> Self {
+        let part =
+            |held: bool, name: &str| held.then(|| format!("ppt/diagrams/{name}{number}.xml"));
+        DiagramNames {
+            data: format!("ppt/diagrams/data{number}.xml"),
+            layout: part(diagram.layout.is_some(), "layout"),
+            style: part(diagram.style.is_some(), "quickStyle"),
+            colors: part(diagram.colors.is_some(), "colors"),
+        }
+    }
+}
+
 impl Names {
+    /// Whether `r` leads to a definition its diagram lacks. No relationship is written for it:
+    /// PowerPoint 16.114 opens such a package without a question and takes the definition the
+    /// data model names from its own (`testing/powerpoint-probes/missing-targets`).
+    pub(super) fn is_of_no_part(&self, r: &Relationship) -> bool {
+        let RelTarget::Diagram(i) = &r.target else {
+            return false;
+        };
+        self.diagrams.get(*i).is_some_and(|names| match r.kind {
+            RelKind::DiagramLayout => names.layout.is_none(),
+            RelKind::DiagramStyle => names.style.is_none(),
+            RelKind::DiagramColors => names.colors.is_none(),
+            _ => false,
+        })
+    }
+
     /// The target a relationship of the part `from` points at, and whether it is outside
     /// the package. `chart` is the chart part `from` is, for its workbook.
     pub(super) fn resolve(
@@ -60,10 +98,10 @@ impl Names {
                     .diagrams
                     .get(*i)
                     .ok_or_else(|| dangling(format!("diagram {i}")))?;
-                match r.kind {
-                    RelKind::DiagramData => names[0].clone(),
-                    RelKind::DiagramLayout => names[1].clone(),
-                    RelKind::DiagramStyle => names[2].clone(),
+                let part = match r.kind {
+                    RelKind::DiagramData => Some(&names.data),
+                    RelKind::DiagramLayout => names.layout.as_ref(),
+                    RelKind::DiagramStyle => names.style.as_ref(),
                     RelKind::DiagramColors
                     | RelKind::Image
                     | RelKind::HdPhoto
@@ -84,8 +122,10 @@ impl Names {
                     | RelKind::Track
                     | RelKind::PrinterSettings
                     | RelKind::ThemeVariant
-                    | RelKind::Product(_) => names[3].clone(),
-                }
+                    | RelKind::Product(_) => names.colors.as_ref(),
+                };
+                part.cloned()
+                    .ok_or_else(|| dangling(format!("a definition of diagram {i}")))?
             }
             RelTarget::Product(ProductTarget::Part(i)) => self
                 .tags

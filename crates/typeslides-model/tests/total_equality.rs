@@ -50,7 +50,7 @@ fn a_deck_holding_a_nan_equals_itself_and_its_reading() {
     let deck = Deck {
         diagrams: vec![
             Diagram {
-                layout: layout(),
+                layout: Some(layout()),
                 ..Diagram::default()
             }
             .into(),
@@ -61,7 +61,7 @@ fn a_deck_holding_a_nan_equals_itself_and_its_reading() {
     let again = Deck {
         diagrams: vec![
             Diagram {
-                layout: layout(),
+                layout: Some(layout()),
                 ..Diagram::default()
             }
             .into(),
@@ -74,8 +74,8 @@ fn a_deck_holding_a_nan_equals_itself_and_its_reading() {
     let mut changed = again;
     let rules = changed.diagrams[0]
         .layout
-        .layout_node
         .as_mut()
+        .and_then(|layout| layout.layout_node.as_mut())
         .and_then(|node| match node.choice.as_mut_slice() {
             [dgm::LayoutNodeChoiceChoice::RuleLst(rules)] => Some(rules),
             _ => None,

@@ -559,7 +559,8 @@ fn a_build_holding_nan_rule_factors_equals_itself() {
         .deck
         .diagrams
         .iter()
-        .map(|d| write_fragment(&d.layout, "dgm:layoutDef"))
+        .filter_map(|d| d.layout.as_ref())
+        .map(|layout| write_fragment(layout, "dgm:layoutDef"))
         .collect();
     assert!(
         written.iter().any(|xml| xml.contains(r#"fact="NaN""#)),

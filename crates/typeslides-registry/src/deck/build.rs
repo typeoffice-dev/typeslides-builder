@@ -267,11 +267,15 @@ async fn build(
                 page_master_runs.push((id, b.take_run()));
             }
             "presentationProperties" => {
-                deck.presentation_properties =
-                    Some(b.settings(n, "p:CT_PresentationProperties", "p:presentationPr"));
+                let (properties, rels) =
+                    b.part("p:CT_PresentationProperties", "p:presentationPr", n, slot);
+                deck.presentation_properties = Some(properties);
+                deck.presentation_properties_rels = rels;
             }
             "viewProperties" => {
-                deck.view_properties = Some(b.settings(n, "p:CT_ViewProperties", "p:viewPr"));
+                let (view, rels) = b.part("p:CT_ViewProperties", "p:viewPr", n, slot);
+                deck.view_properties = Some(view);
+                deck.view_properties_rels = rels;
             }
             "tableStyles" => {
                 deck.table_styles = Some(b.settings(n, "a:CT_TableStyleList", "a:tblStyleLst"));

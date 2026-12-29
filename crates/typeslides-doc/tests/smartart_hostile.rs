@@ -126,7 +126,7 @@ fn laid_noted(data: String, layout: String, fonts: bool) -> (Option<usize>, Vec<
         let mut built = build_deck(&Registry::new(&PRESENTATION_COMPONENTS), &root, &files)
             .unwrap_or_else(|f| panic!("{f:?}"));
         let diagram = &mut built.deck.diagrams[0];
-        diagram.layout = read_part(layout.as_bytes()).unwrap();
+        diagram.layout = Some(read_part(layout.as_bytes()).unwrap());
         diagram.data = read_part(data.as_bytes()).unwrap();
         diagram.drawing = None;
         let fonts = fonts.then(app_fonts);

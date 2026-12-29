@@ -8,7 +8,7 @@
 
 use std::mem::take;
 
-use super::{Shapes, behaviour, waits_on};
+use super::{Gone, behaviour, waits_on};
 use crate::effects::first_effect;
 use crate::plays::{Plays, whole};
 use crate::schema::p;
@@ -16,7 +16,7 @@ use p::TimeNodeListChoiceChoice as N;
 
 /// Hands the steps of each sequence of `root` that a shape of `gone` starts to the slide's own
 /// order. Answers whether there was one.
-pub(super) fn handed_over(root: &mut p::TLCommonTimeNodeData, gone: &Shapes<'_>) -> bool {
+pub(super) fn handed_over(root: &mut p::TLCommonTimeNodeData, gone: Gone<'_>) -> bool {
     let Some(nodes) = root.child_tn_lst.as_deref_mut() else {
         return false;
     };
@@ -46,7 +46,7 @@ pub(super) fn handed_over(root: &mut p::TLCommonTimeNodeData, gone: &Shapes<'_>)
     any
 }
 
-fn is_started_by(sequence: &p::TLTimeNodeSequence, gone: &Shapes<'_>) -> bool {
+fn is_started_by(sequence: &p::TLTimeNodeSequence, gone: Gone<'_>) -> bool {
     sequence.c_tn.as_deref().is_some_and(|node| {
         node.node_type == Some(p::TLTimeNodeType::InteractiveSeq) && waits_on(node, gone)
     })

@@ -7,9 +7,8 @@
 //! master the presentation lists but the package lacks, and a slide that follows no slide layout.
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::{Cursor, Read, Write};
 use std::path::Path;
 
 use typecore_package::ReadLimits;
@@ -19,6 +18,8 @@ use typeslides_pptx::{
     Content, Package, PptxError, RepairLanguage, Root, ShownError, SlideId, assemble, disassemble,
     read, read_deferred_unlocked, read_unlocked, repair_zip, set_slides_hidden, write,
 };
+
+use crate::package_files::{edited, rewritten};
 
 fn original() -> Vec<u8> {
     fs::read(
@@ -35,25 +36,6 @@ fn directory(bytes: &[u8]) -> (usize, usize, usize) {
         .unwrap();
     let u32_at = |i: usize| u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap()) as usize;
     (eocd, u32_at(eocd + 16), u32_at(eocd + 12))
-}
-
-/// The package rewritten with each part passed through `edit`, a part left out when it gives
-/// `None`.
-fn rewritten(bytes: &[u8], edit: impl Fn(&str, Vec<u8>) -> Option<Vec<u8>>) -> Vec<u8> {
-    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
-    let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    for i in 0..zip.len() {
-        let mut f = zip.by_index(i).unwrap();
-        let name = f.name().unwrap().to_string();
-        let mut data = Vec::new();
-        f.read_to_end(&mut data).unwrap();
-        if let Some(data) = edit(&name, data) {
-            out.start_file(name.as_str(), zip::write::SimpleFileOptions::default())
-                .unwrap();
-            out.write_all(&data).unwrap();
-        }
-    }
-    out.finish().unwrap().into_inner()
 }
 
 /// The package `bytes` with a title, a subtitle and a slide number in its first slide layout, which
@@ -1089,36 +1071,12 @@ fn a_layout_no_slide_follows_is_no_damage() {
     assert!(read(&bytes).is_ok());
 }
 
-/// The package with the entries `edit` leaves in the map, written back.
-fn edited_package(
-    bytes: &[u8],
-    edit: impl FnOnce(&mut std::collections::BTreeMap<String, Vec<u8>>),
-) -> Vec<u8> {
-    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
-    let mut entries = std::collections::BTreeMap::new();
-    for i in 0..zip.len() {
-        let mut f = zip.by_index(i).unwrap();
-        let mut data = Vec::new();
-        f.read_to_end(&mut data).unwrap();
-        entries.insert(f.name().unwrap().into_owned(), data);
-    }
-    edit(&mut entries);
-    let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    for (name, data) in entries {
-        out.start_file(name.as_str(), zip::write::SimpleFileOptions::default())
-            .unwrap();
-        out.write_all(&data).unwrap();
-    }
-    out.finish().unwrap().into_inner()
-}
-
 /// The corpus deck with a second master no slide follows, holding one layout, a copy of the first
 /// master's theme and, when `connector` is set, a connector stating a custom geometry.
 fn with_unused_master(connector: bool) -> Vec<u8> {
-    edited_package(&original(), |e| {
-        let text = |e: &std::collections::BTreeMap<String, Vec<u8>>, name: &str| {
-            String::from_utf8(e[name].clone()).unwrap()
-        };
+    edited(&original(), |e| {
+        let text =
+            |e: &BTreeMap<String, Vec<u8>>, name: &str| String::from_utf8(e[name].clone()).unwrap();
         let mut master = text(e, "ppt/slideMasters/slideMaster1.xml");
         let list = master.find("<p:sldLayoutIdLst>").unwrap();
         let end = master.find("</p:sldLayoutIdLst>").unwrap() + "</p:sldLayoutIdLst>".len();

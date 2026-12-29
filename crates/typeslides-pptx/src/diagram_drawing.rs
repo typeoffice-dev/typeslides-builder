@@ -20,6 +20,13 @@ pub(crate) fn part_name(index: usize) -> String {
     format!("ppt/diagrams/drawing{}.xml", index + 1)
 }
 
+/// The relationship ID of the drawing `data` names, if it names one.
+pub(crate) fn reference(data: &dgm::DataModelRoot) -> Option<&str> {
+    let blocks = data.ext_lst.as_deref()?.ext.iter();
+    let mut blocks = blocks.filter_map(|ext| ext.data_model_ext.as_deref());
+    blocks.find_map(|block| block.rel_id.as_deref())
+}
+
 /// Takes the drawing reference out of `data`: the relationship ID it names, if it names
 /// one. The extension list goes when nothing else is left in it.
 pub(crate) fn take_reference(data: &mut dgm::DataModelRoot) -> Option<String> {

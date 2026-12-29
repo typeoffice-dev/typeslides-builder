@@ -151,8 +151,8 @@ impl Builder<'_> {
         self.record_sites(id, &[], &shapes);
     }
 
-    /// A part the deck holds without relationships of its own: the presentation and view
-    /// properties, the table styles.
+    /// A part the deck holds without relationships of its own: the table styles, the authors of
+    /// the comments.
     pub(super) fn settings<T: Element + Default>(
         &mut self,
         node: &Node,

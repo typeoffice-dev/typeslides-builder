@@ -88,13 +88,16 @@ fn resolved(deck: &Deck, mut xml: String, rels: &[Relationship]) -> String {
             }
             RelTarget::Diagram(i) => {
                 let d = &deck.diagrams[*i];
-                let mut parts = format!(
-                    "{}{}{}{}",
-                    typecore_ooxml::write_fragment(&d.data, "dgm:dataModel"),
-                    typecore_ooxml::write_fragment(&d.layout, "dgm:layoutDef"),
-                    typecore_ooxml::write_fragment(&d.style, "dgm:styleDef"),
-                    typecore_ooxml::write_fragment(&d.colors, "dgm:colorsDef"),
-                );
+                let mut parts = typecore_ooxml::write_fragment(&d.data, "dgm:dataModel");
+                if let Some(layout) = &d.layout {
+                    parts.push_str(&typecore_ooxml::write_fragment(layout, "dgm:layoutDef"));
+                }
+                if let Some(style) = &d.style {
+                    parts.push_str(&typecore_ooxml::write_fragment(style, "dgm:styleDef"));
+                }
+                if let Some(colors) = &d.colors {
+                    parts.push_str(&typecore_ooxml::write_fragment(colors, "dgm:colorsDef"));
+                }
                 if let Some(drawing) = &d.drawing {
                     parts.push_str(&typecore_ooxml::write_fragment(drawing, "dsp:drawing"));
                 }

@@ -264,7 +264,7 @@ fn drawn_text(drawing: &dsp::Drawing) -> BTreeSet<String> {
 }
 
 /// The drawing of `diagram` in a frame `width` by `height`, laid out from its definitions,
-/// and what its layout noted.
+/// and what its layout noted; no drawing where the diagram lacks a definition.
 fn drawing_of(
     scope: &Scope<'_>,
     faces: &Faces,
@@ -274,15 +274,20 @@ fn drawing_of(
     width: f64,
     height: f64,
 ) -> (Option<dsp::Drawing>, Vec<Note>) {
+    let (Some(layout), Some(style), Some(colors)) =
+        (&diagram.layout, &diagram.style, &diagram.colors)
+    else {
+        return (None, Vec::new());
+    };
     let script = script_fonts(&scope.theme());
     let mut ctx = MeasureContext::new(measurer(faces, equations, &script), kinsoku.clone());
     let mut fit_text = |fit: &TextFit<'_>| fits(scope, &mut ctx, kinsoku, fit);
-    let Some(laid) = lay_out(&diagram.data, &diagram.layout, width, height, &mut fit_text) else {
+    let Some(laid) = lay_out(&diagram.data, layout, width, height, &mut fit_text) else {
         return (None, Vec::new());
     };
     let palette = scope.palette().ok();
     let color_of = |c: &dgm::ColorsChoiceChoice| Some(palette.as_ref()?.resolve(c).ok()?.rgb);
-    let xml = smartart_drawing(&laid.shapes, &diagram.style, &diagram.colors, &color_of);
+    let xml = smartart_drawing(&laid.shapes, style, colors, &color_of);
     (read_part(xml.as_bytes()).ok(), laid.notes)
 }
 

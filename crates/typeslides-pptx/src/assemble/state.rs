@@ -17,7 +17,7 @@ pub(super) struct Assembly<'d> {
     pub(super) override_number: usize,
     pub(super) themes: Vec<(usize, a::OfficeStyleSheet, &'d [Relationship])>,
     pub(super) pending: Vec<Pending>,
-    pub(super) settings: Vec<(String, &'static str, Root)>,
+    pub(super) settings: Vec<Pending>,
     pub(super) slide_ids: Vec<p::SlideIdListEntry>,
     pub(super) slide_rels: BTreeMap<&'d str, String>,
     pub(super) slide_parts: Vec<Pending>,

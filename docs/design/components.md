@@ -426,7 +426,7 @@ PowerPoint 16.114는 그런 덱을 연 뒤 저장하지 않아도 복구를 요�
 | --- | --- | --- |
 | `Preserved` | 보존 조각 | `src`(덱 폴더 `preserved/` 아래의 보존 파일 경로), `before`(뒤따르던 형제 요소의 이름) |
 | `AlternateContent`, `Choice`, `Fallback` | `mc:AlternateContent`와 그 분기 | `Choice`의 `requires`와 `namespaces`(네임스페이스 표에 없는 필요 접두사와 그 URI). 각 분기는 자신이 놓인 요소의 필드를 props와 자식으로 담고, 도형 트리의 분기는 도형을 자식으로 담는다 |
-| `Diagram` | 데이터 모델, 레이아웃 정의, 빠른 스타일, 색 정의 파트와 그림 캐시를 그대로 담은 SmartArt | `graphicFrame`, `frame`, `name`. 자식은 데이터 모델, 레이아웃 정의, 빠른 스타일, 색 정의 컴포넌트와, 읽은 그림 캐시가 있으면 그림 캐시(`dsp:drawing`) 컴포넌트다 |
+| `Diagram` | 데이터 모델, 레이아웃 정의, 빠른 스타일, 색 정의 파트와 그림 캐시를 그대로 담은 SmartArt | `graphicFrame`, `frame`, `name`. 자식은 데이터 모델 컴포넌트와, 파일에 있는 레이아웃 정의, 빠른 스타일, 색 정의, 그림 캐시(`dsp:drawing`) 컴포넌트다 |
 
 `Preserved`의 파일은 가져오기가 `preserved/manifest.json`에 SHA-256, 원래 파트, 부모 요소의 타입과 함께
 기록한 파일만 쓸 수 있다. 목록에 없는 파일, 해시가 다른 파일, 부모 요소의 타입이 prop이나 자식으로 쓰는
@@ -452,6 +452,8 @@ PowerPoint 16.114는 그런 덱을 연 뒤 저장하지 않아도 복구를 요�
 | 머리글/바닥글 표시 | `Master`, `NotesMaster`, `HandoutMaster`의 `headerFooter` |
 | 문서 속성 | `Presentation`의 props |
 | 쇼 설정, 보기 설정 | `Presentation`의 자식 `PresentationProperties`(`showPr`), `ViewProperties` |
+| 개요 보기의 슬라이드 목록 | `ViewProperties`의 `outlineViewPr.sldLst.sld`. 항목마다 슬라이드는 `rId: "slide:<키>"`로, 제목만 보이게 접었는지는 `collapse`로 쓴다 |
+| 게시한 웹 페이지 | `PresentationProperties`의 `htmlPubPr`. `rId`는 페이지의 주소다 |
 | 읽기 전용 권장(「항상 읽기 전용으로 열기」) | `PresentationProperties`의 `extLst`: URI `{1BD7E111-0CB8-44D6-8891-C1BB2F81B7CC}`인 확장의 `readonlyRecommended: { val: true }` |
 | 태그 | `Presentation`, `Master`, `Layout`, `Slide`와 도형 컴포넌트의 `tags`. `{ 이름: 값 }`은 이름 순서로 쓰고, `[[이름, 값], ...]`은 적은 순서로 쓴다. PowerPoint는 태그 순서를 태그 번호로 유지하므로, 가져오기는 이름 순서가 아닌 태그 목록을 배열로 적는다 |
 

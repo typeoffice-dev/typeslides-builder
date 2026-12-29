@@ -48,6 +48,7 @@ mod creation_id;
 mod extended_chart;
 mod ink;
 mod lost_links;
+mod lost_parts;
 pub(crate) mod numbered_jumps;
 mod pointer_links;
 
@@ -190,11 +191,15 @@ struct Reading<'p> {
     deferred: Option<&'p Arc<DeferredParts>>,
     deck: Deck,
     dropped: dropped::Dropped,
+    /// What went from each part that names what the package lacks, told when the part is read.
+    gone: BTreeMap<String, lost_parts::Gone>,
     /// The files put into the deck, each by its path there and its part's name.
     files: HashSet<(String, String)>,
     /// The parts whose root was copied into the deck, and those whose relationships were read.
     copied: HashSet<String>,
     related: HashSet<String>,
+    /// The parts of the package a relationship that was read leads to.
+    led: HashSet<String>,
     /// The bytes the deck holds beyond the package's own: parts copied, or whose relationships
     /// were read, after the first time, and names held anew.
     again: usize,
