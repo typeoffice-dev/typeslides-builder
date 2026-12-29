@@ -215,7 +215,7 @@
 - FontColor: { color?: Color } +effect +build
 - GrowShrink: { size?: Percent | { width?: Percent; height?: Percent } | ({ at: Percent; size: Percent })[] } +effect +build
 - LineColor: { color?: Color } +effect
-- MotionPath: { path?: string; preset?: number; marks?: { points?: string; angle?: Angle; center?: { x: Percent; y: Percent } } } +effect +build
+- MotionPath: { path?: string } +effect +build
 - Spin: { by?: Angle } +effect +build
 - Split +effect +build
 - Transparency: { amount?: Percent } +effect +build

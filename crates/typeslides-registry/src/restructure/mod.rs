@@ -27,7 +27,7 @@ use typeslides_model::slide_ids::{CREATION_ID_URI, slide_creation_id};
 use crate::Registry;
 use crate::builds::Shapes;
 use crate::deck::{default_shape_tree, part_defaults};
-use crate::library::effects_of;
+use crate::library::{GROUP_KINDS, effects_of, states_kinds};
 use crate::meta::{PropSource, TsType, Unit};
 use typecore_registry::node::{Child, Children, Node, Prop, object};
 
@@ -544,6 +544,11 @@ impl Registry {
             Shapes::of(self, shapes, language).text(key)
         })?;
         let mut call = Node::new("Animate");
+        if let Prop::Object(timing) = timing
+            && timing.get("tnLst").is_some_and(states_kinds)
+        {
+            call = call.prop(GROUP_KINDS, Prop::Bool(true));
+        }
         call.children = effects.into_iter().map(Child::from).collect();
         Some(call)
     }

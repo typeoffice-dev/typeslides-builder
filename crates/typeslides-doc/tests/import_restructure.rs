@@ -311,6 +311,47 @@ fn every_effect_comes_back_as_the_component_that_writes_it() {
     }
 }
 
+/// R9: PowerPoint saved the package from a `.ppt`, so that the steps and the groups of its timings
+/// state their kinds: they come back as `Animate` with `groupKinds`, and are written as they were.
+/// Two slides state no build list and keep the timing as it is.
+#[test]
+fn a_timing_powerpoint_saved_from_a_ppt_comes_back_with_the_kinds_of_its_groups() {
+    let pptx = read("testing/package-files/binary/powerpoint/emphases.pptx");
+    let imported =
+        import_pptx_with_options(&pptx, &options(ImportForm::Identity)).expect("imports");
+    let report = &imported.report;
+    let applied = report.rewrites.get("R9").map_or(0, |c| c.applied);
+    assert_eq!(applied, 27, "{report}");
+    let calls: usize = imported
+        .files
+        .values()
+        .map(|file| {
+            String::from_utf8_lossy(file)
+                .matches("<Animate groupKinds={true}>")
+                .count()
+        })
+        .sum();
+    assert_eq!(calls, applied);
+    let timing = |package: &[u8], slide: usize| {
+        let xml = part(package, &format!("ppt/slides/slide{slide}.xml"));
+        let at = xml.find("<p:timing").expect("a timing");
+        let end = xml.find("</p:timing>").expect("its end");
+        xml[at..end].to_string()
+    };
+    let written = export_pptx(&imported.files, ENTRY, None).expect("exports");
+    for slide in 1..=29 {
+        let kinds = ["clickPar", "withGroup"].map(|kind| format!("nodeType=\"{kind}\""));
+        let after = timing(&written, slide);
+        for kind in &kinds {
+            assert_eq!(
+                after.matches(kind).count(),
+                timing(&pptx, slide).matches(kind).count(),
+                "slide {slide}: {after}"
+            );
+        }
+    }
+}
+
 /// R13: the quarterly deck's runs of cards are placed by `Box`es, and the restructured deck
 /// writes the same package with the app fonts and by estimate (「글꼴 독립」), the package
 /// the literal deck writes at tier B.

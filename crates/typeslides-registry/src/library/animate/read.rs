@@ -56,6 +56,18 @@ pub(crate) fn effects_of(timing: &Prop, texts: &mut Texts<'_>) -> Option<Vec<Nod
     (!out.is_empty()).then_some(out)
 }
 
+/// Whether the first step of the time node list `nodes` (`p:tnLst`) states its kind, as every step
+/// and group does in a presentation PowerPoint opened in the binary format.
+pub(crate) fn states_kinds(nodes: &Prop) -> bool {
+    at(nodes, &["par", "cTn", "childTnLst"])
+        .and_then(children)
+        .and_then(|sequences| sequences.first().map(|(_, sequence)| *sequence))
+        .and_then(|sequence| at(sequence, &["cTn", "childTnLst", "par"]))
+        .and_then(|steps| list(steps).first().copied())
+        .and_then(|step| at(step, &["cTn", "nodeType"]))
+        .is_some()
+}
+
 /// The effects of the sequence `ctn`, in the order they play.
 fn played_by(ctn: &Prop) -> Option<Vec<Played<'_>>> {
     let trigger = match at(ctn, &["nodeType"])? {

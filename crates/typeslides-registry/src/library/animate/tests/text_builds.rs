@@ -419,3 +419,15 @@ fn point(value: &mut Prop, part: &Prop) {
         _ => {}
     }
 }
+
+#[test]
+fn a_text_played_by_paragraph_keeps_the_kinds_of_its_steps() {
+    let shapes = [filled("box", &TEXT)];
+    let by_paragraph = effect("Fade", &[("build", "paragraph".into())]);
+    let call = animate(vec![by_paragraph]).prop("groupKinds", Prop::Bool(true));
+    let xml = written(&shapes, &call, None).unwrap_or_else(|f| panic!("{f:?}"));
+    let clicks = |kind: &str| xml.matches(&format!("nodeType=\"{kind}\"")).count();
+    assert!(clicks("clickEffect") > 1, "{xml}");
+    assert_eq!(clicks("clickPar"), clicks("clickEffect"), "{xml}");
+    assert_eq!(read_from(&shapes, &call, None), call);
+}

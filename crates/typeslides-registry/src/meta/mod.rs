@@ -275,6 +275,9 @@ pub struct PropMeta {
     /// default (`docs/design/components.md`, authored values and inheritance).
     pub default: Option<&'static str>,
     pub deck_values: Option<DeckValues>,
+    /// Whether it holds what an import read, written back as it was: no author states it, and
+    /// the authoring guide does not name it.
+    pub imported: bool,
     pub description: &'static str,
 }
 
@@ -295,6 +298,7 @@ impl PropMeta {
             range: None,
             default: None,
             deck_values: None,
+            imported: false,
             description,
         }
     }
@@ -316,6 +320,11 @@ impl PropMeta {
 
     pub const fn deck(mut self, values: DeckValues) -> Self {
         self.deck_values = Some(values);
+        self
+    }
+
+    pub const fn imported(mut self) -> Self {
+        self.imported = true;
         self
     }
 }

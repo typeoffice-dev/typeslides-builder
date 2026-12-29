@@ -46,9 +46,14 @@ pub(super) fn stated_percent(thousandths: f64) -> Prop {
     Prop::String(format!("{}%", js::number(thousandths / 1000.0)))
 }
 
-/// A prop that is true or false, false where it is not written.
+/// A prop of an effect that is true or false, false where it is not written.
 pub(super) fn flag(n: &Node, name: &str) -> Result<bool, String> {
-    match given(n, name) {
+    truth(given(n, name), name)
+}
+
+/// `value`, stated for `name`, as true or false; false where none is stated.
+pub(super) fn truth(value: Option<&Prop>, name: &str) -> Result<bool, String> {
+    match value {
         None => Ok(false),
         Some(Prop::Bool(b)) => Ok(*b),
         Some(other) => Err(format!(

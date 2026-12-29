@@ -5,17 +5,18 @@ use std::collections::BTreeMap;
 
 use super::super::{num, obj, text};
 use super::effect::{Entry, Start};
-use super::sequence::{hold, main_sequence, on_click, triggered_sequence, with_slide};
+use super::sequence::{held, main_sequence, on_click, triggered_sequence, with_slide};
 use super::trigger::Trigger;
 use super::{length, nodes};
 use typecore_registry::node::Prop;
 use typeslides_model::plays::whole;
 
 /// Effects that start together: where the group begins and ends from its step's start, in
-/// milliseconds, and its effects' time nodes.
+/// milliseconds, how its first effect starts, and its effects' time nodes.
 struct Group {
     at: f64,
     end: f64,
+    start: Start,
     nodes: Vec<Prop>,
 }
 
@@ -56,6 +57,7 @@ impl Step {
             self.groups.push(Group {
                 at,
                 end: at,
+                start: entry.start,
                 nodes: Vec::new(),
             });
         }
@@ -71,20 +73,28 @@ impl Step {
         group.nodes.push(obj([("cTn", ctn)]));
     }
 
-    /// The step as a time node that starts as `conds` say.
-    fn node(self, conds: Prop) -> Prop {
+    /// The step as a time node that starts as `conds` say; with `kinds` it and its groups state
+    /// their kinds.
+    fn node(self, conds: Prop, kinds: bool) -> Prop {
         let groups = self
             .groups
             .into_iter()
-            .map(|g| hold(nodes::delay_cond(num(g.at)), g.nodes))
+            .map(|g| {
+                let kind = match g.start {
+                    Start::AfterPrevious => "afterGroup",
+                    Start::OnClick | Start::WithPrevious => "withGroup",
+                };
+                held(kinds.then_some(kind), nodes::delay_cond(num(g.at)), g.nodes)
+            })
             .collect();
-        hold(conds, groups)
+        held(kinds.then_some("clickPar"), conds, groups)
     }
 }
 
 /// The time node list (`p:tnLst`) that plays `entries` in their order: the main sequence, then
-/// one for each trigger of effects, in the order the triggers come first.
-pub(super) fn time_nodes(entries: impl IntoIterator<Item = Entry>) -> Prop {
+/// one for each trigger of effects, in the order the triggers come first. With `kinds` each step
+/// and group states its kind, as PowerPoint saves a presentation it opened in the binary format.
+pub(super) fn time_nodes(entries: impl IntoIterator<Item = Entry>, kinds: bool) -> Prop {
     let mut main = Sequence::default();
     let mut triggered: Vec<(Trigger, Sequence)> = Vec::new();
     for entry in entries {
@@ -108,7 +118,7 @@ pub(super) fn time_nodes(entries: impl IntoIterator<Item = Entry>) -> Prop {
                 true => with_slide(),
                 false => on_click(),
             };
-            step.node(conds)
+            step.node(conds, kinds)
         });
         sequences.push(main_sequence(steps.collect()));
     }
@@ -120,7 +130,7 @@ pub(super) fn time_nodes(entries: impl IntoIterator<Item = Entry>) -> Prop {
                 0 => nodes::delay_cond(num(0.0)),
                 _ => on_click(),
             };
-            step.node(conds)
+            step.node(conds, kinds)
         });
         sequences.push(triggered_sequence(&trigger, steps.collect()));
     }

@@ -420,6 +420,16 @@
         },
         "key": {
           "type": "string"
+        },
+        "props": {
+          "additionalProperties": false,
+          "properties": {
+            "groupKinds": {
+              "description": "Whether the timing states the kind of each click step and of each group in it, as PowerPoint saves a presentation it opened from a .ppt file; an import reads it, and the show plays the same.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
         }
       },
       "required": [

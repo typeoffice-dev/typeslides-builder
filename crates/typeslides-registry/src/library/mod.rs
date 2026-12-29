@@ -78,8 +78,8 @@ pub(crate) use animate::saved as saved_timing;
 pub(crate) use animate::sequence::{hold, triggered_sequence};
 pub use animate::{EffectPreset, effect_presets};
 pub(crate) use animate::{
-    Listed, ParagraphText, ShapeText, TOGETHER, Trigger, WAITING, bookmarks_of, divided,
-    effects_of, number_nodes, started, target,
+    GROUP_KINDS, Listed, ParagraphText, ShapeText, TOGETHER, Trigger, WAITING, bookmarks_of,
+    divided, effects_of, number_nodes, started, states_kinds, target,
 };
 use merge::layer;
 pub(crate) use merge::{deep_merge, strip_nulls};

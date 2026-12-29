@@ -295,7 +295,8 @@ struct Entry {
 pub(crate) fn add_build_list(timing: &mut Node, shapes: &Shapes<'_>) -> Vec<Problem> {
     let mut problems = Vec::new();
     if let Some(down) = timing.props.remove(WAITING) {
-        let (nodes, refused) = divided(down, &mut |key| shapes.text(key), &shapes.media());
+        let whole = timing.props.get("tnLst");
+        let (nodes, refused) = divided(down, whole, &mut |key| shapes.text(key), &shapes.media());
         timing.props.insert("tnLst".into(), nodes);
         problems = refused;
     }

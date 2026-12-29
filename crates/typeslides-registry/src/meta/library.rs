@@ -5,8 +5,8 @@
 //! (`docs/design/agent-authoring.md`, authoring-tier props).
 
 use super::effect_props::{
-    DIRECTED_EFFECT_PROPS, GROW_PROPS, KEPT_PROPS, MOTION_PATH_PROPS, SHAPE_COLOR_PROPS,
-    SPIN_PROPS, TEXT_COLOR_PROPS, TEXT_EFFECT_PROPS, TRANSPARENCY_PROPS,
+    ANIMATE_PROPS, DIRECTED_EFFECT_PROPS, GROW_PROPS, KEPT_PROPS, MOTION_PATH_PROPS,
+    SHAPE_COLOR_PROPS, SPIN_PROPS, TEXT_COLOR_PROPS, TEXT_EFFECT_PROPS, TRANSPARENCY_PROPS,
 };
 use super::*;
 use crate::library::generated as g;
@@ -1187,7 +1187,7 @@ pub(crate) const RECORDS: &[Record] = &[
             max: None,
             description: "The effects, in order.",
         }]),
-        props: PropSource::Declared(&[]),
+        props: PropSource::Declared(ANIMATE_PROPS),
         layout: LayoutProps::None,
         expands_to: Some("SlideTiming"),
         fixes: &[],

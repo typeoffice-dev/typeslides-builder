@@ -1,6 +1,8 @@
 //! The sequences an effect plays in and the steps and groups that hold it, as PowerPoint
 //! writes them (`testing/powerpoint-probes/effects`, `testing/powerpoint-probes/effect-options`).
 
+use std::collections::BTreeMap;
+
 use super::super::{num, obj, text};
 use super::nodes::delay_cond;
 use super::trigger::Trigger;
@@ -12,14 +14,20 @@ const MAIN_ID: f64 = 2.0;
 
 /// A container that holds its end: a step of a sequence, or a group of a step.
 pub(crate) fn hold(conds: Prop, par: Vec<Prop>) -> Prop {
-    obj([(
-        "cTn",
-        obj([
-            ("fill", text("hold")),
-            ("stCondLst", conds),
-            ("childTnLst", obj([("par", Prop::List(par))])),
-        ]),
-    )])
+    held(None, conds, par)
+}
+
+/// [`hold`], stating its kind (`nodeType`) where `kind` names one.
+pub(super) fn held(kind: Option<&str>, conds: Prop, par: Vec<Prop>) -> Prop {
+    let mut ctn = BTreeMap::from([
+        ("fill".to_string(), text("hold")),
+        ("stCondLst".to_string(), conds),
+        ("childTnLst".to_string(), obj([("par", Prop::List(par))])),
+    ]);
+    if let Some(kind) = kind {
+        ctn.insert("nodeType".to_string(), text(kind));
+    }
+    obj([("cTn", Prop::Object(ctn))])
 }
 
 /// The start of a step that waits for a click.

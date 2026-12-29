@@ -184,7 +184,8 @@ const PATH_PRESET: PropMeta = advanced(
     "preset",
     NUMBER,
     "PowerPoint's number of the kind of path, as an import reads it; 0 is a path drawn by hand.",
-);
+)
+.imported();
 
 const PATH_MARKS: PropMeta = advanced(
     "marks",
@@ -198,7 +199,8 @@ const PATH_MARKS: PropMeta = advanced(
         ),
     ]),
     "What PowerPoint keeps for editing the path, as an import reads it; a path changed by hand states none.",
-);
+)
+.imported();
 
 /// What an effect that plays over text and takes nothing of its own takes.
 pub(super) const TEXT_EFFECT_PROPS: &[PropMeta] = over_text!();
@@ -225,6 +227,15 @@ pub(super) const MOTION_PATH_PROPS: &[PropMeta] = over_text!(PATH, PATH_PRESET, 
 /// target as one.
 pub(super) const SHAPE_COLOR_PROPS: &[PropMeta] =
     &joined::<{ EFFECT_PROPS.len() + 1 }>(&[EFFECT_PROPS, &[COLOR]]);
+
+/// What the list of a slide's effects takes.
+pub(super) const ANIMATE_PROPS: &[PropMeta] = &[advanced(
+    "groupKinds",
+    TsType::Name("boolean"),
+    "Whether the timing states the kind of each click step and of each group in it, as PowerPoint saves a presentation it opened from a .ppt file; an import reads it, and the show plays the same.",
+)
+.default("false")
+.imported()];
 
 /// What a `Kept` takes: the effect as imported, and when it starts.
 pub(super) const KEPT_PROPS: &[PropMeta] = &[

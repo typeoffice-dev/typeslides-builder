@@ -903,7 +903,15 @@
     },
     "name": "Animate",
     "props": {
-      "props": [],
+      "props": [
+        {
+          "default": false,
+          "description": "Whether the timing states the kind of each click step and of each group in it, as PowerPoint saves a presentation it opened from a .ppt file; an import reads it, and the show plays the same.",
+          "group": "advanced",
+          "name": "groupKinds",
+          "type": "boolean"
+        }
+      ],
       "source": "declared"
     },
     "related": [

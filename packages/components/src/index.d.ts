@@ -54,6 +54,11 @@ export declare const Agenda: S.Component<{
  * Use when: Shapes of a slide come in one by one as the presenter speaks.
  */
 export declare const Animate: S.Component<{
+  /**
+   * Whether the timing states the kind of each click step and of each group in it, as PowerPoint saves a presentation it opened from a .ppt file; an import reads it, and the show plays the same.
+   * Default: `false`.
+   */
+  groupKinds?: boolean;
   children?: S.TypeSlidesElements;
 }>;
 

@@ -582,6 +582,11 @@ PowerPoint가 같은 슬라이드를 저장한 결과와 같은지 비교한다.
 시작 묶음이 끝나는 시점도 그 값으로 정한다. 편집 명령은 `Kept`의 차례, `start`, `trigger`만 바꾼다. 종류, 방향, 재생 시간을 바꾸는 명령은
 보존된 효과라는 이유로 거부한다.
 
+`Animate`의 `groupKinds`는 가져온 타이밍을 원래대로 쓰기 위한 값이다. PowerPoint는 이진 형식(`.ppt`)에서 연 프레젠테이션을 저장할 때
+클릭 단계와 시작 묶음의 시간 노드에 종류(`nodeType`)를 쓴다. 단계는 `clickPar`이고, 묶음은 첫 효과가 `afterPrevious`이면 `afterGroup`,
+아니면 `withGroup`이다(PowerPoint 16.114 측정, `testing/powerpoint-probes/binary-ppt`). `groupKinds`가 참이면 모든 단계와 묶음에 이 종류를
+쓰고, 없으면 쓰지 않는다. 재생은 어느 쪽이나 같다. 편집 명령은 `groupKinds`를 바꾸지 않는다.
+
 가져오기(R9)는 슬라이드 타이밍의 주 시퀀스와 트리거 시퀀스를 효과 하나씩 읽는다. 효과 컴포넌트로 읽히는
 효과는 효과 컴포넌트가 되고, 읽히지 않는 효과는 `Kept`가 된다. 다른 시간 노드를 번호로 가리키는 효과(`tn`)가 있으면
 그 슬라이드의 타이밍은 `timing` 속성으로 남는다. 어느 경우든 `Animate`가 쓴 타이밍이 원래 타이밍과 같을

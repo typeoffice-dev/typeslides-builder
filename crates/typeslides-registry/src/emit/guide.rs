@@ -101,14 +101,15 @@ fn layout_note(layout: LayoutProps) -> &'static str {
     }
 }
 
-/// `props` as the guide writes an object type: required ones first, then common, then advanced.
+/// `props` as the guide writes an object type: required ones first, then common, then advanced,
+/// without those an import alone writes.
 fn object_type<'p>(
     registry: &Registry,
     props: impl Iterator<Item = &'p PropMeta> + Clone,
 ) -> String {
     let mut out: Vec<String> = Vec::new();
     for group in [PropGroup::Required, PropGroup::Common, PropGroup::Advanced] {
-        for p in props.clone().filter(|p| p.group == group) {
+        for p in props.clone().filter(|p| p.group == group && !p.imported) {
             let optional = if group == PropGroup::Required {
                 ""
             } else {

@@ -10,6 +10,7 @@ use super::super::{num, obj};
 use super::effect::{ByParagraph, Entry, Start};
 use super::nodes::{at, delay_cond, list, number, one};
 use super::parts::interval_of;
+use super::read::states_kinds;
 use super::tree::time_nodes;
 use typecore_registry::diagnostic::{Code, Problem};
 use typecore_registry::node::Prop;
@@ -58,9 +59,11 @@ impl Together {
 /// The time node list of the entries put down in `down`, each divided and counted by the text of
 /// its target, which `text` answers by the shape's key; and why an effect cannot play so. One that
 /// cannot is left out: `media` holds the bookmarks of the slide's sounds and videos, by the key of
-/// each, and an effect none of them starts plays at no time.
+/// each, and an effect none of them starts plays at no time. The steps and groups state their
+/// kinds where the ones of `whole` do, the time node list the effects have undivided.
 pub(crate) fn divided(
     down: Prop,
+    whole: Option<&Prop>,
     text: &mut dyn FnMut(&str) -> Option<ShapeText>,
     media: &BTreeMap<&str, Vec<String>>,
 ) -> (Prop, Vec<Problem>) {
@@ -76,7 +79,10 @@ pub(crate) fn divided(
             Err(why) => problems.push(Problem::new(Code::LibraryInvalid, why)),
         }
     }
-    (time_nodes(entries), problems)
+    (
+        time_nodes(entries, whole.is_some_and(states_kinds)),
+        problems,
+    )
 }
 
 /// The effects `entry` plays as.

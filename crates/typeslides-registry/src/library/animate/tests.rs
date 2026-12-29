@@ -533,6 +533,64 @@ fn every_prop_reads_back_from_the_timing_it_writes() {
     assert_eq!(read_back(&call), call);
 }
 
+/// PowerPoint names the kind of each click step and of each group in it in a presentation it opened
+/// in the binary format, and in no other.
+#[test]
+fn the_steps_and_their_groups_state_their_kinds_where_the_call_says_so() {
+    let mut call = animate(vec![
+        effect("Fade", &[]),
+        effect("Zoom", &[("start", "withPrevious".into())]),
+        effect("Wipe", &[("start", "afterPrevious".into())]),
+        effect("FadeOut", &[("trigger", "button".into())]),
+        effect(
+            "Appear",
+            &[
+                ("trigger", "button".into()),
+                ("start", "afterPrevious".into()),
+            ],
+        ),
+    ]);
+    let unnamed = timing_xml(&call);
+    assert_eq!(read_back(&call), call);
+    call.props
+        .insert("groupKinds".to_string(), Prop::Bool(true));
+    let named = timing_xml(&call);
+    let kinds = quoted(&named, "nodeType=\"");
+    assert_eq!(
+        kinds,
+        [
+            "tmRoot",
+            "mainSeq",
+            "clickPar",
+            "withGroup",
+            "clickEffect",
+            "withEffect",
+            "afterGroup",
+            "afterEffect",
+            "interactiveSeq",
+            "clickPar",
+            "withGroup",
+            "clickEffect",
+            "afterGroup",
+            "afterEffect",
+        ]
+    );
+    // The kinds are all that differs.
+    let mut without = named.clone();
+    for kind in ["clickPar", "withGroup", "afterGroup"] {
+        without = without.replace(&format!(" nodeType=\"{kind}\""), "");
+    }
+    assert_eq!(without, unnamed);
+    assert_eq!(read_back(&call), call);
+    call.props
+        .insert("groupKinds".to_string(), "clickPar".into());
+    let why = registry().expand(&call).expect_err("no kind is named");
+    assert!(
+        why.to_string().contains("groupKinds is true or false"),
+        "{why}"
+    );
+}
+
 #[test]
 fn an_effect_with_a_value_its_component_does_not_write_is_kept_beside_the_others() {
     let r = registry();
