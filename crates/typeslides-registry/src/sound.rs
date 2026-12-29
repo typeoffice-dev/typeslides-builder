@@ -3,6 +3,7 @@
 //! PowerPoint 16.114 writes a sound it inserts.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::fmt;
 
 use typecore_ooxml::write_fragment;
 use typecore_registry::node::{Child, Node, Prop};
@@ -14,7 +15,7 @@ use crate::media_nodes::{
     media_picture_xml, parallel, play_effect_xml,
 };
 use crate::narration::{
-    NAMESPACES, StandIns, Trim, free_node_ids, is_step_zero, media_spid, node_ids,
+    NAMESPACES, StandIns, Trim, free_node_ids, is_main, is_step_zero, media_spid, node_ids,
     numbered_in_order, root_children, trim_xml, xml_escaped,
 };
 use crate::times::{ms_of, time_of};
@@ -80,6 +81,29 @@ pub(crate) type LoweredSounds = (Vec<Child>, Vec<(String, Sound)>);
 
 /// Why a prop cannot be taken: its name and what it has to be.
 pub(crate) type Refused = (&'static str, String);
+
+/// What is to be said of a sound added to a timing.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Unmet {
+    /// The slide's clicks end before the one it states: it plays on `on`, one of its own behind
+    /// them.
+    Behind { states: usize, on: usize },
+    /// The timing cannot hold it, for this reason.
+    LeftOut(String),
+}
+
+impl fmt::Display for Unmet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Behind { states, on } => write!(
+                f,
+                "it states click {states}, and the slide has {} before it, so it starts on click {on}",
+                on - 1
+            ),
+            Self::LeftOut(why) => f.write_str(why),
+        }
+    }
+}
 
 fn stated<'n>(node: &'n Node, name: &str) -> Option<&'n Prop> {
     node.props.get(name).filter(|v| !matches!(v, Prop::Null))
@@ -440,28 +464,29 @@ impl Sound {
         out
     }
 
-    /// Adds what plays the sound of the shape `spid` to `timing`: the effect in the step it
-    /// starts in and its media node. In a step that already plays something the effect starts
-    /// with the step's first; a step after the last is made for it. Its time nodes are numbered
-    /// from `free`, which holds at least [`NODES`] numbers of no node of `timing`.
+    /// Adds what plays the sound of the shape `spid` to `timing`: the effect in the step `step` and
+    /// its media node. In a step that already plays something the effect starts with the step's
+    /// first; a step after the last is made for it. Its time nodes are numbered from `free`, which
+    /// holds at least [`NODES`] numbers of no node of `timing`.
     ///
     /// # Errors
     ///
     /// Why the timing cannot hold it: a step past the one after the last.
     fn add_to(
         &self,
+        step: usize,
         timing: &mut p::SlideTiming,
         spid: &str,
         free: &mut VecDeque<u64>,
     ) -> Result<(), String> {
         let mut id = || free.pop_front().unwrap_or_default();
         let (main_id, steps) = main_steps(timing, &mut id)?;
-        let groups = match self.start.step {
+        let groups = match step {
             0 => groups_with_slide(steps, main_id, &mut id)?,
             step => groups_of_click(steps, step, &mut id)?,
         };
         let (group, effect, command, audio) = (id(), id(), id(), id());
-        let node_type = match (groups.choice.is_empty(), self.start.step) {
+        let node_type = match (groups.choice.is_empty(), step) {
             (false, _) => "withEffect",
             (true, 0) => "afterEffect",
             (true, _) => "clickEffect",
@@ -488,9 +513,12 @@ impl Sound {
 }
 
 /// Adds what plays `sounds`, each beside the key of its shape, to `timing` in their order, and
-/// gives the ones it cannot hold by their place among them, each with why. One that starts on a
-/// click another after it makes is added once that click is there. The numbers the nodes take are
-/// read off the timing once, whatever the count of the sounds.
+/// gives what is to be said of them, each by its place among them. One that starts on a click
+/// another after it makes is added once that click is there. The numbers the nodes take are read
+/// off the timing once, whatever the count of the sounds.
+///
+/// The clicks the sounds state past the ones of `timing` follow those one after another, in their
+/// order, whatever their numbers are.
 ///
 /// # Errors
 ///
@@ -499,23 +527,55 @@ pub(crate) fn add_sounds<'s>(
     sounds: impl ExactSizeIterator<Item = (&'s str, &'s Sound)>,
     timing: &mut p::SlideTiming,
     shapes: &mut StandIns,
-) -> Result<Vec<(usize, String)>, String> {
+) -> Result<Vec<(usize, Unmet)>, String> {
     let mut free = free_node_ids(timing, NODES * sounds.len())?;
     let mut waiting: Vec<_> = sounds.enumerate().collect();
+    let clicks = clicks_of(timing);
+    let steps = waiting.iter().map(|(_, (_, sound))| sound.start.step);
+    let own: BTreeSet<usize> = steps.filter(|step| *step > clicks).collect();
+    let own: BTreeMap<usize, usize> = own.into_iter().zip(clicks + 1..).collect();
+    let stands = |sound: &Sound| {
+        let states = sound.start.step;
+        own.get(&states).copied().unwrap_or(states)
+    };
+    let mut unmet = Vec::new();
+    for (at, (_, sound)) in &waiting {
+        let (states, on) = (sound.start.step, stands(sound));
+        if on != states {
+            unmet.push((*at, Unmet::Behind { states, on }));
+        }
+    }
     loop {
         let asked = waiting.len();
         let mut refused = Vec::new();
         waiting.retain(|(at, (key, sound))| {
-            let added = sound.add_to(timing, &shapes.number(key), &mut free);
-            let why = added.err().map(|why| (*at, why));
+            let added = sound.add_to(stands(sound), timing, &shapes.number(key), &mut free);
+            let why = added.err().map(|why| (*at, Unmet::LeftOut(why)));
             let waits = why.is_some();
             refused.extend(why);
             waits
         });
         if waiting.is_empty() || waiting.len() == asked {
-            return Ok(refused);
+            unmet.extend(refused);
+            return Ok(unmet);
         }
     }
+}
+
+/// How many steps of the main sequence `steps` a click starts.
+fn clicks_in(steps: &p::TimeNodeList) -> usize {
+    steps.choice.len() - usize::from(steps.choice.first().is_some_and(is_step_zero))
+}
+
+/// How many clicks the effects of `timing` take.
+fn clicks_of(timing: &p::SlideTiming) -> usize {
+    let mut children = root_children(timing).into_iter().flatten();
+    let main = children.find_map(|child| match child {
+        p::TimeNodeListChoiceChoice::Seq(seq) if is_main(seq) => seq.c_tn.as_deref(),
+        _ => None,
+    });
+    let steps = main.and_then(|main| main.child_tn_lst.as_deref());
+    steps.map_or(0, clicks_in)
 }
 
 /// The groups of the click step `step` of `steps`, counted from 1, made where it is the one after
@@ -525,8 +585,8 @@ fn groups_of_click<'t>(
     step: usize,
     id: &mut dyn FnMut() -> u64,
 ) -> Result<&'t mut p::TimeNodeList, String> {
-    let before = usize::from(steps.choice.first().is_some_and(is_step_zero));
-    let clicks = steps.choice.len() - before;
+    let clicks = clicks_in(steps);
+    let before = steps.choice.len() - clicks;
     if step > clicks + 1 {
         return Err(format!(
             "it starts on click {step}, and the slide has {clicks}"
@@ -560,7 +620,8 @@ mod tests {
         for (index, call) in calls.iter().enumerate() {
             let sound = Sound::read(call).map_err(|(prop, why)| format!("{prop} {why}"))?;
             let mut free = free_node_ids(&timing, NODES)?;
-            sound.add_to(&mut timing, &(index + 4).to_string(), &mut free)?;
+            let spid = (index + 4).to_string();
+            sound.add_to(sound.start.step, &mut timing, &spid, &mut free)?;
         }
         Ok(write_fragment(&timing, "p:timing"))
     }
@@ -645,18 +706,16 @@ mod tests {
         let keyed = ["second", "first", "past"].into_iter().zip(&sounds);
         assert_eq!(
             add_sounds(keyed, &mut timing, &mut shapes).unwrap(),
-            [(2, "it starts on click 4, and the slide has 2".to_owned())]
+            [(2, Unmet::Behind { states: 4, on: 3 })]
         );
         let xml = write_fragment(&timing, "p:timing");
-        assert_eq!(xml.matches(r#"nodeType="clickEffect""#).count(), 2, "{xml}");
+        assert_eq!(xml.matches(r#"nodeType="clickEffect""#).count(), 3, "{xml}");
         let played = |shapes: &mut StandIns, key: &str| {
             let effect = format!(r#"<p:spTgt spid="{}""#, shapes.number(key));
             xml.find(&effect).unwrap()
         };
-        assert!(
-            played(&mut shapes, "first") < played(&mut shapes, "second"),
-            "{xml}"
-        );
+        let [first, second, past] = ["first", "second", "past"].map(|key| played(&mut shapes, key));
+        assert!(first < second && second < past, "{xml}");
     }
 
     #[test]

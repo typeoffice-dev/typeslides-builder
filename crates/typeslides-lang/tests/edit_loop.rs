@@ -307,6 +307,44 @@ fn check_fix_applies_a_safe_fix_that_passes_its_judgement() {
 }
 
 #[test]
+fn a_sound_past_the_last_click_is_offered_the_click_it_starts_on() {
+    let files = replaced(
+        quarterly(),
+        PLAN,
+        "<Title>다음 분기 계획</Title>",
+        "<Title>다음 분기 계획</Title>\n      <Sound key=\"rain\" src=\"media/sound/rain.mp3\" start={{ step: 9, delay: 0.5 }} />",
+    );
+    let mut files = replaced(
+        files,
+        PLAN,
+        "import { SmartArt,",
+        "import { SmartArt, Sound,",
+    );
+    files.insert("media/sound/rain.mp3".into(), b"ID3 rain".to_vec());
+    files.insert("media/sound/icon.png".into(), files["img/logo.png"].clone());
+    let said = |files: &Files| {
+        let mut found = run(files, ENTRY, None).report.diagnostics;
+        found.retain(|d| d.code == Code::ValueRange);
+        found
+    };
+    let found = said(&files);
+    let [one] = &found[..] else {
+        panic!("{found:#?}");
+    };
+    assert_eq!((one.is_error(), one.fixes.len()), (false, 1), "{one:#?}");
+    assert_eq!(one.fixes[0].applicability, Applicability::MaybeIncorrect);
+    let [edit] = &one.fixes[0].edits[..] else {
+        panic!("{one:#?}");
+    };
+    // The start says the click it plays on already, so the file stays as it is.
+    assert_eq!(edit.text, "1");
+    let mended = replaced(files.clone(), PLAN, "step: 9,", "step: 1,");
+    assert!(said(&mended).is_empty(), "{:#?}", said(&mended));
+    let package = |files: &Files| export_pptx(files, ENTRY, None).expect("exports");
+    assert!(package(&files) == package(&mended), "the file differs");
+}
+
+#[test]
 fn a_title_edit_stays_under_its_slide() {
     let files = quarterly();
     let title = files_text(&files, PLAN)

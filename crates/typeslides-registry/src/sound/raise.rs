@@ -390,7 +390,12 @@ mod tests {
         for (index, (_, sound)) in sounds.iter().enumerate() {
             let mut free = free_node_ids(&timing, NODES).unwrap();
             sound
-                .add_to(&mut timing, &(index + 100).to_string(), &mut free)
+                .add_to(
+                    sound.start.step,
+                    &mut timing,
+                    &(index + 100).to_string(),
+                    &mut free,
+                )
                 .unwrap();
         }
         let timing = numbered_in_order(&timing, &BTreeSet::new()).unwrap();

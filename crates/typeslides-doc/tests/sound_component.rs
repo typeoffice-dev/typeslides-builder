@@ -5,6 +5,7 @@ use crate::common;
 
 use common::plan_deck::{PLAN, changed, with_plan};
 use typecore_doc::{Changed, Files};
+use typecore_registry::{Code, Severity};
 use typeslides_doc::{
     DeckModel, ENTRY, ImportOptions, Memo, build, export_pptx, import_pptx_with_options,
 };
@@ -47,13 +48,47 @@ fn a_sound_is_played_as_its_author_states_it() {
     assert_eq!(marks, [("Thunder", 4000.0)]);
 }
 
+/// The clicks of a slide may end before the one a sound states: a paragraph typed away takes one with
+/// it, where the effects play the text by paragraph.
 #[test]
-fn a_sound_on_a_click_past_the_slides_steps_is_reported_at_its_call() {
-    let files = sounding(r#"      <SG.Sound src="media/sound/rain.mp3" start={{ step: 40 }} />"#);
-    let err = build(&files, ENTRY, None).expect_err("a click the slide does not have");
-    let said = format!("{err} {:?}", err.diagnostics());
-    assert!(said.contains("click 40"), "{said}");
-    assert!(said.contains(PLAN), "{said}");
+fn a_sound_on_a_click_past_the_slides_steps_plays_behind_the_last() {
+    let deck = |steps: [u32; 4]| {
+        let effects = r#"      <SG.Animate><SG.Fade target="steps" /></SG.Animate>"#.to_string();
+        let sound = |(key, step)| {
+            format!(
+                r#"      <SG.Sound key="{key}" src="media/sound/rain.mp3" start={{{{ step: {step} }}}} />"#
+            )
+        };
+        let sounds = ["a", "b", "c", "d"].into_iter().zip(steps).map(sound);
+        let lines: Vec<String> = std::iter::once(effects).chain(sounds).collect();
+        sounding(&lines.join("\n"))
+    };
+    let written = |files: &Files| {
+        let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+        let found = built.diagnostics.iter();
+        let said: Vec<(Severity, String)> = found
+            .filter(|d| d.code == Code::ValueRange && d.prop.as_deref() == Some("start"))
+            .map(|d| {
+                let file = d.source.as_ref().map(|source| source.file.as_str());
+                assert_eq!(file, Some(PLAN), "{d:?}");
+                (d.severity, d.message.clone())
+            })
+            .collect();
+        let package = export_pptx(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+        (package, said)
+    };
+    // The file is the one of sounds that state the clicks they stand on, which keep their order.
+    let (package, said) = written(&deck([9, 1, 40, 9]));
+    let (stated, nothing) = written(&deck([2, 1, 3, 2]));
+    assert!(package == stated, "the sounds stand on other clicks");
+    assert_eq!(nothing, []);
+    let says = |key: &str, why: &str| {
+        let message = format!("slide \"plan\": the sound {key:?}: {why}");
+        (Severity::Warning, message)
+    };
+    let ninth = "it states click 9, and the slide has 1 before it, so it starts on click 2";
+    let last = "it states click 40, and the slide has 2 before it, so it starts on click 3";
+    assert_eq!(said, [says("a", ninth), says("c", last), says("d", ninth)]);
 }
 
 #[test]

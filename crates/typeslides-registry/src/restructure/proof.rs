@@ -155,7 +155,7 @@ impl Registry {
             let add = |timing: &mut p::SlideTiming, shapes: &mut StandIns| {
                 let keyed = sounds.iter().map(|(key, sound)| (key.as_str(), sound));
                 match add_sounds(keyed, timing, shapes)?.pop() {
-                    Some((_, why)) => Err(why),
+                    Some((_, unmet)) => Err(unmet.to_string()),
                     None => Ok(()),
                 }
             };

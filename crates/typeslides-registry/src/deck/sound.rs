@@ -2,13 +2,13 @@
 //! (`docs/design/playback.md` 「소리」): the picture that carries the file, in its place among the
 //! slide's shapes, and what plays it in the slide's timing.
 
-use typecore_registry::diagnostic::{Code, Problem};
+use typecore_registry::diagnostic::{Code, Diagnostic, ExpectedRange, Problem, Severity};
 use typecore_registry::node::{Child, Node, Prop};
 
 use super::Builder;
 use super::narration::Narrated;
 use crate::narration::ICON_SIDE;
-use crate::sound::{Sound, add_sounds};
+use crate::sound::{Sound, Unmet, add_sounds};
 
 /// A sound whose picture stands among the slide's shapes: its call, the key of the picture and
 /// what it plays.
@@ -81,7 +81,8 @@ impl Builder<'_> {
     /// `timing` of the slide `slide_key` with what plays `sounds` and then its narration, as
     /// [`Builder::timing_with`] adds to one: all of it at once, so that nodes taken out of a timing
     /// and put back have the numbers they had. A sound the timing cannot hold is left out, with a
-    /// finding at its call.
+    /// finding at its call; one that states a click past those of the slide is played behind them,
+    /// with a warning there.
     pub(super) fn timing_with_media(
         &mut self,
         sounds: &[Placed],
@@ -98,24 +99,37 @@ impl Builder<'_> {
             return timing;
         };
         let before = timing.clone();
-        let mut refused = Vec::new();
+        let mut unmet = Vec::new();
         let made = self.timing_with(first, timing, component, as_written, |timing, shapes| {
             let keyed = sounds
                 .iter()
                 .map(|placed| (placed.key.as_str(), &placed.sound));
-            refused = add_sounds(keyed, timing, shapes)?;
+            unmet = add_sounds(keyed, timing, shapes)?;
             // The narration goes in last, as a recording over a slide that has sounds does.
             narration.map_or(Ok(()), |(_, narrated)| narrated.add_to(timing, shapes))
         });
-        for (at, why) in &refused {
-            let placed = &sounds[*at];
-            self.finding(
-                Code::ValueInvalid,
-                &placed.call,
-                format!("slide {slide_key:?}: the sound {:?}: {why}", placed.key),
-            );
+        let mut left_out = 0;
+        for (at, unmet) in unmet {
+            let placed = &sounds[at];
+            let message = format!("slide {slide_key:?}: the sound {:?}: {unmet}", placed.key);
+            let finding = match unmet {
+                Unmet::Behind { states, on } => Diagnostic::new(Code::ValueRange, message)
+                    .severity(Severity::Warning)
+                    .prop("start")
+                    .actual(states.to_string())
+                    .expected_range(ExpectedRange {
+                        min: Some(0.0),
+                        max: u32::try_from(on).ok().map(f64::from),
+                        unit: None,
+                    }),
+                Unmet::LeftOut(_) => {
+                    left_out += 1;
+                    Diagnostic::new(Code::ValueInvalid, message)
+                }
+            };
+            self.writer.report(finding.at(&placed.call));
         }
-        if narration.is_none() && refused.len() == sounds.len() {
+        if narration.is_none() && left_out == sounds.len() {
             before
         } else {
             made
