@@ -1378,7 +1378,7 @@ dependencies = [
 
 [[package]]
 name = "typeslides-model"
-version = "0.1.0-preview.17"
+version = "0.1.0-preview.18"
 dependencies = [
  "quick-xml",
  "typecore-color",
@@ -1389,7 +1389,7 @@ dependencies = [
 
 [[package]]
 name = "typeslides-registry"
-version = "0.1.0-preview.17"
+version = "0.1.0-preview.18"
 dependencies = [
  "imbl",
  "libm",
