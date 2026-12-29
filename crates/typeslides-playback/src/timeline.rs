@@ -629,10 +629,6 @@ pub(crate) fn changes_colours(parts: &[Part<'_>]) -> bool {
     })
 }
 
-/// The most times a slide's parts are read for the nodes timed by ones read after them. Each
-/// reading places one more of a run of nodes that each wait for a later one.
-const MOST_READINGS: usize = 8;
-
 /// Reads the parts of a slide, its master's before its layout's before its own: the steps 0 of
 /// all of them play together, and the clicks of an earlier part come before those of a later one
 /// (PowerPoint 16.114 played a layout's click before the slide's,
@@ -661,16 +657,22 @@ pub(crate) fn read(
         reader.cut = course.is_some_and(|course| course.hurried);
         let mut out = read_once(parts, course, &mut reader);
         let found = reader.found();
-        // A slide that takes much work is not read over and over either.
-        if found.again && readings < MOST_READINGS && found.work <= MAX_AGAIN {
-            before = found;
-            readings += 1;
-            continue;
+        if found.again {
+            // A slide that takes much work is not read over and over either.
+            if found.work <= MAX_AGAIN && reader.memo.once(parts).read_on(readings) {
+                before = found;
+                readings += 1;
+                continue;
+            }
+            reader.unplayed(
+                None,
+                "effects that wait for one another, timed as the last reading of the slide found them",
+            );
         }
         match course {
             Some(_) => {
-                let once = reader.memo.once(parts).saturating_mul(readings);
-                out.took = once.saturating_add(found.work);
+                let once = reader.memo.once(parts).units;
+                out.took = once.saturating_mul(readings).saturating_add(found.work);
             }
             None => (out.awaits_all, out.awaits_in_steps) = reader.named_by_all(parts),
         }

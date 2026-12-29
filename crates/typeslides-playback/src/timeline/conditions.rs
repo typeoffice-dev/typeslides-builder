@@ -60,8 +60,8 @@ pub(super) struct StandingStrand {
     pub(super) stops: Arc<[f64]>,
 }
 
-/// Where the nodes of the whole slide stand, as one reading found them: what the next reading
-/// times a node by that names one read after it.
+/// Where the nodes of the whole slide stand, as one reading found them: what it times the strands
+/// after them by, and the next reading a node that names one read after it.
 #[derive(Debug, Default, PartialEq)]
 pub(super) struct Standing(Vec<StandingStrand>);
 
@@ -81,15 +81,13 @@ impl Standing {
         *before = stands;
     }
 
-    /// Where the node `id` stands, which the strands `places` hold.
-    fn of(&self, places: &[usize], id: i64) -> Option<Stood<NodeTime>> {
-        places.iter().rev().find_map(|nth| {
-            let stands = self.0.get(*nth)?;
-            Some(Stood {
-                strand: stands.strand,
-                start: stands.start,
-                time: *stands.times.get(&id)?,
-            })
+    /// Where the node `id` stands in the strand `nth`.
+    fn at(&self, nth: usize, id: i64) -> Option<Stood<NodeTime>> {
+        let stands = self.0.get(nth)?;
+        Some(Stood {
+            strand: stands.strand,
+            start: stands.start,
+            time: *stands.times.get(&id)?,
         })
     }
 }
@@ -378,9 +376,19 @@ impl<'t> Reader<'t> {
         })
     }
 
-    /// Where the reading before this one found the node `id` of the part being read.
+    /// Where the node `id` of the part being read stands: in a strand read before the one being read
+    /// as this reading found it, in any other as the reading before this one did.
     pub(super) fn stood(&self, id: i64) -> Option<Stood<NodeTime>> {
-        self.standing.of(self.memo.places(self.part, id), id)
+        let being_read = self.nth.unwrap_or_default();
+        let places = self.memo.places(self.part, id);
+        places.iter().rev().find_map(|nth| {
+            let standing = if *nth < being_read {
+                &self.found
+            } else {
+                &self.standing
+            };
+            standing.at(*nth, id)
+        })
     }
 
     /// When the node `id` starts, for a node of a container that starts at `parent`. The root,

@@ -102,6 +102,8 @@ mod behaviour_tests;
 #[cfg(test)]
 mod bound_tests;
 #[cfg(test)]
+mod chain_tests;
+#[cfg(test)]
 mod clips_tests;
 #[cfg(test)]
 mod clock_tests;

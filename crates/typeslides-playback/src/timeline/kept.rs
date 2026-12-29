@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
-use super::again::{MAX_AGAIN, once};
+use super::again::{MAX_AGAIN, Once};
 use super::conditions::{StandingStrand, Stood, Stops};
 use super::given::Changes;
 use super::iterate::MAX_COPIES;
@@ -40,8 +40,8 @@ pub(crate) struct Memo {
     states: u64,
     /// The strands that hold a node, by its part and `p:cTn@id`, in reading order.
     places: BTreeMap<(usize, i64), Vec<usize>>,
-    /// What reading the slide once takes, in the units of [`MAX_AGAIN`].
-    once: Option<usize>,
+    /// What reading the slide once takes.
+    once: Option<Once>,
     /// The calls that stop the sounds, as the readings before found them, the latest used at the
     /// end: the same calls are the same `Arc`, so that a strand is not compared by all of them.
     stops: Vec<Arc<Stops>>,
@@ -77,7 +77,7 @@ pub(super) struct Left {
 pub(super) struct Looked {
     /// What its nodes wait for, and the earliest time on the slide's clock it looked for each from.
     heard: BTreeMap<Awaited, f64>,
-    /// The nodes it had not come to, by `p:cTn@id`, and where the reading before found them.
+    /// The nodes it had not come to, by `p:cTn@id`, and where they stood ([`Reader::stood`]).
     nodes: BTreeMap<i64, Option<Stood<NodeTime>>>,
     /// Where it looked for an effect stopping the sounds, all of those the slide has.
     stops: Option<Arc<Stops>>,
@@ -161,8 +161,8 @@ struct StrandRead {
 
 impl Memo {
     /// What reading `parts`, the slide's, once takes.
-    pub(super) fn once(&mut self, parts: &[Part<'_>]) -> usize {
-        *self.once.get_or_insert_with(|| once(parts))
+    pub(super) fn once(&mut self, parts: &[Part<'_>]) -> Once {
+        *self.once.get_or_insert_with(|| Once::of(parts))
     }
 
     /// `stops`, the one kept where the same were found before.

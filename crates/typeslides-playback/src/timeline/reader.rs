@@ -176,16 +176,17 @@ pub(super) struct Reader<'t> {
     /// What of it the readings before this one did.
     before: usize,
 
-    /// Where the reading before this one found the slide's nodes.
+    /// Where the reading before this one found the slide's nodes, by which a node is timed that
+    /// waits for one this reading has not come to.
     pub(super) standing: Standing,
     /// The calls of it that stop the sounds.
     pub(super) stops: Arc<Stops>,
-    /// Where this one finds them.
+    /// Where this one finds them, by which the strands after a node are timed.
     pub(super) found: Standing,
     /// The nodes that play from the slide's start for as long as it is shown: each part's root
     /// and main sequence.
     pub(super) lasting: BTreeSet<(usize, i64)>,
-    /// Whether a node was timed by one this reading had not come to.
+    /// Whether a node was timed by one its strand had not come to.
     pub(super) missed: bool,
     /// Whether a node is timed by one of another strand.
     pub(super) linked: bool,

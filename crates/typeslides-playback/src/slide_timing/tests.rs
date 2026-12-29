@@ -10,6 +10,7 @@ use std::sync::{Arc, Weak};
 use typeslides_model::deck::Deck;
 
 use super::{SlideTiming, Source};
+use crate::chain_tests::{chain, woven};
 use crate::course::{Awaited, Course};
 use crate::stage_tests::{
     NEXT, NOW, ON_CLICK, Running, Tree, WITH_SLIDE, after, dials, of_node, on,
@@ -191,6 +192,28 @@ fn a_slide_read_strand_by_strand_is_the_slide_read_whole() {
             let compared = thrown(&deck, 120, &mut Dice(seed), &of);
             assert!(compared > 20, "{of}: compared {compared} times");
         }
+    }
+}
+
+#[test]
+fn effects_that_wait_for_one_another_read_strand_by_strand_are_the_slide_read_whole() {
+    let slides = [
+        ("each for the step before it", chain(12)),
+        (
+            "each for one read before or after it",
+            woven(12, |_| NOW.to_owned()),
+        ),
+        (
+            "in a circle",
+            woven(9, |last| of_node("end", last, 5) + NOW),
+        ),
+    ];
+    for (of, slide) in slides {
+        let deck = deck(&[slide]);
+        let compared: usize = (1..13)
+            .map(|seed| thrown(&deck, 60, &mut Dice(seed), of))
+            .sum();
+        assert!(compared > 50, "{of}: compared {compared} times");
     }
 }
 

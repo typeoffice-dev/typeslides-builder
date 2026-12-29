@@ -148,7 +148,7 @@ fn paired(pairs: u32) -> String {
 }
 
 /// When the steps of `show` started.
-fn starts(show: &Running) -> Vec<Option<i64>> {
+pub(crate) fn starts(show: &Running) -> Vec<Option<i64>> {
     let course = show.place().course.expect("a course");
     course.steps.iter().map(|run| run.start).collect()
 }

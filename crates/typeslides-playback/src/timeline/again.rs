@@ -26,12 +26,57 @@ pub(super) const COPY: usize = 8;
 /// How many characters of a text are read in one unit.
 pub(super) const CHARS: usize = 16;
 
-/// What reading `parts` once takes, every node started once, in the units of [`MAX_AGAIN`].
-pub(super) fn once(parts: &[Part<'_>]) -> usize {
-    nodes(parts).fold(0, |units: usize, node| {
-        let starts = ends::time_node(node).and_then(|ctn| ctn.st_cond_lst.as_deref());
-        units.saturating_add(START + stated(node) + looked_at(starts))
-    })
+/// How many times at least a slide may be read for the nodes timed by ones read after them.
+const MOST_READINGS: usize = 8;
+
+/// What reading a slide's parts once takes, and what may ask for reading them again.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Once {
+    /// Every node started once, in the units of [`MAX_AGAIN`].
+    pub(super) units: usize,
+    /// The conditions that wait for another node, or for an effect stopping the sounds.
+    links: usize,
+}
+
+impl Once {
+    pub(super) fn of(parts: &[Part<'_>]) -> Self {
+        nodes(parts).fold(Self::default(), |once, node| {
+            let ctn = ends::time_node(node);
+            let starts = ctn.and_then(|ctn| ctn.st_cond_lst.as_deref());
+            let ends = ctn.and_then(|ctn| ctn.end_cond_lst.as_deref());
+            let units = START + stated(node) + looked_at(starts);
+            Self {
+                units: once.units.saturating_add(units),
+                links: once.links + links_in(starts) + links_in(ends),
+            }
+        })
+    }
+
+    /// Whether the slide, read `readings` times, is read once more where nodes stand elsewhere than
+    /// the reading before found them.
+    ///
+    /// A node that waits for one read before it is timed in the same reading, so a run of such nodes
+    /// stands after one reading, whatever its length, and a second one finds that nothing moved. Of a
+    /// run whose nodes each wait for one read after them, a reading places one node more. No run is
+    /// longer than the slide has conditions that wait for a node: nodes that still move after as many
+    /// readings wait for one another in a circle. Past the first [`MOST_READINGS`] the readings take
+    /// no more than [`MAX_AGAIN`] together, so the time they take does not grow with the square of a
+    /// long slide.
+    pub(super) fn read_on(self, readings: usize) -> bool {
+        readings < MOST_READINGS
+            || readings < self.links.saturating_add(2)
+                && self.units.saturating_mul(readings + 1) <= MAX_AGAIN
+    }
+}
+
+/// How many of `conds` wait for another node, or for an effect stopping the sounds.
+fn links_in(conds: Option<&p::TLTimeConditionList>) -> usize {
+    let conds = conds.map_or(&[][..], |conds| &conds.cond[..]);
+    let links = conds.iter().filter(|cond| {
+        matches!(cond.choice, Some(p::TLTimeConditionChoiceChoice::Tn(_)))
+            || cond.evt == Some(p::TLTriggerEvent::OnStopAudio)
+    });
+    links.count()
 }
 
 impl Reader<'_> {
