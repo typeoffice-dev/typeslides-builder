@@ -25,6 +25,7 @@ use crate::args::{ArgError, Args, deck, print_json};
 use crate::check::diagnostic_line;
 use crate::edit::apply_request;
 use crate::fonts::app_fonts;
+use crate::help::asked;
 use crate::strings::Language;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 
@@ -47,7 +48,7 @@ fn begin(
             .collect::<Vec<_>>()
             .join("\n")
     };
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    if asked(args) {
         say!("{}", help(Language::of_args(args).unwrap_or_default()));
         return Err(ExitCode::SUCCESS);
     }

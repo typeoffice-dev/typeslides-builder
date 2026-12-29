@@ -21,6 +21,7 @@ use typeslides_registry::batch::{BATCH, BatchFile, BatchFormat};
 
 use crate::args::print_json;
 use crate::fonts::app_fonts;
+use crate::help::asked;
 use crate::render::deck_pdf;
 use crate::saved_at::{OPTION, saved_at};
 use crate::strings::Language;
@@ -319,7 +320,7 @@ fn output_folder(
 /// [--existing overwrite|skip] [--out <folder>] [--include-held <key>...]
 /// [--saved-at <time>] [--ui-language en|ko] [--json]`.
 pub fn run(args: &[String]) -> ExitCode {
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    if asked(args) {
         say!("{}", help(Language::of_args(args).unwrap_or_default()));
         return ExitCode::SUCCESS;
     }

@@ -11,6 +11,7 @@ mod deck_folder;
 mod diff;
 mod edit_language;
 mod fonts;
+mod help;
 mod import;
 mod import_renamed;
 mod kits;

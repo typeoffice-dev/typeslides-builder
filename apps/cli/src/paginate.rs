@@ -22,6 +22,7 @@ use typeslides_lang::{
 
 use crate::args::{deck, print_json};
 use crate::fonts::{app_fonts, fonts_dir, reads_installed};
+use crate::help::asked;
 use crate::strings::Language;
 
 /// The help text of the command in `language`.
@@ -231,7 +232,7 @@ fn measure_name(fonts_dir: Option<&Path>) -> Result<String, String> {
 }
 
 pub fn run(args: &[String]) -> ExitCode {
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    if asked(args) {
         say!("{}", help(Language::of_args(args).unwrap_or_default()));
         return ExitCode::SUCCESS;
     }

@@ -23,6 +23,7 @@ use typeslides_registry::contract::DeckComponents;
 use crate::args::{ArgError, Args, print_json};
 use crate::check::{diagnostic_line, failure_line, print_fixes, print_report, write_back};
 use crate::fonts::app_fonts_detail;
+use crate::help::asked;
 use crate::strings::Language;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 
@@ -145,7 +146,7 @@ fn read_edits(path: &str, language: Language) -> Result<EditRequest, String> {
 /// treatments instead. `--ui-language en|ko` words what is printed for a person, and
 /// `--help` prints the options in that language.
 pub fn edit(args: &[String]) -> ExitCode {
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    if asked(args) {
         say!("{}", help(Language::of_args(args).unwrap_or_default()));
         return ExitCode::SUCCESS;
     }

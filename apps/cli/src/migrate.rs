@@ -14,6 +14,7 @@ use typeslides_registry::Registry;
 use crate::args::{deck, print_json};
 use crate::check::write_back;
 use crate::fonts::app_fonts;
+use crate::help::asked;
 use crate::strings::Language;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 
@@ -62,7 +63,7 @@ fn parse(args: &[String], language: Language) -> Result<(String, bool, bool), St
 }
 
 pub fn run(args: &[String]) -> ExitCode {
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    if asked(args) {
         say!("{}", help(Language::of_args(args).unwrap_or_default()));
         return ExitCode::SUCCESS;
     }

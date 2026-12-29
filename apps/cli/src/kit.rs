@@ -22,12 +22,21 @@ use crate::args::{ArgError, Args, deck, print_json};
 use crate::check::diagnostic_line;
 use crate::edit::apply_request;
 use crate::fonts::app_fonts;
-use crate::kit_list::list;
+use crate::help::asked;
+use crate::kit_list::{self, list};
 use crate::strings::Language;
 
 /// How many lines the help text of each command has.
 const CHECK_HELP_LINES: usize = 5;
 const APPLY_HELP_LINES: usize = 8;
+
+/// The help text of `typeslides kit <command>`.
+fn help(language: Language, command: &str, lines: usize) -> String {
+    (1..=lines)
+        .map(|n| language.say(&format!("kit-help-{command}-{n}"), &[]))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
 
 /// The language and the parsed arguments of `typeslides kit <command>`, or the exit code of the help
 /// text and of a usage mistake already printed.
@@ -39,13 +48,8 @@ pub fn begin(
     switches: &[&str],
     words: usize,
 ) -> Result<(Language, Args), ExitCode> {
-    let help = |language: Language| {
-        (1..=help_lines)
-            .map(|n| language.say(&format!("kit-help-{command}-{n}"), &[]))
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    let help = |language: Language| help(language, command, help_lines);
+    if asked(args) {
         say!("{}", help(Language::of_args(args).unwrap_or_default()));
         return Err(ExitCode::SUCCESS);
     }
@@ -93,24 +97,26 @@ pub fn begin(
     Ok((language, parsed))
 }
 
-/// `typeslides kit <command> ...`.
+/// `typeslides kit <command> ...`; `--help` without a command prints the help of each.
 pub fn run(args: &[String]) -> ExitCode {
+    let language = Language::of_args(args).unwrap_or_default();
     match args.first().map(String::as_str) {
         Some("check") => check(&args[1..]),
         Some("apply") => apply(&args[1..]),
         Some("list") => list(&args[1..]),
+        _ if asked(args) => {
+            let texts = [
+                help(language, "check", CHECK_HELP_LINES),
+                help(language, "apply", APPLY_HELP_LINES),
+                help(language, "list", kit_list::HELP_LINES),
+            ];
+            say!("{}", texts.join("\n\n"));
+            ExitCode::SUCCESS
+        }
         _ => {
-            let language = Language::of_args(args).unwrap_or_default();
-            eprintln!(
-                "{}",
-                language.say(
-                    "kit-error-usage",
-                    &[
-                        ("command", "kit"),
-                        ("reason", &language.say("kit-error-needs-command", &[]))
-                    ]
-                )
-            );
+            let reason = language.say("kit-error-needs-command", &[]);
+            let values = [("command", "kit"), ("reason", reason.as_str())];
+            eprintln!("{}", language.say("kit-error", &values));
             ExitCode::from(2)
         }
     }

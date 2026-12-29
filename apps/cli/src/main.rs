@@ -19,6 +19,7 @@ mod deck;
 mod diff;
 mod edit;
 mod fonts;
+mod help;
 mod import;
 mod kit;
 mod kit_list;
@@ -53,6 +54,7 @@ typeslides - TypeSlides command-line tool
 
 USAGE
     typeslides <COMMAND>
+    typeslides <COMMAND> --help
 
 COMMANDS
     new <deck-folder> [--lang <tag>]
@@ -296,7 +298,7 @@ COMMANDS
                element, definitions and renames of slide layout ids and keys
                ($TYPECORE_FONTS measures the text)
     version    Print the version
-    help       Print this message
+    help       Print this message; with --help, a command prints its part of it
 
 With --json a command prints its answer as JSON on stdout (the schemas are under
 @typeslides/components/catalog/responses) and everything else on stderr.
@@ -396,7 +398,14 @@ fn types(args: &[String]) -> ExitCode {
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().collect();
     fonts::take_system_fonts(&mut args);
-    match args.get(1).map(String::as_str) {
+    let command = args.get(1).map(String::as_str);
+    if help::asked(args.get(2..).unwrap_or_default())
+        && let Some(text) = command.and_then(help::of_command)
+    {
+        say!("{text}");
+        return ExitCode::SUCCESS;
+    }
+    match command {
         Some("new") => new(&args[2..]),
         Some("import") => import::import(&args[2..]),
         Some("export") => variants::export(&args[2..]),
