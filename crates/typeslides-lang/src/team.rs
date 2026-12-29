@@ -30,6 +30,7 @@ use typecore_author::edit::{is_attribute_name, is_component_name};
 use typecore_author::position;
 use typecore_doc::Files;
 use typecore_registry::SourceEdit;
+use typeslides_author::{LIBRARY_SOURCE, RUNTIME_SOURCE, imports_beyond_packages};
 use typeslides_doc::CONFIG;
 use typeslides_registry::Registry;
 use typeslides_registry::contract::files::{ContractFile, DesignFile, FormFile, to_file};
@@ -226,6 +227,21 @@ fn check_props<'n>(path: &str, names: impl IntoIterator<Item = &'n str>) -> Resu
     }
 }
 
+/// The first specifier the module `source` of a design at `path` imports from beyond the two
+/// packages: a copy of the design brings no such module, so a deck without it cannot build the
+/// design, and one with another in its place draws something else.
+fn outside(path: &str, source: &str) -> Option<String> {
+    imports_beyond_packages(path, source).into_iter().next()
+}
+
+/// That the design whose module is at `path` imports `specifier`, which none of a team library
+/// may.
+fn imports_outside(path: &str, specifier: &str) -> String {
+    format!(
+        "{path} imports {specifier:?}: a design of a team library imports `{RUNTIME_SOURCE}` and `{LIBRARY_SOURCE}` only"
+    )
+}
+
 /// What copying a team component into a deck writes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TeamCopy {
@@ -354,7 +370,11 @@ fn design_files(
     if let FormFile::Tree(_) = record.form {
         // The deck's copy is the current file of its design, its module beside it.
         record.form = FormFile::Tree(format!("{design}.tsx"));
-        let module = text(team, &format!("{folder}/{design}.{version}.tsx"))?;
+        let published = format!("{folder}/{design}.{version}.tsx");
+        let module = text(team, &published)?;
+        if let Some(specifier) = outside(&published, module) {
+            return Err(QueryError::edit(imports_outside(&published, &specifier)));
+        }
         files.push((format!("{folder}/{design}.tsx"), module.to_string()));
     }
     files.push((format!("{folder}/{design}.json"), written(&record)?));

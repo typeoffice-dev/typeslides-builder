@@ -216,21 +216,30 @@ fn a_master_module_that_breaks_the_kits_rules_refuses_the_kit() {
     let reasons: Vec<KitReason> = kit.check.findings.iter().map(|f| f.reason).collect();
     assert!(reasons.contains(&KitReason::MasterExport), "{reasons:?}");
     assert!(!kit.check.installs());
-    let files = republished(
-        harbor(),
-        "components/ProcessSteps/designs/flow.tsx",
-        "import type { ProcessStepsContract } from \"@typeslides/library\";",
-        "import type { ProcessStepsContract } from \"@typeslides/library\";\nimport { corporateTheme } from \"../../../../theme\";",
-    );
-    let kit = installed(&files);
-    assert!(
-        kit.check
-            .findings
-            .iter()
-            .any(|f| f.reason == KitReason::ImportScope),
-        "{:#?}",
-        kit.check.findings
-    );
+    // A binding, for its effect alone, and exported again.
+    for import in [
+        "import { corporateTheme } from",
+        "import",
+        "export { corporateTheme } from",
+    ] {
+        let files = republished(
+            harbor(),
+            "components/ProcessSteps/designs/flow.tsx",
+            "import type { ProcessStepsContract } from \"@typeslides/library\";",
+            &format!(
+                "import type {{ ProcessStepsContract }} from \"@typeslides/library\";\n{import} \"../../../../theme\";"
+            ),
+        );
+        let kit = installed(&files);
+        assert!(
+            kit.check
+                .findings
+                .iter()
+                .any(|f| f.reason == KitReason::ImportScope),
+            "{import}: {:#?}",
+            kit.check.findings
+        );
+    }
 }
 
 #[test]

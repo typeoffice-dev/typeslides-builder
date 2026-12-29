@@ -15,7 +15,8 @@ use typeslides_registry::contract::files::{ChangesFile, ContractFile, DesignFile
 use typeslides_registry::pins::{self, Pin};
 
 use super::{
-    TeamFile, config_edit, design_names, json, team_components, team_file, text, write, written,
+    TeamFile, config_edit, design_names, imports_outside, json, outside, team_components,
+    team_file, text, write, written,
 };
 use crate::ast::config_json::pins_of;
 
@@ -80,7 +81,7 @@ fn raised(
 }
 
 /// Why a deck cannot publish an item into a team library.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum RaiseBlocked {
     /// The library has a newer version than the deck took: publishing the deck's would undo it.
@@ -88,6 +89,9 @@ pub enum RaiseBlocked {
     Behind,
     /// The library publishes another item of the name, which the deck did not take from it.
     Taken,
+    /// A design of the item imports a module of the deck or of another package, which no deck
+    /// that takes the item gets with it.
+    ImportScope { design: String, specifier: String },
 }
 
 /// Why the deck whose files are `deck` cannot publish `item` into the team library `library`,
@@ -98,11 +102,52 @@ pub fn team_raise_blocked(
     team: &Files,
     item: &str,
 ) -> Result<Option<RaiseBlocked>, QueryError> {
-    let pins = pins_of(deck);
     let (component, design) = match item.split_once('/') {
         Some((component, design)) => (component, Some(design)),
         None => (item, None),
     };
+    match published_blocked(deck, library, team, (component, design))? {
+        Some(blocked) => Ok(Some(blocked)),
+        None => import_blocked(deck, (component, design)),
+    }
+}
+
+/// The ids of the designs of `component` the deck whose files are `deck` holds, of `design` alone
+/// where one is given.
+fn held_designs(deck: &Files, component: &str, design: Option<&str>) -> BTreeSet<String> {
+    let ids = deck.keys().filter_map(|p| match team_file(p) {
+        Some((c, TeamFile::Design(id, None, "json"))) if c == component => Some(id),
+        _ => None,
+    });
+    ids.filter(|id| design.is_none_or(|design| design == id))
+        .collect()
+}
+
+/// The design of the item that imports a module no copy of it brings.
+fn import_blocked(
+    deck: &Files,
+    (component, design): (&str, Option<&str>),
+) -> Result<Option<RaiseBlocked>, QueryError> {
+    for design in held_designs(deck, component, design) {
+        let path = format!("{FOLDER}/{component}/designs/{design}.tsx");
+        if !deck.contains_key(&path) {
+            continue;
+        }
+        if let Some(specifier) = outside(&path, text(deck, &path)?) {
+            return Ok(Some(RaiseBlocked::ImportScope { design, specifier }));
+        }
+    }
+    Ok(None)
+}
+
+/// Why what the library has published of the item keeps the deck from publishing its own.
+fn published_blocked(
+    deck: &Files,
+    library: &str,
+    team: &Files,
+    (component, design): (&str, Option<&str>),
+) -> Result<Option<RaiseBlocked>, QueryError> {
+    let pins = pins_of(deck);
     let listed = team_components(team)?;
     let Some(published) = listed.into_iter().find(|c| c.component == component) else {
         return Ok(None);
@@ -179,6 +224,10 @@ pub fn team_raise_edits(
                 "{library} publishes another {item}, which the deck did not take from it"
             )));
         }
+        Some(RaiseBlocked::ImportScope { design, specifier }) => {
+            let path = format!("{folder}/designs/{design}.tsx");
+            return Err(QueryError::edit(imports_outside(&path, &specifier)));
+        }
         None => {}
     }
     let published = team_components(team)?
@@ -224,14 +273,7 @@ pub fn team_raise_edits(
     };
     // Each design of the deck's copy.
     let mut designs = BTreeMap::new();
-    let ids: BTreeSet<String> = deck
-        .keys()
-        .filter_map(|p| match team_file(p) {
-            Some((c, TeamFile::Design(id, None, "json"))) if c == component => Some(id),
-            _ => None,
-        })
-        .filter(|id| design.is_none_or(|design| design == id))
-        .collect();
+    let ids = held_designs(deck, component, design);
     if ids.is_empty() {
         return Err(QueryError::edit(format!(
             "the deck has no design of {item}"

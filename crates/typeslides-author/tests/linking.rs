@@ -3,11 +3,34 @@
 use std::collections::BTreeSet;
 
 use typecore_author::{child_value_imports, element_type_imports};
-use typeslides_author::transform;
+use typeslides_author::{imports_beyond_packages, transform};
 
 fn imports(source: &str) -> BTreeSet<String> {
     let js = crate::linking::transform("deck.tsx", source).expect("the module transforms");
     element_type_imports("deck.tsx", &js)
+}
+
+/// The packages under their earlier names are the two; a type, an effect alone, an export again
+/// and an import written as a call name a module as a binding does. A call that names it by no
+/// string can name any.
+#[test]
+fn a_module_tells_what_it_imports_beyond_the_two_packages() {
+    let beyond = |source: &str| imports_beyond_packages("components/A/designs/a.tsx", source);
+    let within = "import { Shape } from \"@typeslides/components\";\nimport type { KpiTileContract } from \"@typeslides/library\";\nimport { P } from \"@slideglance/components\";\nexport default function A({ frame }) {\n  return <Shape frame={frame}><P /></Shape>;\n}\n";
+    assert!(beyond(within).is_empty(), "{:?}", beyond(within));
+    let past = "import { Badge } from \"../../index\";\nimport type { Tone } from \"../tone\";\nimport \"../../../theme\";\nimport { Seal } from \"../../index\";\nexport * from \"react\";\nconst late = await import(\"../late\");\nconst any = await import(`../${late.name}`);\ntype Kind = import(\"./kind\").Kind;\n";
+    assert_eq!(
+        beyond(&format!("{past}{within}")),
+        [
+            "../../index",
+            "../tone",
+            "../../../theme",
+            "react",
+            "../late",
+            "`../${late.name}`",
+            "./kind"
+        ]
+    );
 }
 
 #[test]

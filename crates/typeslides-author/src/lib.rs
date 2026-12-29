@@ -17,9 +17,9 @@ use typeslides_registry::PRESENTATION_COMPONENTS;
 
 pub use presentation::{
     PRESENTATION_LIBRARY, PresentationLibrary, array_in_prop, array_of, call_facts,
-    called_function, data_of, data_sites, extract_prop, extract_props, import_in_scope, index,
-    inline_reference, is_component_source, lint, literal_of, package_specifier, presentation,
-    prop_types, renamed_imports, transform,
+    called_function, data_of, data_sites, extract_prop, extract_props, import_in_scope,
+    imports_beyond_packages, index, inline_reference, is_component_source, lint, literal_of,
+    package_specifier, presentation, prop_types, renamed_imports, transform,
 };
 pub use print::{
     AUTHORED, STYLES, module_file, print_attributes, print_deck, print_deck_composed,

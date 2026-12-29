@@ -9,7 +9,7 @@ use serde::Serialize;
 use typecore_doc::Files;
 use typecore_font::AppFonts;
 use typecore_registry::{Node, Severity};
-use typeslides_author::{LIBRARY_SOURCE, RUNTIME_SOURCE, index, package_specifier};
+use typeslides_author::{imports_beyond_packages, index};
 use typeslides_doc::{CONFIG, Diagnostic, ENTRY, build, evaluate};
 use typeslides_registry::Registry;
 use typeslides_registry::kits::{
@@ -193,23 +193,15 @@ fn import_findings(kit: &Kit) -> Vec<KitFinding> {
         let Ok(source) = std::str::from_utf8(bytes) else {
             continue;
         };
-        let Ok(found) = index(path, source) else {
-            continue;
-        };
-        let mut seen = BTreeSet::new();
-        for import in &found.imports {
-            let package = package_specifier(&import.specifier);
-            if package != RUNTIME_SOURCE
-                && package != LIBRARY_SOURCE
-                && seen.insert(import.specifier.clone())
-            {
-                out.push(
+        out.extend(
+            imports_beyond_packages(path, source)
+                .into_iter()
+                .map(|specifier| {
                     KitFinding::at(KitReason::ImportScope, path)
                         .with("file", path)
-                        .with("specifier", import.specifier.clone()),
-                );
-            }
-        }
+                        .with("specifier", specifier)
+                }),
+        );
     }
     out
 }

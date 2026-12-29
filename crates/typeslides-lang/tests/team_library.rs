@@ -440,6 +440,69 @@ fn a_component_whose_own_names_are_none_is_copied_into_no_deck() {
     assert!(refused.to_string().contains("no name of a component"));
 }
 
+/// Ways a module names one that no copy of it brings, with what it names: a module of the deck and
+/// a package that is neither of the two, by a binding, by a type, for its effect alone, exported
+/// again, by a call and by one whose string is put together.
+pub(super) const BEYOND: [(&str, &str); 7] = [
+    ("import { Seal } from \"../../index\";", "../../index"),
+    ("import type { Tone } from \"../tone\";", "../tone"),
+    ("import \"../../../theme\";", "../../../theme"),
+    ("export { tones } from \"../tone\";", "../tone"),
+    ("import React from \"react\";", "react"),
+    ("const { tones } = await import(\"../tone\");", "../tone"),
+    (
+        "const { tones } = await import(`../${'tone'}`);",
+        "`../${'tone'}`",
+    ),
+];
+
+#[test]
+fn a_design_that_imports_beyond_the_packages_is_published_by_no_deck_and_copied_into_none() {
+    let mut deck = deck();
+    let copy = team_copy_edits(&deck, "acme", &team(), "Badge", 1).unwrap();
+    apply(&mut deck, &copy.edits);
+    // The deck has the modules named: what a design draws with here is of this deck alone.
+    let seal = "export const Seal = \"Seal\";\nexport const Badge = \"Badge\";\n";
+    deck.insert(
+        "components/Badge/tone.tsx".into(),
+        b"export type Tone = string;\nexport const tones = [];\n".to_vec(),
+    );
+    deck.insert("components/index.ts".into(), seal.as_bytes().to_vec());
+    let tree = evaluate(&deck, ENTRY).unwrap().root;
+    for (import, specifier) in BEYOND {
+        let module = format!("{import}\n{MODULE_V1}");
+
+        let mut own = deck.clone();
+        own.insert(
+            "components/Badge/designs/basic.tsx".into(),
+            module.clone().into_bytes(),
+        );
+        let blocked = RaiseBlocked::ImportScope {
+            design: "basic".into(),
+            specifier: specifier.into(),
+        };
+        for team in [team(), Files::new()] {
+            let why = team_raise_blocked(&own, "acme", &team, "Badge").unwrap();
+            assert_eq!(why.as_ref(), Some(&blocked), "{import}");
+            let refused = team_raise_edits(&own, "acme", &team, "Badge", "Mine.");
+            let refused = refused.expect_err(import).to_string();
+            assert!(refused.contains(specifier), "{import}: {refused}");
+        }
+
+        let mut team = raised(team());
+        team.insert(
+            "components/Badge/designs/basic.2.tsx".into(),
+            module.into_bytes(),
+        );
+        let refused = team_copy_edits(&deck, "acme", &team, "Badge", 2).expect_err(import);
+        assert!(refused.to_string().contains(specifier), "{refused}");
+        let moved = team_upgrade_edits(&deck, &tree, "acme", &team, "Badge", None);
+        assert!(moved.is_err(), "{import}");
+        // The version before has none of it.
+        assert!(team_copy_edits(&deck, "acme", &team, "Badge", 1).is_ok());
+    }
+}
+
 #[test]
 fn a_new_name_in_letters_outside_ascii_is_carried() {
     let mut deck = deck();

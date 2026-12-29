@@ -13,8 +13,8 @@ use typeslides_lang::{
 use typeslides_registry::Registry;
 
 use super::team_library::{
-    CONTRACT_V1, DESIGN_V1, MODULE_V1, NO_NAMES, apply, deck, quarterly, raised, team, text,
-    with_design,
+    BEYOND, CONTRACT_V1, DESIGN_V1, MODULE_V1, NO_NAMES, apply, deck, quarterly, raised, team,
+    text, with_design,
 };
 
 const INDEX: &str = "components/index.ts";
@@ -145,6 +145,19 @@ fn an_item_whose_records_break_a_rule_is_offered_nowhere() {
         let seal = badge("Seal", with_boxed());
         let team = with(seal, "components/Seal/component.1.json", &contract);
         assert_eq!(items(&offers(team)), kept, "{name:?}");
+    }
+    // A design that imports what no copy of it brings.
+    for (import, _) in BEYOND {
+        let module = format!("{import}\n{MODULE_V1}");
+        let seal = badge("Seal", with_boxed());
+        let team = with(seal, "components/Seal/designs/basic.1.tsx", &module);
+        assert_eq!(items(&offers(team)), kept, "{import}");
+        let team = with(
+            with_boxed(),
+            "components/KpiTile/designs/boxed.1.tsx",
+            &module,
+        );
+        assert_eq!(items(&offers(team)), kept[..1], "{import}");
     }
     // A record that does not read, and a design of a component there is none of.
     let seal = badge("Seal", with_boxed());
@@ -327,15 +340,9 @@ fn the_designs_of_an_item_pass_the_checks_of_a_deck_s_own_or_are_told() {
         let errors: Vec<&Diagnostic> = found.iter().filter(|d| d.is_error()).collect();
         assert!(errors.is_empty(), "{item}: {errors:?}");
     }
-    // One that does not end, one that reads what no copy brings, and one that throws.
+    // One that does not end and one that throws.
     for module in [
         MODULE_V1.replace("  return (", "  for (;;) {}\n  return ("),
-        MODULE_V1
-            .replace(
-                "import { P,",
-                "import { secret } from \"../../../secret\";\nimport { P,",
-            )
-            .replace("<R>{label}</R>", "<R>{secret(label)}</R>"),
         MODULE_V1.replace("  return (", "  throw new Error(label);\n  return ("),
     ] {
         let team = with(team(), "components/Badge/designs/basic.1.tsx", &module);

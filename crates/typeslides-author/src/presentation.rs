@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 use typecore_author::edit::{EditError, Patch};
 use typecore_author::{
     ArraySite, CallFacts, DataOrigin, DataSites, Extraction, LiteralSite, Product, ProductLibrary,
-    PropType, StructureIndex,
+    PropType, StructureIndex, module_strings,
 };
 use typecore_registry::{Code, Diagnostic, Node, Source, SourceEdit};
 use typeslides_registry::contract::files::{ContractFile, DesignFile, FormFile};
@@ -18,6 +18,8 @@ use typeslides_registry::{PRESENTATION_COMPONENTS, Registry};
 // Each entry point below shares its name with the shared one it calls, which is named through
 // the crate.
 use typecore_author as shared;
+
+use crate::{LIBRARY_SOURCE, RUNTIME_SOURCE};
 
 /// The steps one lookup of a deck design may take through the bases of values designs.
 const DESIGN_STEPS: usize = 256;
@@ -133,6 +135,33 @@ pub fn is_component_source(specifier: &str) -> bool {
 /// packages they stand for, any other specifier as written.
 pub fn package_specifier(specifier: &str) -> Cow<'_, str> {
     PRESENTATION_COMPONENTS.resolve_specifier(specifier)
+}
+
+/// The modules the module `source` at `path` names beyond `@typeslides/components` and
+/// `@typeslides/library`, in an import, an export from one, an `import()` or a type: the
+/// specifiers, each once, in the order they are written, and in place of one the expression of an
+/// `import()` that names its module by no string, which can be any. A design copied into another
+/// deck brings none of them. None for a module that does not parse, which its own checks tell.
+pub fn imports_beyond_packages(path: &str, source: &str) -> Vec<String> {
+    let Ok(strings) = module_strings(path, source) else {
+        return Vec::new();
+    };
+    let beyond = |specifier: &str| {
+        let package = package_specifier(specifier);
+        package != RUNTIME_SOURCE && package != LIBRARY_SOURCE
+    };
+    let named = strings
+        .specifiers
+        .into_iter()
+        .filter(|at| beyond(&at.value));
+    let named = named.map(|at| (at.range.start, at.value));
+    let computed = strings.computed.into_iter();
+    let computed = computed.map(|at| (at.start, source[at].to_string()));
+    let mut found: Vec<(usize, String)> = named.chain(computed).collect();
+    found.sort();
+    let mut seen = BTreeSet::new();
+    found.retain(|(_, specifier)| seen.insert(specifier.clone()));
+    found.into_iter().map(|(_, specifier)| specifier).collect()
 }
 
 /// [`shared::transform`] against `@typeslides/components`.
