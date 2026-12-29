@@ -1,11 +1,11 @@
 //! The transitions that lay the two slides on planes before a camera (`docs/design/playback.md`,
 //! 「면에 놓는 전환」), as PowerPoint 16.114's movies show them: each plane's place, turn and
-//! opacity is a closed form of the progress `u`, or for the flip and the switch a curve fitted to its
-//! course (`crate::cards`).
+//! opacity is a closed form of the progress `u`, or for the flip, the switch and the ferris a course read
+//! from the movies (`crate::cards`).
 //!
 //! Lengths are in slide widths and heights, the camera [`EYE`] slide heights before the slide.
 //! A transition of whole slides stands on black; one of their content (window, flythrough,
-//! conveyor, pan, reveal, a prism of content) cross-fades the backgrounds behind it on a half
+//! conveyor, pan, reveal, ferris, a prism of content) cross-fades the backgrounds behind it on a half
 //! cosine. A slide's background is the run of items before its first keyed group: what
 //! `typeslides-render` draws for `p:bg`.
 
@@ -93,6 +93,8 @@ pub enum Planes {
     Flip { mirror: bool },
     /// `p14:switch`, two cards that swap, the outgoing one going round by the right.
     Switch { mirror: bool },
+    /// `p14:ferris`, the slides' content carried over the viewer's head.
+    Ferris { mirror: bool },
 }
 
 /// Speeding up all along: the first half of [`eased`] over twice the time, past its end 1.
@@ -137,7 +139,8 @@ pub(crate) fn compose(
         | Planes::Gallery { mirror }
         | Planes::Reveal { mirror, .. }
         | Planes::Flip { mirror }
-        | Planes::Switch { mirror } => (mirror, false),
+        | Planes::Switch { mirror }
+        | Planes::Ferris { mirror } => (mirror, false),
         Planes::Prism { toward, .. } => (toward == Toward::Right, toward == Toward::Down),
         _ => (false, false),
     };
@@ -238,6 +241,14 @@ pub(crate) fn compose(
                 let order = if swapped { [out, into] } else { [into, out] };
                 scene.dealt(vec![black(bounds)?], order)
             }
+            Planes::Ferris { .. } => scene.with_backgrounds(a, b, waved(u), |behind, a, b| {
+                let [out, into] = cards::ferris(u);
+                let cards = [
+                    into.map(|pose| (b.to_vec(), pose)),
+                    out.map(|pose| (a.to_vec(), pose)),
+                ];
+                scene.dealt(behind, cards)
+            }),
         }
     })
 }

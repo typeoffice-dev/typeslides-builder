@@ -1,5 +1,5 @@
 //! The transitions that cut the slides into pieces, at places worked out from their rules on a
-//! slide of 16 by 9 (`crate::mosaic`, and the honeycomb of `crate::fitted`).
+//! slide of 16 by 9 (`crate::mosaic`).
 
 use crate::tests::{black_then_white, raster, share_of_b};
 use crate::transition;
@@ -34,20 +34,56 @@ fn near(found: &[f64], expected: &[f64]) {
 }
 
 #[test]
-fn a_honeycomb_goes_and_comes_in_cells_through_black_and_is_reported() {
-    let body = "<p14:honeycomb/>";
-    assert!(black_then_white(body).2.approximated());
-    let places: Vec<(f64, f64)> = (0..10).map(|k| (0.05 + 0.1 * f64::from(k), 0.5)).collect();
-    near(&whites(body, true, 30, &places), &[1.0; 10]);
-    let some = whites(body, true, 250, &places);
-    assert!(
-        some.iter().any(|&w| w > 0.9) && some.iter().any(|&w| w < 0.1),
-        "{some:?}"
+fn the_honeycombs_outgoing_slide_comes_nearer_and_goes_hexagon_by_hexagon() {
+    let at = |ms, points: &[(f64, f64)]| whites("<p14:honeycomb/>", true, ms, points);
+    // An eighth on, the wipe's band has taken part of the ground between the hexagons.
+    near(
+        &at(125, &[(0.1972, 0.3843), (0.442, 0.3624), (0.8091, 0.3294)]),
+        &[0.117, 0.413, 0.883],
     );
-    for leaving in [true, false] {
-        near(&whites(body, leaving, 500, &places), &[0.0; 10]);
-    }
-    near(&whites(body, false, 990, &places), &[1.0; 10]);
+    // A hexagon that stays, and three that are going over ground that is going.
+    near(
+        &at(
+            150,
+            &[
+                (0.3887, 0.6521),
+                (0.4468, 0.4998),
+                (0.3188, 0.5164),
+                (0.8307, 0.45),
+            ],
+        ),
+        &[1.0, 0.65, 0.223, 0.854],
+    );
+    // It has passed the viewer.
+    near(&at(400, &[(0.1, 0.1), (0.5, 0.5), (0.9, 0.9)]), &[0.0; 3]);
+}
+
+#[test]
+fn the_honeycombs_incoming_slide_settles_and_its_ground_fills() {
+    let at = |ms, points: &[(f64, f64)]| whites("<p14:honeycomb/>", false, ms, points);
+    near(
+        &at(
+            500,
+            &[
+                (0.708, 0.583),
+                (0.425, 0.473),
+                (0.384, 0.289),
+                (0.053, 0.453),
+                (0.66, 0.615),
+            ],
+        ),
+        &[1.0, 1.0, 0.747, 0.0, 0.0],
+    );
+    // Between the hexagons the wipe's band brings the ground back from the right.
+    near(
+        &at(850, &[(0.6689, 0.3901), (0.882, 0.6589), (0.441, 0.6175)]),
+        &[0.067, 0.329, 0.0],
+    );
+    near(
+        &at(900, &[(0.2238, 0.3628), (0.4458, 0.3721), (0.7788, 0.386)]),
+        &[0.117, 0.413, 0.883],
+    );
+    near(&at(999, &[(0.0, 0.5), (0.5, 0.0), (0.99, 0.99)]), &[1.0; 3]);
 }
 
 #[test]

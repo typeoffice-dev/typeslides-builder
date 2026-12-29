@@ -52,6 +52,7 @@ mod fitted;
 mod flip;
 pub mod formula;
 mod graphic;
+mod honeycomb;
 mod input;
 mod lanes;
 mod laser;

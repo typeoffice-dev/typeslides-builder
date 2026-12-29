@@ -58,10 +58,11 @@ differs with the shape of the slide.
 ### Cards
 
 In every frame of `flip`, `switch` and `ferris` the pose of each slide, how far its middle has gone in three
-directions and how far it is turned about three axes, is the one whose picture lies nearest to the frame. The
-courses of `flip` and `switch` are curves of a few numbers fitted to the poses
-(`docs/design/playback.md`, 「카드의 진행」). The corners drawn by them lie from those of the poses, in pixels of a
-picture 1080 high:
+directions and how far it is turned about three axes, is the one whose picture lies nearest to the frame
+(`docs/design/playback.md`, 「카드의 진행」). The course of `ferris` goes through poses a 24th of the length apart by a cubic
+that passes each at the slope between its neighbours; drawn so, the mean difference of a channel from the movie, 1
+the whole range, is 0.007 at 16:9 and 0.006 at 4:3. The courses of `flip` and `switch` are curves of a few numbers
+fitted to the poses. The corners drawn by them lie from those of the poses, in pixels of a picture 1080 high:
 
 | | mean | most |
 | --- | --- | --- |
@@ -75,8 +76,7 @@ picture 1080 high:
 - `switch`: two cards on black that go aside, the outgoing to the right and the incoming to the left, and swap; at
   0.585 of the length the incoming one comes to the front.
 - `ferris`: the backgrounds cross-fade; the outgoing content comes nearer and passes below, the incoming one
-  comes from the upper left, turned in its plane by 30 degrees half way. The two have no axis in common, and no
-  rule of a few numbers is known for them: the fitted model of `docs/design/playback.md` 「맞춘 전환」 draws them.
+  comes from the upper left, turned in its plane by 30 degrees half way. The two have no axis in common.
 
 The options (`content-options`, `inverted`):
 
@@ -98,10 +98,11 @@ The options (`content-options`, `inverted`):
 ### Pieces
 
 - `honeycomb`: both slides stay flat to the viewer and turn, grow or shrink about in their plane, the outgoing one
-  over the incoming one on black. Each has a mask of upright hexagons, nine across in rows `H / 8` apart, that go
-  and come one by one, and what lies between them is wiped. The order of the hexagons is the same in every
-  export and at 4:3, and no rule is known for it: the fitted model of `docs/design/playback.md` 「맞춘 전환」 draws the
-  transition.
+  over the incoming one on black. Each has a mask of upright hexagons, nine across in rows `H / 8` apart, drawn at 0.9
+  of the size that would close the plane. A hexagon of the outgoing slide fades evenly over 0.0253 of the length
+  about a moment `h` of its own; the same hexagon of the incoming slide fades in about `1 - 0.8 h`. The pieces
+  the slide's edge cuts go together at 0.1127. What lies between the hexagons is wiped over the first 0.25 from
+  the left, and comes from the right from 0.8 on. The moments are the same in every export and at 4:3.
 - `glitter` (`dir="l"`, `pattern="diamond"`): diamonds two cells wide and high at every other point of a grid of
   `W / 60` by `H / 30`, the outgoing slide on their front and the incoming one on their back, on black. Each turns
   half way round about its upright middle, the right side going away, evenly over 0.36 of the length from

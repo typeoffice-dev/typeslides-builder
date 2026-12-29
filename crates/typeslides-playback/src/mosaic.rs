@@ -6,7 +6,8 @@
 //!   slide on their fronts and the incoming on their backs, in the light and before the camera of
 //!   the checker (`crate::flip`). They start one after another from the side `dir` names, each put
 //!   off by the next draw of the cells' random sequence.
-//! - The vortex, in `crate::vortex`, and the shred, in `crate::shred`.
+//! - The honeycomb, in `crate::honeycomb`, the vortex, in `crate::vortex`, and the shred, in
+//!   `crate::shred`.
 //!
 //! Lengths are in slide heights and angles in degrees, clockwise.
 
@@ -14,6 +15,7 @@ use typecore_draw::{Group, Item, Point, Rect, Warp, WarpCell};
 
 use crate::error::PlaybackError;
 use crate::flip::{Draws, camera, darkening, unkeyed};
+use crate::honeycomb::honeycomb;
 use crate::layers::black;
 use crate::shred::shred;
 use crate::solid::{Camera, Point3};
@@ -23,6 +25,8 @@ use crate::vortex::vortex;
 /// A transition that cuts the slides into pieces.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mosaic {
+    /// `p14:honeycomb`.
+    Honeycomb,
     /// `p14:glitter`, the pieces starting at the side `from`.
     Glitter { from: Toward, hexagons: bool },
     /// `p14:vortex`, running `towards` a side.
@@ -40,6 +44,7 @@ pub(crate) fn compose(
     u: f64,
 ) -> Result<Vec<Item>, PlaybackError> {
     match kind {
+        Mosaic::Honeycomb => honeycomb(a, b, bounds, u),
         Mosaic::Glitter { from, hexagons } => glitter(a, b, bounds, from, hexagons, u),
         Mosaic::Vortex { towards } => vortex(a, b, bounds, towards, u),
         Mosaic::Shred { rectangles, out } => shred(a, b, bounds, rectangles, out, u),

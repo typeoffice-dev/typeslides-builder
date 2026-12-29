@@ -454,12 +454,12 @@ fn a_switch_carries_the_slides_round_each_other() {
 }
 
 #[test]
-fn a_ferris_turns_the_content_on_a_wheel_and_is_reported() {
+fn a_ferris_carries_the_content_past_the_viewer_over_fading_backgrounds() {
     let ferris = boxed(r#"<p14:ferris dir="l"/>"#);
-    assert!(ferris.2.approximated());
-    // At 0.7 of the length the incoming box still stands at the left side, below its place.
+    assert!(!ferris.2.approximated());
+    // At 0.7 of the length the incoming box stands up and to the left of its place.
     near(
-        &shares(&ferris, 700, &[(0.05, 0.6), (0.5, 0.5)]),
+        &shares(&ferris, 700, &[(0.38, 0.25), (0.5, 0.5)]),
         &[1.0, 0.0],
     );
     near(
@@ -469,7 +469,7 @@ fn a_ferris_turns_the_content_on_a_wheel_and_is_reported() {
     // The other way it is the mirror.
     let mirrored = boxed(r#"<p14:ferris dir="r"/>"#);
     near(
-        &shares(&mirrored, 700, &[(0.95, 0.6), (0.5, 0.5)]),
+        &shares(&mirrored, 700, &[(0.62, 0.25), (0.5, 0.5)]),
         &[1.0, 0.0],
     );
 }

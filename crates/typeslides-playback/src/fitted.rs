@@ -1,37 +1,22 @@
-//! The `p14` transitions of PowerPoint 2010 drawn by models fitted by least squares to PowerPoint
-//! 16.114's movie export (`docs/design/playback.md`, 「맞춘 전환」; `testing/vrt/cases/playback-p14`), and
-//! the `p15:prstTrans` presets of PowerPoint 2013, which move as sheets (`crate::sheets`;
+//! The flash (`p14:flash`), drawn by a model fitted by least squares to PowerPoint 16.114's movie
+//! export (`docs/design/playback.md`, 「맞춘 전환」; `testing/vrt/cases/playback-p14`), and the
+//! `p15:prstTrans` presets of PowerPoint 2013, which move as sheets (`crate::sheets`;
 //! `testing/vrt/cases/playback-presets`, `playback-presets-mirrored`).
 //!
-//! Each model turns, fades and cuts the two slides, or their content apart from their backgrounds, with a
-//! few numbers fitted to the movie's frames. The numbers are measured only, so every one of them but the
-//! flash is reported as approximated. The other direction of the ferris and the presets' `invX` and
-//! `invY` mirror the motion and leave the slides the right way round. A slide's background is the run of items before its first keyed group: what `typeslides-render`
-//! draws for `p:bg`.
+//! The numbers of both are measured only: the presets are reported as approximated, the flash is not.
+//! The presets' `invX` and `invY` mirror the motion and leave the slides the right way round.
 
-use std::collections::BTreeMap;
+use typecore_draw::{Filter, FilterSpace, Group, Input, Item, Primitive, Rect, Transfer};
 
-use typecore_color::{ResolvedColor, Rgb};
-use typecore_draw::{
-    Affine, EdgeMode, Fill, FillRule, Filter, FilterSpace, Group, Input, Item, Mask, MaskKind,
-    Paint, Path, PathEl, PathItem, Primitive, Rect, Transfer,
-};
-
-use crate::ease::Ease;
 use crate::error::PlaybackError;
-use crate::flip::Draws;
-use crate::layers::{Parts, black, layer, mirrored};
+use crate::layers::mirrored;
 use crate::sheets::{self, Sheet};
 
-/// A fitted transition and the direction it was asked for.
+/// A fitted transition and how it was asked for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fitted {
+    /// `p14:flash`.
     Flash,
-    /// `p14:ferris`, the slides' content turning on a wheel.
-    Ferris {
-        mirror: bool,
-    },
-    Honeycomb,
     /// A `p15:prstTrans` preset: a slide moves as a sheet of paper or a cloth, mirrored left to right with
     /// `inv_x` and top to bottom with `inv_y`.
     Sheet {
@@ -88,24 +73,20 @@ pub(crate) fn compose(
 ) -> Result<Vec<Item>, PlaybackError> {
     let (mirror_x, mirror_y) = match model {
         Fitted::Sheet { inv_x, inv_y, .. } => (inv_x, inv_y),
-        Fitted::Ferris { mirror } => (mirror, false),
         _ => (false, false),
     };
     mirrored((mirror_x, mirror_y), a, b, bounds, |a, b| {
-        draw(model, a, b, bounds, u)
+        draw(model, &a.whole(), &b.whole(), bounds, u)
     })
 }
 
 fn draw(
     model: Fitted,
-    from: &Parts,
-    into: &Parts,
+    a: &[Item],
+    b: &[Item],
     bounds: Rect,
     u: f64,
 ) -> Result<Vec<Item>, PlaybackError> {
-    let (w, h) = (bounds.width, bounds.height);
-    let (a, b) = (from.whole(), into.whole());
-    let (a, b) = (a.as_slice(), b.as_slice());
     Ok(match model {
         Fitted::Flash => {
             // A brightens to over half white, all is white for a while, and the light goes back at
@@ -136,113 +117,6 @@ fn draw(
             g.filter = Some(Box::new(brighter.with_space(FilterSpace::Srgb)));
             vec![Item::Group(g)]
         }
-        Fitted::Ferris { .. } => {
-            // Backgrounds cross-fade over [0.14, 0.84]; the content of both slides turns 81.4
-            // degrees on a wheel about a point 6.93 slide heights below the centre, on
-            // cubic-bezier(0.17, -0.10, 0.50, 1.04) (mean error 0.060).
-            let e = FERRIS_WAY.at(u);
-            let (px, py) = (bounds.x + w / 2.0, bounds.y + h / 2.0 + 6.9264 * h);
-            let turned = |items: &[Item], degrees: f64| {
-                layer(items.to_vec(), Affine::rotate(degrees, px, py), 1.0)
-            };
-            let faded = lin(u, 0.1405, 0.8422);
-            vec![
-                layer(from.background.clone(), Affine::IDENTITY, 1.0)?,
-                layer(into.background.clone(), Affine::IDENTITY, faded)?,
-                turned(&into.content, -81.387 * (1.0 - e))?,
-                turned(&from.content, 81.387 * e)?,
-            ]
-        }
-        Fitted::Honeycomb => honeycomb(a, b, bounds, u)?,
         Fitted::Sheet { sheet, .. } => sheets::draw(sheet, a, b, bounds, u)?,
-    })
-}
-
-/// The course of the content on the wheel of the ferris.
-const FERRIS_WAY: Ease = Ease {
-    over: (0.0, 1.0),
-    bend: [0.1667, -0.1035, 0.4957, 1.0376],
-};
-
-/// The cells the honeycomb is drawn in: their side, in slide heights; a cell starts leaving A at
-/// `start + spread (across x + (1 - across) r)`, `x` its place across and `r` the next number of the
-/// cells' random sequence, takes `length` to go, and joins B `gap` later. `BLACK` shows between
-/// the two.
-const CELL: f64 = 0.0419;
-const CELL_START: f64 = 0.0492;
-const CELL_SPREAD: f64 = 0.3187;
-const CELL_ACROSS: f64 = 0.2351;
-const CELL_LENGTH: f64 = 0.0629;
-const CELL_GAP: f64 = 0.5392;
-const BLACK: f64 = 0.99;
-
-/// A drawn in square cells over black and B: each cell's A fades out, then B in, at its own time (mean
-/// error 0.141; PowerPoint turns and scales the slides behind hexagons, which this does not).
-fn honeycomb(a: &[Item], b: &[Item], bounds: Rect, u: f64) -> Result<Vec<Item>, PlaybackError> {
-    let side = CELL * bounds.height;
-    // At most a few thousand each way, on the widest slide a deck states.
-    let rows = (bounds.height / side).ceil() as u32;
-    // The numbers run row by row over one cell more than fits across.
-    let columns = (bounds.width / side) as u32 + 1;
-    let mut draws = Draws::afresh();
-    let (mut leaving, mut coming) = (BTreeMap::new(), BTreeMap::new());
-    for row in 0..rows {
-        for column in 0..columns {
-            let rank = draws.next();
-            let cell = Rect::new(
-                bounds.x + f64::from(column) * side,
-                bounds.y + f64::from(row) * side,
-                side,
-                side,
-            );
-            let x = (f64::from(column) + 0.5) * side / bounds.width;
-            let start = CELL_START + CELL_SPREAD * (CELL_ACROSS * x + (1.0 - CELL_ACROSS) * rank);
-            let gone = clamp((u - start) / CELL_LENGTH);
-            let come = clamp((u - start - CELL_GAP) / CELL_LENGTH);
-            // Black, then B at `under`, then A at `over`: over all, A shows by `over` and B by `shown`.
-            let over = (1.0 - gone) * (1.0 - come);
-            let shown = (1.0 - BLACK) * gone * (1.0 - come) + come;
-            let under = if over < 1.0 {
-                shown / (1.0 - over)
-            } else {
-                0.0
-            };
-            for (levels, share) in [(&mut leaving, over), (&mut coming, under)] {
-                // A share in 0..=1 as a byte.
-                let level = libm::round(clamp(share) * 255.0) as u8;
-                if level > 0 {
-                    let cells: &mut Vec<PathEl> = levels.entry(level).or_default();
-                    cells.extend_from_slice(Path::rect(cell)?.elements());
-                }
-            }
-        }
-    }
-    let mut out = vec![black(bounds)?];
-    for (slide, levels) in [(b, coming), (a, leaving)] {
-        let mut g = Group::new(slide.to_vec());
-        g.mask = Some(Box::new(levelled(levels)?));
-        out.push(Item::Group(g));
-    }
-    Ok(out)
-}
-
-/// The mask that lets the cells of each level through by that share of 255.
-fn levelled(levels: BTreeMap<u8, Vec<PathEl>>) -> Result<Mask, PlaybackError> {
-    let mut items = Vec::new();
-    for (level, cells) in levels {
-        let white = ResolvedColor::new(Rgb::new(255, 255, 255), f64::from(level) / 255.0);
-        let mut path = PathItem::filled(
-            Path::new(cells)?,
-            Fill {
-                paint: Paint::Solid(white),
-                rule: FillRule::NonZero,
-            },
-        );
-        path.edges = EdgeMode::Crisp;
-        items.push(Item::Path(path));
-    }
-    Ok(Mask {
-        kind: MaskKind::Alpha,
-        items,
     })
 }

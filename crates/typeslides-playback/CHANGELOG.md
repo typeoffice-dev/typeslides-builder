@@ -39,8 +39,8 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
   options; they left `TransitionKind::Fitted`.
 - The twelve `p15:prstTrans` presets are `Sheet` in `TransitionKind::Fitted`, which names the preset
   and how it is mirrored; `Leave` and `Curtains` left it.
-- `TransitionKind::Mosaic`: the transitions that change a slide piece by piece, the glitter, the vortex
-  and the shred; they left `TransitionKind::Fitted`, whose `Cells` is now `Honeycomb` alone.
+- `TransitionKind::Mosaic`: the transitions that change a slide piece by piece, the honeycomb, the
+  glitter, the vortex and the shred; they left `TransitionKind::Fitted`, whose `Cells` is gone.
 - `TransitionKind::Ripple`: the ripple, from the slide's middle or to a corner; it left
   `TransitionKind::Fitted`.
 - `has_motion` and `advances_after`: whether a slide has animations or a transition, its own, its

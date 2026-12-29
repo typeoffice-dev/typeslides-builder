@@ -289,7 +289,7 @@ impl Transition {
                 hexagons: t.pattern == Some(p14::TransitionPattern::Hexagon),
             }),
             p::SlideTransitionChoiceChoice::Honeycomb(_) => {
-                TransitionKind::Fitted(Fitted::Honeycomb)
+                TransitionKind::Mosaic(Mosaic::Honeycomb)
             }
             p::SlideTransitionChoiceChoice::Ripple(r) => TransitionKind::Ripple {
                 towards: match &r.dir {
@@ -311,7 +311,7 @@ impl Transition {
             p::SlideTransitionChoiceChoice::Flip(t) => TransitionKind::Planes(Planes::Flip {
                 mirror: t.dir == Some(p14::TransitionLeftRightDirectionType::L),
             }),
-            p::SlideTransitionChoiceChoice::Ferris(t) => TransitionKind::Fitted(Fitted::Ferris {
+            p::SlideTransitionChoiceChoice::Ferris(t) => TransitionKind::Planes(Planes::Ferris {
                 mirror: t.dir == Some(p14::TransitionLeftRightDirectionType::R),
             }),
             p::SlideTransitionChoiceChoice::Gallery(t) => TransitionKind::Planes(Planes::Gallery {
