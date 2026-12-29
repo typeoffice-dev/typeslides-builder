@@ -321,6 +321,27 @@ fn required_missing() {
     assert!(d.message.contains("names no layout"), "{d:#?}");
 }
 
+/// PowerPoint 16.114 asks to repair a deck holding an embedded object that shows no picture. An
+/// object of the VML form shows the shape its `spid` names.
+#[test]
+fn an_embedded_object_needs_the_picture_it_is_shown_by() {
+    let with_object = |more: &str| {
+        let mut files = with_plan(&format!(
+            r#"      <SG.OleObject key="sheet" {FRAME} src="embeddings/sheet.xlsx" progId="Excel.Sheet.12" {more} />"#
+        ));
+        files.insert("embeddings/sheet.xlsx".into(), b"PK sheet".to_vec());
+        files
+    };
+    let files = with_object("");
+    let d = one(&files, Code::RequiredMissing);
+    assert!(d.message.contains("needs its preview"), "{d:#?}");
+    at_plan(&d, &files, "<SG.OleObject");
+    for shown in [r#"preview="img/logo.png""#, r#"spid="_x0000_s1026""#] {
+        let found = all_of(&with_object(shown), Code::RequiredMissing);
+        assert!(found.is_empty(), "{shown}: {found:#?}");
+    }
+}
+
 #[test]
 fn adjust_partial() {
     let files = with_plan(&format!(

@@ -342,7 +342,7 @@ export default function Results() {
 | `Chart` | 차트 파트와 그래픽 프레임 | `frame`, 차트 공간 속성, 자식 `CPlotArea`(차트 종류별 그룹과 계열, 축), 범례, 제목, 자식 `ChartStyle`(차트 스타일 파트), `ColorStyle`(차트 색 파트), `CdrDrawing`(차트 위에 그리는 차트 안 도형(`c:userShapes`) 파트). `userShapes` prop은 받지 않는다 |
 | `ExtendedChart` | 확장 차트 파트(`cx:chartSpace`)와 그래픽 프레임 | `frame`, `name`, 확장 차트 공간 속성(`chartData`, `chart`), 자식 `ChartStyle`(차트 스타일 파트), `ColorStyle`(차트 색 파트) |
 | `SmartArt` | SmartArt 파트(데이터 모델, 레이아웃 정의, 빠른 스타일, 색)와 그래픽 프레임 | `frame`, `name`, `layout`(`list` · `process` · `cycle`), `colors`(`accent1`~`accent6`), `items`(문자열 또는 `{ text, items }`) |
-| `OleObject` | OLE 개체 | `frame`, `src`(내장 파일 자산. 통합 문서 · 문서 · 프레젠테이션은 패키지 관계로 연결한다), `progId`, `preview`(미리 보기 그림). 도형 트리의 자식으로 쓰면 그래픽 프레임에 담겨 `p:embed`와 미리 보기 그림을 담은 `p:oleObj`로 쓰인다. `name`은 `p:oleObj`의 이름이다 |
+| `OleObject` | OLE 개체 | `frame`, `src`(내장 파일 자산. 통합 문서 · 문서 · 프레젠테이션은 패키지 관계로 연결한다), `progId`, `preview`(미리 보기 그림. PowerPoint는 그림이 없는 개체가 있는 덱을 열 때 복구를 물으므로, 쓰지 않으면 `required-missing`이다). 도형 트리의 자식으로 쓰면 그래픽 프레임에 담겨 `p:embed`와 미리 보기 그림을 담은 `p:oleObj`로 쓰인다. `name`은 `p:oleObj`의 이름이다 |
 | `ContentPart` | 콘텐츠 파트(잉크) | `rId`(InkML 파일의 덱 경로), `nvContentPartPr`, `xfrm`(위치와 크기). 자식 `ContentPart`는 `p:contentPart`로 쓰이고, 같은 타입의 `p14:contentPart`는 도형 트리의 `contentPart14` prop으로 쓰인다 |
 
 PowerPoint는 SmartArt를 파일에 든 레이아웃 정의로 배치하고, `uniqueId`가 내장 정의를 가리켜도 내장

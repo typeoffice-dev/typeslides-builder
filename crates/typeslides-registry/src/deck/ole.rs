@@ -72,6 +72,16 @@ impl Builder<'_> {
                 props.insert("pic".into(), Prop::Object(pic));
             }
         }
+        // The VML form shows the shape `spid` names in the picture's place.
+        if !props.contains_key("pic") && !props.contains_key("spid") {
+            self.finding(
+                Code::RequiredMissing,
+                node,
+                "an OleObject needs its preview, the picture the slide shows for the file; \
+                 PowerPoint asks to repair a deck holding an object without one"
+                    .into(),
+            );
+        }
         self.graphic_frame(node, frame_props, OLE_URI, "p:oleObj", Prop::Object(props))
     }
 }
