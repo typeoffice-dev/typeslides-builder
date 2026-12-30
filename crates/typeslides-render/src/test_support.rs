@@ -218,7 +218,8 @@ pub(crate) fn pictures(items: &[Item]) -> Vec<&Picture> {
         match item {
             Item::Picture(p) => out.push(p),
             Item::Group(g) => out.extend(pictures(&g.items)),
-            Item::Path(_) | Item::Glyphs(_) | Item::Warp(_) => {}
+            Item::Warp(w) => out.extend(pictures(&w.source().items)),
+            Item::Path(_) | Item::Glyphs(_) => {}
         }
     }
     out

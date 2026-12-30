@@ -30,6 +30,8 @@ typecore-registry.workspace = true
 # The picture files the drawing tests build.
 typecore-render = { workspace = true, features = ["test-support"] }
 png.workspace = true
+# The pixels of what a 3-D scene raises.
+typecore-raster.workspace = true
 # The PowerPoint probe readings the chart layout tests compare against.
 serde_json.workspace = true
 # A TIFF and a lossless WebP written for the picture tests.

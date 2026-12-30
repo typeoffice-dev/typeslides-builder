@@ -3343,6 +3343,7 @@ dependencies = [
  "typecore-image",
  "typecore-model",
  "typecore-ooxml",
+ "typecore-raster",
  "typecore-registry",
  "typecore-render",
  "typecore-text",

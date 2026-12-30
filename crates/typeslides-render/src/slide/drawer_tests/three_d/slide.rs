@@ -8,6 +8,8 @@ use typecore_draw::{
 use typecore_render::effects::items_bbox;
 use typecore_render::test_support::drawn::colour;
 
+use super::{Pixels, frame, shape, solid_fill};
+
 const GREY: &str = r#"<a:solidFill><a:srgbClr val="808080"/></a:solidFill>"#;
 
 fn render(rest: &str) -> Rendered {
@@ -190,6 +192,27 @@ fn presets_shading_their_own_sides_take_no_extrusion_or_bevel() {
     }
     assert_ne!(drawn("rect", sp3d), drawn("rect", ""));
     assert_ne!(drawn("roundRect", sp3d), drawn("roundRect", ""));
+}
+
+/// PowerPoint 16.114 drew the #4472C4 `cube` of the feature document (`effects/cube-camera`) in
+/// these colours: its top a fifth white and its right side a fifth black, each lit as it shows.
+#[test]
+fn the_paths_a_preset_shades_are_lit_in_the_colour_they_show() {
+    let scene = r#"<a:scene3d><a:camera prst="isometricTopUp"><a:rot lat="1200000" lon="19800000" rev="0"/></a:camera><a:lightRig rig="threePt" dir="t"/></a:scene3d>"#;
+    let place = frame((240, 186, 480, 288), "", "cube");
+    let seen = Pixels::of(&shape(&format!("{place}{}{scene}", solid_fill("4472C4"))));
+    for ((x, y), want) in [
+        ((390, 230), [114, 153, 221]),
+        ((440, 330), [76, 123, 209]),
+        ((640, 230), [61, 100, 168]),
+    ] {
+        let got = seen.at(x, y);
+        let near = got
+            .iter()
+            .zip(want)
+            .all(|(got, want)| got.abs_diff(want) <= 2);
+        assert!(near, "({x}, {y}): {got:?} for {want:?}");
+    }
 }
 
 /// `legacyWireframe`: PowerPoint drew a #4472C4 rectangle with a red line,
