@@ -1,15 +1,16 @@
-//! Slide jumps PowerPoint asks to repair, found in written XML: an `a:hlinkClick` or
-//! `a:hlinkMouseOver` whose action is `ppaction://hlinksldjump` and whose `r:id` is empty or
-//! missing, so no relationship names the slide. PowerPoint 16.114 writes that form (with
-//! `?num=<n>`) only to the clipboard; a deck holding it is one it asks to repair
-//! (`testing/powerpoint-probes/show-links`, `sidcid-num-only.pptx`).
+//! Slide jumps PowerPoint asks to repair, found in written XML: a link (`a:hlinkClick`, or
+//! `a:hlinkHover` of a shape and `a:hlinkMouseOver` of words for the pointer) whose action is
+//! `ppaction://hlinksldjump` and whose `r:id` is empty or missing, so no relationship names the
+//! slide. PowerPoint 16.114 writes that form (with `?num=<n>`) only to the clipboard; a deck holding
+//! it on a slide is one it asks to repair (`testing/powerpoint-probes/show-links`,
+//! `sidcid-num-only.pptx`; `testing/powerpoint-probes/numbered-jumps` for the other parts).
 
 use quick_xml::NsReader;
 use quick_xml::events::Event;
 use quick_xml::name::ResolveResult;
 use typecore_ooxml::attribute_value;
 
-/// The DrawingML main namespace, which `a:hlinkClick` and `a:hlinkMouseOver` are in.
+/// The DrawingML main namespace, which the elements of links are in.
 const DRAWINGML: &str = "http://schemas.openxmlformats.org/drawingml/2006/main";
 
 /// The relationships namespace, which `r:id` is in.
@@ -18,7 +19,7 @@ const RELATIONSHIPS: &str = "http://schemas.openxmlformats.org/officeDocument/20
 /// A slide jump no relationship names the slide of.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnlinkedJump {
-    /// The element, `a:hlinkClick` or `a:hlinkMouseOver`.
+    /// The element: `a:hlinkClick`, `a:hlinkHover` or `a:hlinkMouseOver`.
     pub element: &'static str,
     /// Its action as written.
     pub action: String,
@@ -43,6 +44,7 @@ pub fn unlinked_slide_jumps(xml: &str) -> Vec<UnlinkedJump> {
         }
         let element = match e.local_name().as_ref() {
             "hlinkClick" => "a:hlinkClick",
+            "hlinkHover" => "a:hlinkHover",
             "hlinkMouseOver" => "a:hlinkMouseOver",
             _ => continue,
         };
@@ -82,7 +84,7 @@ mod tests {
     #[test]
     fn a_slide_jump_with_no_relationship_is_found() {
         let xml = format!(
-            r#"<x {NS}><a:hlinkClick r:id="" action="ppaction://hlinksldjump?num=2"/><a:hlinkClick r:id="rId3" action="ppaction://hlinksldjump"/><a:hlinkMouseOver action="ppaction://hlinksldjump"/><a:hlinkClick r:id="" action="ppaction://hlinkshowjump?jump=nextslide"/><a:hlinkClick r:id="rId4"/></x>"#
+            r#"<x {NS}><a:hlinkClick r:id="" action="ppaction://hlinksldjump?num=2"/><a:hlinkClick r:id="rId3" action="ppaction://hlinksldjump"/><a:hlinkMouseOver action="ppaction://hlinksldjump"/><a:hlinkHover r:id=" " action="ppaction://hlinksldjump"/><a:hlinkClick r:id="" action="ppaction://hlinkshowjump?jump=nextslide"/><a:hlinkClick r:id="rId4"/></x>"#
         );
         assert_eq!(
             unlinked_slide_jumps(&xml),
@@ -93,6 +95,10 @@ mod tests {
                 },
                 UnlinkedJump {
                     element: "a:hlinkMouseOver",
+                    action: "ppaction://hlinksldjump".into()
+                },
+                UnlinkedJump {
+                    element: "a:hlinkHover",
                     action: "ppaction://hlinksldjump".into()
                 },
             ]

@@ -29,6 +29,7 @@ mod comment_links;
 mod deck_parts;
 mod encrypted;
 mod ink_units;
+mod links_to_nothing;
 mod missing_targets;
 mod notes_numbering;
 mod package_kinds;

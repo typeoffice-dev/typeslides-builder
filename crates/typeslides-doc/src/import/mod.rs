@@ -32,7 +32,7 @@ use typecore_registry::{KeyRules, Node};
 use typeslides_model::deck::Deck;
 use typeslides_model::names::{declare_language, unname_deck_defaults};
 use typeslides_pptx::{Disassembled, Package, PptxError};
-use typeslides_registry::{Registry, missing_custom_shows};
+use typeslides_registry::Registry;
 
 pub use clip::{ImportedClip, WEB_SLIDES, import_clip, import_clip_into};
 pub use default_master::{
@@ -443,7 +443,6 @@ fn import_read(
         .collect();
     findings.extend(back.findings);
     findings.extend(dangling_references(&back.deck));
-    findings.extend(missing_custom_shows(&back.deck));
     let imported = Imported {
         files: sources,
         findings,

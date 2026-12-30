@@ -39,3 +39,32 @@ Walking the slides in order, a slide matching both `sid` and `cid` wins; otherwi
 whose creation id is `cid`, then the slide whose id is `sid`, then the slide at position `num`;
 without `sid` the slide at `num`. `cid` is the slide's creation id: one equal to a custom show's id
 changes nothing.
+
+## Links that name what the package does not hold
+
+Settles in which parts PowerPoint asks to repair a presentation for a slide jump without its
+relationship and for a link to a custom show it does not have.
+
+```bash
+python3 -I make_parts.py <out-dir>
+```
+
+`make_parts.py` writes a deck of the corpus for each kind of part: `jump-<part>` holds a slide jump
+with an empty `r:id`, `show-<part>` a link to custom show 7 of a presentation without custom shows.
+`jump-hover` holds the jump as a shape's `a:hlinkHover`, and `actions-empty` and `actions-none` the
+other actions with an empty `r:id` and without one, on a shape and on words. Each deck was opened,
+the repair was taken where PowerPoint asked, and the presentation was saved.
+
+PowerPoint 16.114 for Mac, macOS 26.6, 2026-12-30:
+
+| Part | Slide jump | Link to a custom show |
+| --- | --- | --- |
+| slide, slide layout, slide master, notes master | asks; saved as `<a:hlinkClick r:id=""/>` | asks; saved the same way |
+| handout master | asks (cancelled) | asks (cancelled) |
+| SmartArt, in its data and its drawing | asks; saved as `<a:hlinkClick r:id=""/>` in both | asks; saved the same way |
+| notes page | opened; saved as a jump to the page's own slide | asks; saved as `<a:hlinkClick r:id=""/>` |
+| modern comment, chart title, title of an extended chart | opened; saved unchanged | opened; saved unchanged |
+| shape over a chart | opened; the drawing is not in the saved file | the same |
+
+`jump-hover` asks. The actions `hlinkfile`, `hlinkpres`, `program`, `ole`, `macro`, `media` and
+`noaction` are opened with an empty `r:id` and without one, and saved with an empty one.

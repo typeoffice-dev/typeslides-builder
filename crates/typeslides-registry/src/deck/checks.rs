@@ -7,13 +7,13 @@ use std::collections::{BTreeSet, HashSet};
 
 use typecore_ooxml::Value;
 use typecore_registry::steps::yield_now;
+use typeslides_model::references::{custom_show_ids, show_ids_in};
 use typeslides_model::resolve::Scope;
 
 use super::resite::Moves;
 use super::*;
 use crate::convenience::MORPH_PREFIX;
 use crate::morph::{has_morph_transition, names_in, unpaired_names};
-use crate::shows::{custom_show_ids, show_ids_in};
 
 /// What the checks over the built deck found of one slide.
 #[derive(Debug, Clone)]
@@ -48,7 +48,7 @@ impl<'d> Checked<'d> {
                 .iter()
                 .flat_map(|m| m.layouts.iter().map(|l| l.key.as_str()))
                 .collect(),
-            shows: custom_show_ids(deck),
+            shows: custom_show_ids(&deck.presentation),
         }
     }
 
@@ -69,8 +69,8 @@ impl<'d> Checked<'d> {
     /// lacks.
     pub(super) fn findings(&self, i: usize, node: &Node, checks: &Checks) -> Vec<Diagnostic> {
         let mut out = checks.layout.clone();
-        // A link to a custom show the deck lacks is refused where it is authored; an imported
-        // slide keeps it as read (`crate::shows`).
+        // A link to a custom show the deck lacks is refused where it is authored; a module marked
+        // as imported keeps what it states.
         let mut dangling = checks
             .shows
             .iter()

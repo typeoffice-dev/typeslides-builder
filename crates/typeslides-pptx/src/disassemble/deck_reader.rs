@@ -1,13 +1,17 @@
 //! Reading a package into a deck.
 
-use super::lost_links::leading_nowhere;
+use super::deck_links::{Linked, Linking, Named, not_read_back, resolve};
+use super::lost_links::{leading_nowhere, linked_ids, to_lost_shows};
 use super::lost_parts::without_lost_parts;
+use super::numbered_jumps::without_lost_shows;
 use super::pointer_links::left_to_a_click;
 use super::*;
 use crate::sections::arrange;
 use typecore_model::relationship::ProductTarget;
+use typecore_ooxml::write_fragment;
 use typecore_package::DrawingRoot;
 use typeslides_model::deck::SLIDE_RELATIONSHIP;
+use typeslides_model::references::custom_show_ids;
 
 /// The deck `package` was written from, and what the deck has no place for.
 pub fn disassemble(package: &Package) -> Result<Disassembled, DisassembleError> {
@@ -316,6 +320,7 @@ fn disassemble_from(
     }
 
     // Slides with their layouts, notes and comments.
+    let shows = custom_show_ids(&presentation);
     for (name, key) in slide_parts {
         let Some(Root::Slide(slide)) = reading.copied(&name)? else {
             return Err(reading.refused(&name));
@@ -351,16 +356,33 @@ fn disassemble_from(
             match r.kind.as_str() {
                 k if k == rel::NOTES_SLIDE => {
                     if let Some(Root::NotesSlide(n)) = reading.related(&name, r)? {
-                        let n = (**n).clone();
+                        let mut n = (**n).clone();
                         let notes_rels = reading.rels(&r.target)?;
                         reading
                             .keys
                             .insert(r.target.clone(), format!("notes:{key}"));
+                        // The page relates the slide it is of, and each slide a link of it goes
+                        // to: the first is written with the page.
+                        let xml = write_fragment(&n, "p:notes");
+                        let linked = linked_ids(&xml);
+                        let links: Vec<RawRel> = notes_rels
+                            .iter()
+                            .filter(|r| r.kind != rel::SLIDE || linked.contains(&r.id))
+                            .cloned()
+                            .collect();
                         let own = reading.own_rels(
                             &r.target,
-                            &notes_rels,
-                            &[rel::NOTES_MASTER, rel::SLIDE, rel::THEME_OVERRIDE],
+                            &links,
+                            &[rel::NOTES_MASTER, rel::THEME_OVERRIDE],
                         );
+                        let of = format!("the notes of {key}");
+                        warnings.extend(leading_nowhere(&of, &xml, &own));
+                        warnings.extend(to_lost_shows(&of, &xml, &shows));
+                        match without_lost_shows(&xml, &shows) {
+                            Ok(Some(page)) => n = page,
+                            Ok(None) => {}
+                            Err(error) => warnings.push(not_read_back(&of, &error)),
+                        }
                         notes = Some(Notes {
                             notes: n,
                             rels: own,
@@ -411,11 +433,21 @@ fn disassemble_from(
         }));
     }
 
-    // Slide jumps by number, made relationships now every slide's id is known.
-    super::numbered_jumps::resolve(&mut reading.deck.slides, &slide_ids, |slide, xml| {
-        warnings.extend(left_to_a_click(&slide.key, xml, &slide.rels));
-        warnings.extend(leading_nowhere(&slide.key, xml, &slide.rels));
+    // The links that name a slide by its number or what the file does not hold, read now every
+    // slide's id is known.
+    let named = Named {
+        slides: &slide_ids,
+        shows: &shows,
+        diagrams: &reading.diagrams,
+    };
+    let unread = resolve(&mut reading.deck, &named, |Linking { part, xml, rels }| {
+        if let Linked::Slide(key) = part {
+            warnings.extend(left_to_a_click(key, xml, rels));
+        }
+        warnings.extend(leading_nowhere(part, xml, rels));
+        warnings.extend(to_lost_shows(part, xml, &shows));
     });
+    warnings.extend(unread);
 
     // The presentation's own relationships, and the comment authors.
     let mut own = Vec::new();

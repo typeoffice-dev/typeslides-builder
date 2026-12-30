@@ -3,6 +3,7 @@
 //! elements and attributes come from the component definitions (`typeslides-registry`
 //! generates `generated.rs`).
 
+mod custom_shows;
 mod generated;
 mod slide_jumps;
 
@@ -10,6 +11,7 @@ use std::collections::HashSet;
 
 use typecore_model::references::{Dangling, dangling_in};
 
+pub use custom_shows::{custom_show_ids, show_ids_in};
 pub use generated::SHAPE_REFERENCES;
 pub use slide_jumps::{UnlinkedJump, unlinked_slide_jumps};
 

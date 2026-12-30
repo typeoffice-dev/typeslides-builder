@@ -352,10 +352,11 @@ pub(super) fn rewrite(package: &[u8], edit: impl Fn(&str, &str) -> Option<String
     out.finish().expect("finishes").into_inner()
 }
 
-/// PowerPoint 16.114 opens a package whose link names a custom show it lacks: the import keeps
-/// the link as read, tells it, and the imported deck builds.
+/// PowerPoint 16.114 asks to repair a package whose link names a custom show it lacks, and leaves
+/// the link without an action: the import makes it one that does nothing and tells it, and the
+/// imported deck builds.
 #[test]
-fn an_imported_link_to_a_custom_show_the_deck_lacks_is_kept_and_told() {
+fn an_imported_link_to_a_custom_show_the_deck_lacks_does_nothing_and_is_told() {
     let sources = with_box(&format!(
         r#"<Shape key="box" {FRAME} geometry="rect" hyperlink={{{{ show: 0 }}}}><P>쇼 단추</P></Shape>"#
     ));
@@ -371,11 +372,11 @@ fn an_imported_link_to_a_custom_show_the_deck_lacks_is_kept_and_told() {
     let imported = import_pptx_with_options(&package, &options).unwrap_or_else(|e| panic!("{e}"));
     assert!(
         imported
-            .findings
+            .warnings
             .iter()
-            .any(|f| f.contains("custom show 7")),
+            .any(|w| w.contains("links to a custom show") && w.ends_with("names the show 7")),
         "{:#?}",
-        imported.findings
+        imported.warnings
     );
     builds(&imported);
     let slide = imported
@@ -384,7 +385,8 @@ fn an_imported_link_to_a_custom_show_the_deck_lacks_is_kept_and_told() {
         .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
         .find(|text| text.contains("쇼 단추"))
         .expect("the slide with the button");
-    assert!(slide.contains("show: 7"), "{slide}");
+    assert!(!slide.contains("show:"), "{slide}");
+    assert!(slide.contains(r#"jump: "none""#), "{slide}");
 }
 
 /// An action button as PowerPoint 16.114 saves it (measured on the buttons it draws: a move or

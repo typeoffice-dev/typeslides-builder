@@ -28,5 +28,6 @@ PowerPoint 16.114 (macOS 26.6), 2026-11-16.
 | `showMissing` | `ppaction://customshow?id=7`, a custom show the deck does not have | opened under its own name, then the repair prompt (「PowerPoint에서 showMissing.pptx의 내용에 문제가 있습니다」, 취소 · 복구) within ten seconds, with or without a save; cancelled |
 | `base` | none | opened and saved, nothing raised |
 
-The builder refuses an authored link to a custom show the deck lacks (`reference-dangling`); an
-imported deck keeps it as read and the import tells it.
+The builder refuses an authored link to a custom show the deck lacks (`reference-dangling`). One of
+an imported file becomes a link that does nothing in the parts PowerPoint asks to repair it in
+(`../numbered-jumps`), and the import tells it.

@@ -1,6 +1,7 @@
 //! Writing the parts in their fixed order into a package.
 
 use super::*;
+use crate::disassemble::deck_links::needs_linked_jumps;
 use typecore_package::DrawingRoot;
 
 /// The bytes of the deck's file at `path`, which `part` refers to, read again where the
@@ -283,14 +284,17 @@ impl<'d> Assembly<'d> {
     }
 }
 
-/// Refuses the package when a typed part holds a slide jump no relationship names the slide
-/// of, which PowerPoint asks to repair. Like [`refuse_adjust_lists`], it reads what each part
-/// writes, whichever path built the deck.
+/// Refuses the package when a part PowerPoint asks to repair one in ([`needs_linked_jumps`]) holds a
+/// slide jump no relationship names the slide of. Like [`refuse_adjust_lists`], it reads what each
+/// part writes, whichever path built the deck.
 fn refuse_unlinked_slide_jumps(parts: &[Part]) -> Result<(), AssembleError> {
     for part in parts {
         let Content::Typed { root, .. } = &part.content else {
             continue;
         };
+        if !needs_linked_jumps(root) {
+            continue;
+        }
         if let Some(jump) = unlinked_slide_jumps(&root.write()).into_iter().next() {
             return Err(AssembleError::UnlinkedSlideJump {
                 part: part.name.clone(),

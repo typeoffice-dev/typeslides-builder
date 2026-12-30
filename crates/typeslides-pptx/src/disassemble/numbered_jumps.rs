@@ -1,6 +1,6 @@
-//! Slide jumps that name their slide by number rather than by relationship
-//! (`ppaction://hlinksldjump?num=<n>&sid=<id>&cid=<id>` with an empty or missing `r:id`), read as
-//! PowerPoint 16.114 reads them: `num` is the slide's 1-based
+//! Slide jumps whose slide no relationship names (`ppaction://hlinksldjump` with an empty or a
+//! missing `r:id`, or one the part's relationships do not hold), read by the numbers they name it
+//! by (`?num=<n>&sid=<id>&cid=<id>`) as PowerPoint 16.114 reads them: `num` is the slide's 1-based
 //! position, `sid` its `p:sldId@id`, `cid` its `p14:creationId`. Walking the slides in order, a
 //! slide whose id is `sid` and whose creation id is `cid` wins at once; otherwise the first slide
 //! whose creation id is `cid`, then a slide whose id is `sid`, then the slide at position `num`.
@@ -12,35 +12,44 @@
 //! nothing, and a jump with neither slide found became `ppaction://noaction`
 //! (`testing/powerpoint-probes/numbered-jumps`).
 //!
-//! Only a slide whose XML names such a jump is written and read again, so a deck without one
-//! costs one search of each slide's text.
+//! A link to a custom show the deck does not have, which PowerPoint asks to repair too, becomes
+//! `ppaction://noaction` with them, or by itself ([`without_lost_shows`]). [`super::deck_links`]
+//! says which parts of a deck are read so.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::Arc;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
-use typeslides_model::deck::{SLIDE_RELATIONSHIP, Slide};
-
-use crate::Root;
+use typecore_ooxml::{Element, ReadError};
+use typeslides_model::deck::SLIDE_RELATIONSHIP;
+use typeslides_model::read_part;
+use typeslides_model::references::show_ids_in;
 
 /// The elements that state a link: a shape's and words' for a click, a shape's and words' for the
 /// pointer.
 pub(super) const LINKS: [&str; 3] = ["<a:hlinkClick ", "<a:hlinkHover ", "<a:hlinkMouseOver "];
 
-/// What the slides of the deck are known by: the keys in their order, and the first slide of each
-/// `p:sldId@id`, of each `p14:creationId` and of each pair of both.
+/// What the links of a deck lead to: the slides' keys in their order, the first slide of each
+/// `p:sldId@id`, of each `p14:creationId` and of each pair of both, and the ids of the custom shows.
 #[derive(Default)]
-struct Known {
+pub(super) struct Known {
     keys: Vec<String>,
     by_id: HashMap<i64, usize>,
     by_creation: HashMap<i64, usize>,
     by_both: HashMap<(i64, i64), usize>,
+    shows: BTreeSet<i64>,
 }
 
 impl Known {
-    /// The slides given in their order, each as its key, its id and its creation id.
-    fn of(slides: impl Iterator<Item = (String, Option<i64>, Option<i64>)>) -> Self {
-        let mut known = Self::default();
+    /// The slides given in their order, each as its key, its id and its creation id, and the ids of
+    /// the custom shows.
+    pub(super) fn of(
+        slides: impl Iterator<Item = (String, Option<i64>, Option<i64>)>,
+        shows: &BTreeSet<i64>,
+    ) -> Self {
+        let mut known = Self {
+            shows: shows.clone(),
+            ..Self::default()
+        };
         for (at, (key, id, creation)) in slides.enumerate() {
             known.keys.push(key);
             if let Some(id) = id {
@@ -57,73 +66,51 @@ impl Known {
     }
 }
 
-/// Turns every slide jump of `slides` that names its slide by number into a relationship, by
-/// the slides' ids (`ids`, `p:sldId@id` to the slide's key). `written` is given each slide with
-/// its XML as it goes by, which is written once for every reader of its links.
-pub(super) fn resolve(
-    slides: &mut [Arc<Slide>],
-    ids: &BTreeMap<i64, String>,
-    mut written: impl FnMut(&Slide, &str),
-) {
-    let mut id_of: HashMap<&str, i64> = HashMap::with_capacity(ids.len());
-    for (id, key) in ids {
-        id_of.entry(key).or_insert(*id);
-    }
-    let known = Known::of(slides.iter().map(|s| {
-        let id = id_of.get(s.key.as_str()).copied();
-        (s.key.clone(), id, creation_id(s))
-    }));
-    for shared in slides.iter_mut() {
-        let xml = Root::Slide(Box::new(shared.slide.clone())).write();
-        written(shared, &xml);
-        if !xml.contains("hlinksldjump") {
-            continue;
+impl Known {
+    /// The part written as `xml`, which relates `rels`, with its links read, and the relationships
+    /// they add; `None` when it holds none to change. Only a part that names one of the two actions
+    /// is read again. Fails when what the links become does not read back.
+    pub(super) fn relinked<T: Element>(
+        &self,
+        xml: &str,
+        rels: &[Relationship],
+    ) -> Result<Option<(T, Vec<Relationship>)>, ReadError> {
+        if !xml.contains(SLIDE_JUMP) && !xml.contains(CUSTOM_SHOW) {
+            return Ok(None);
         }
-        // Only a slide with a numbered jump is copied out of its share and written again.
-        let slide = Arc::make_mut(shared);
-        let mut rels = std::mem::take(&mut slide.rels);
-        let rewritten = rewrite(&xml, &known, &mut rels);
-        if let Some(rewritten) = rewritten
-            && let Ok(read) = typeslides_model::read_part(rewritten.as_bytes())
-        {
-            slide.slide = read;
+        match rewrite(xml, self, rels) {
+            Some((xml, added)) => Ok(Some((read_part(xml.as_bytes())?, added))),
+            None => Ok(None),
         }
-        slide.rels = rels;
     }
 }
 
-/// The slide's `p14:creationId`, which the reader keeps in its common slide data.
-fn creation_id(slide: &Slide) -> Option<i64> {
-    slide
-        .slide
-        .c_sld
-        .as_deref()?
-        .ext_lst
-        .as_deref()?
-        .ext
-        .iter()
-        .find_map(|e| e.creation_id.as_deref()?.val)
-}
-
-/// `xml` with each numbered slide jump of a link ([`LINKS`]) made a relationship (added to `rels`)
-/// or `ppaction://noaction`; `None` when it holds none.
-fn rewrite(xml: &str, known: &Known, rels: &mut Vec<Relationship>) -> Option<String> {
+/// `xml`, a part that relates `rels`, with each slide jump of a link ([`LINKS`]) that no
+/// relationship names the slide of made a relationship or `ppaction://noaction`, and each link to a
+/// custom show that is not there made the latter; and the relationships to add. `None` when it
+/// holds none.
+fn rewrite(xml: &str, known: &Known, rels: &[Relationship]) -> Option<(String, Vec<Relationship>)> {
     let mut ids = Ids::of(rels);
-    relinked(xml, |tag| rewritten_tag(tag, known, rels, &mut ids))
+    let mut added = Vec::new();
+    let xml = relinked(xml, |tag| rewritten_tag(tag, known, &mut added, &mut ids))?;
+    Some((xml, added))
 }
 
-/// The tag `tag` (from `<` to before its `>`) rewritten, when it is a slide jump by number.
+/// The tag `tag` (from `<` to before its `>`) rewritten, when it is a link to change.
 fn rewritten_tag(
     tag: &str,
     known: &Known,
-    rels: &mut Vec<Relationship>,
+    added: &mut Vec<Relationship>,
     ids: &mut Ids,
 ) -> Option<String> {
-    let jump = Numbered::of(tag)?;
+    if let Some(nothing) = lost_show(tag, &known.shows) {
+        return Some(nothing);
+    }
+    let jump = Numbered::of(tag, |id| ids.used.contains(id))?;
     Some(match find(known, jump.num, jump.sid, jump.cid) {
         Some(key) => {
             let id = ids.next();
-            rels.push(Relationship {
+            added.push(Relationship {
                 id: id.clone(),
                 kind: SLIDE_RELATIONSHIP,
                 target: RelTarget::Product(ProductTarget::Unit(key.to_owned())),
@@ -132,6 +119,25 @@ fn rewritten_tag(
         }
         None => linked(tag, "", NO_ACTION),
     })
+}
+
+/// The part written as `xml` with each link to a custom show that is not among `shows` made one that
+/// does nothing; `None` when it holds none. Fails when that does not read back.
+pub(super) fn without_lost_shows<T: Element>(
+    xml: &str,
+    shows: &BTreeSet<i64>,
+) -> Result<Option<T>, ReadError> {
+    relinked(xml, |tag| lost_show(tag, shows))
+        .map(|xml| read_part(xml.as_bytes()))
+        .transpose()
+}
+
+/// The link `tag` as one that does nothing, when it goes to a custom show that is not among `shows`.
+fn lost_show(tag: &str, shows: &BTreeSet<i64>) -> Option<String> {
+    let [show] = show_ids_in(tag)[..] else {
+        return None;
+    };
+    (!shows.contains(&show)).then(|| linked(tag, "", NO_ACTION))
 }
 
 /// `xml`, a slide that stands apart from its presentation, with each slide its jumps name by
@@ -147,7 +153,7 @@ pub(crate) fn apart(
 ) -> (String, Vec<i64>) {
     let mut numbers: Vec<i64> = Vec::new();
     let out = relinked(xml, |tag| {
-        let num = Numbered::of(tag)?.num.filter(|n| goes(*n));
+        let num = Numbered::of(tag, |_| true)?.num.filter(|n| goes(*n));
         let at = num.and_then(|num| {
             numbers.iter().position(|n| *n == num).or_else(|| {
                 (numbers.len() < most).then(|| {
@@ -203,6 +209,8 @@ fn relinked(xml: &str, mut with: impl FnMut(&str) -> Option<String>) -> Option<S
 
 /// The action of a jump to the slide its relationship names.
 const SLIDE_JUMP: &str = "ppaction://hlinksldjump";
+/// What the action of a link to a custom show starts with.
+const CUSTOM_SHOW: &str = "ppaction://customshow";
 /// The action of a link that does nothing.
 const NO_ACTION: &str = "ppaction://noaction";
 
@@ -214,14 +222,16 @@ struct Numbered {
 }
 
 impl Numbered {
-    /// What `tag` names its slide by, when it is a slide jump without a relationship.
-    fn of(tag: &str) -> Option<Numbered> {
+    /// What `tag` names its slide by, when it is a slide jump without a relationship: `related`
+    /// says whether its part has the relationship of an id.
+    fn of(tag: &str, related: impl Fn(&str) -> bool) -> Option<Numbered> {
         let action = unescape(&attribute(tag, "action")?);
         let query = match action.strip_prefix(SLIDE_JUMP)? {
             "" => "",
             rest => rest.strip_prefix('?')?,
         };
-        if attribute(tag, "r:id").is_some_and(|r| !r.trim().is_empty()) {
+        let id = attribute(tag, "r:id").map(|id| unescape(&id));
+        if id.is_some_and(|id| !id.trim().is_empty() && related(&id)) {
             return None;
         }
         let value = |key: &str| {
@@ -239,12 +249,21 @@ impl Numbered {
     }
 }
 
-/// `tag` with the relationship `id` and the action `action` in place of its own.
+/// The declaration of the prefix of a relationship's id.
+const RELATING: &str =
+    r#" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships""#;
+
+/// `tag` with the relationship `id` and the action `action` in place of its own. A link that states
+/// no relationship may stand in a part that declares no prefix for one, so it gets the declaration.
 fn linked(tag: &str, id: &str, action: &str) -> String {
+    let declared = match attribute(tag, "r:id") {
+        Some(_) => "",
+        None => RELATING,
+    };
     let tag = without(&without(tag, "r:id"), "action");
     let closing = if tag.ends_with('/') { "/" } else { "" };
     let open = tag.trim_end_matches('/').trim_end();
-    format!(r#"{open} r:id="{id}" action="{action}"{closing}"#)
+    format!(r#"{open}{declared} r:id="{id}" action="{action}"{closing}"#)
 }
 
 /// The key of the slide a jump by `num`, `sid` and `cid` names, by PowerPoint's order.
@@ -292,7 +311,7 @@ pub(super) fn unescape(text: &str) -> String {
         .replace("&amp;", "&")
 }
 
-/// The relationship ids a slide uses and the next `rIdJump<n>` to try: each id the rewrite adds
+/// The relationship ids a part uses and the next `rIdJump<n>` to try: each id the rewrite adds
 /// is found in time that does not grow with the ids already there.
 struct Ids {
     used: HashSet<String>,
@@ -312,7 +331,7 @@ impl Ids {
         }
     }
 
-    /// A relationship id no relationship of the slide uses, taken.
+    /// A relationship id no relationship of the part uses, taken.
     fn next(&mut self) -> String {
         loop {
             let id = format!("rIdJump{}", self.next);
@@ -337,6 +356,7 @@ mod tests {
         let slides = [(256, 11), (257, 12), (258, 13)].into_iter().enumerate();
         Known::of(
             slides.map(|(i, (id, creation))| (format!("s{}", i + 1), Some(id), Some(creation))),
+            &BTreeSet::from([0]),
         )
     }
 
@@ -412,7 +432,7 @@ mod tests {
     fn many_jumps_on_one_slide_take_ids_in_linear_time() {
         let k = known();
         let jumps = 5000;
-        let mut rels: Vec<Relationship> = (1..=jumps)
+        let rels: Vec<Relationship> = (1..=jumps)
             .map(|n| Relationship {
                 id: format!("rIdJump{}", n * 2),
                 kind: RelKind::Hyperlink,
@@ -423,46 +443,81 @@ mod tests {
             .map(|_| r#"<a:hlinkClick r:id="" action="ppaction://hlinksldjump?num=1"/>"#)
             .collect();
         let mut ids = Ids::of(&rels);
+        let mut added = Vec::new();
         for _ in 0..jumps {
             let _ = rewritten_tag(
                 r#"<a:hlinkClick r:id="" action="ppaction://hlinksldjump?num=1"/"#,
                 &k,
-                &mut rels,
+                &mut added,
                 &mut ids,
             );
         }
         // Each taken id costs at most one try past an id already used.
         assert!(ids.tried <= 2 * jumps as u64 + 1, "{}", ids.tried);
-        let all: HashSet<&str> = rels.iter().map(|r| r.id.as_str()).collect();
-        assert_eq!(all.len(), rels.len(), "ids are unique");
-        assert!(rewrite(&xml, &k, &mut rels).is_some());
+        let all: HashSet<&str> = rels.iter().chain(&added).map(|r| r.id.as_str()).collect();
+        assert_eq!(all.len(), 2 * jumps, "ids are unique");
+        assert!(rewrite(&xml, &k, &rels).is_some());
     }
 
     #[test]
     fn a_jump_by_number_becomes_a_relationship_or_no_action() {
         let k = known();
-        let mut rels = Vec::new();
+        let to_slide = |id: &str, key: &str| Relationship {
+            id: id.into(),
+            kind: SLIDE_RELATIONSHIP,
+            target: RelTarget::Product(ProductTarget::Unit(key.into())),
+        };
+        let rels = [to_slide("rId4", "s1")];
         let xml = r#"<p:x><a:hlinkClick r:id="" action="ppaction://hlinksldjump?num=2&amp;sid=999"/><a:hlinkMouseOver action="ppaction://hlinksldjump?num=7"/><a:hlinkClick r:id="rId4" action="ppaction://hlinksldjump"/></p:x>"#;
-        let out = rewrite(xml, &k, &mut rels).expect("rewritten");
+        let (out, added) = rewrite(xml, &k, &rels).expect("rewritten");
         assert_eq!(
             out,
-            r#"<p:x><a:hlinkClick r:id="rIdJump1" action="ppaction://hlinksldjump"/><a:hlinkMouseOver r:id="" action="ppaction://noaction"/><a:hlinkClick r:id="rId4" action="ppaction://hlinksldjump"/></p:x>"#
+            format!(
+                r#"<p:x><a:hlinkClick r:id="rIdJump1" action="ppaction://hlinksldjump"/><a:hlinkMouseOver{RELATING} r:id="" action="ppaction://noaction"/><a:hlinkClick r:id="rId4" action="ppaction://hlinksldjump"/></p:x>"#
+            )
         );
-        assert_eq!(
-            rels,
-            vec![Relationship {
-                id: "rIdJump1".into(),
-                kind: SLIDE_RELATIONSHIP,
-                target: RelTarget::Product(ProductTarget::Unit("s2".into())),
-            }]
-        );
-        assert_eq!(rewrite("<p:x/>", &k, &mut rels), None);
+        assert_eq!(added, [to_slide("rIdJump1", "s2")]);
+        assert_eq!(rewrite("<p:x/>", &k, &rels), None);
         // A shape's link for the pointer names its slide the same way.
-        let mut rels = Vec::new();
         let hover = r#"<a:hlinkHover r:id="" action="ppaction://hlinksldjump?num=3"/>"#;
         assert_eq!(
-            rewrite(hover, &k, &mut rels).as_deref(),
+            rewrite(hover, &k, &rels).map(|(xml, _)| xml).as_deref(),
             Some(r#"<a:hlinkHover r:id="rIdJump1" action="ppaction://hlinksldjump"/>"#)
         );
+    }
+
+    #[test]
+    fn a_jump_whose_relationship_is_not_there_is_read_by_its_number() {
+        let k = known();
+        let jump = |id: &str, query: &str| {
+            format!(r#"<a:hlinkClick r:id="{id}" action="ppaction://hlinksldjump{query}"/>"#)
+        };
+        let xml = [jump("rId9", "?num=2"), jump("rId9", "")].concat();
+        let (out, added) = rewrite(&xml, &k, &[]).expect("rewritten");
+        assert_eq!(
+            out,
+            [
+                jump("rIdJump1", ""),
+                r#"<a:hlinkClick r:id="" action="ppaction://noaction"/>"#.to_owned(),
+            ]
+            .concat()
+        );
+        assert_eq!(added.len(), 1);
+    }
+
+    #[test]
+    fn a_link_to_a_custom_show_that_is_not_there_does_nothing() {
+        let k = known();
+        let show = |id: usize| {
+            format!(
+                r#"<a:hlinkClick r:id="" action="ppaction://customshow?id={id}&amp;return=true"/>"#
+            )
+        };
+        let xml = [show(0), show(7)].concat();
+        let (out, added) = rewrite(&xml, &k, &[]).expect("rewritten");
+        let nothing = r#"<a:hlinkClick r:id="" action="ppaction://noaction"/>"#;
+        assert_eq!(out, [&show(0), nothing].concat());
+        assert_eq!(added, []);
+        assert_eq!(rewrite(&show(0), &k, &[]), None);
     }
 }

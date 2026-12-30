@@ -58,7 +58,6 @@ mod print;
 mod references;
 pub mod restructure;
 pub mod shape_names;
-mod shows;
 mod smartart_map;
 pub mod sound;
 pub mod structure;
@@ -91,7 +90,6 @@ pub use print::{DeckNodes, ModuleName, TSX_MODULES, TsxModule, hex_sha256};
 pub use references::{
     PACKAGE_WRITER_SETS, PRESENTATION_REL_ATTRIBUTES, PRESENTATION_SHAPE_REFERENCES,
 };
-pub use shows::missing_custom_shows;
 pub use transition_presets::{
     TransitionGroup, TransitionOption, TransitionPreset, transition_preset, transition_presets,
     transition_shown,

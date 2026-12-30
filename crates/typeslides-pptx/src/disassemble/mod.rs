@@ -32,6 +32,7 @@ use crate::diagram_drawing;
 use crate::{Content, Deferred, Package, Root};
 use typecore_package::deferred::DeferredParts;
 
+pub(crate) mod deck_links;
 mod deck_reader;
 mod dropped;
 mod keys;
