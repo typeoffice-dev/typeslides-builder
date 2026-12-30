@@ -559,7 +559,7 @@ prop 단위 수정안은 진단의 원문 위치에서 요소를 다시 읽어(`
 | --- | --- | --- | --- |
 | `import-scope` | `@typeslides/components`, `@typeslides/library`와 덱 안의 상대 경로 모듈 밖의 import, `primitives/*`와 `preserved` 진입점 | `lint-import-scope` | 오류 |
 | `statement-subset` | import, 리터럴 `const` 바인딩, 리터럴 인자의 `data(…)`로 초기화한 최상위 `const`, JSX를 돌려주는 함수 컴포넌트, `export` 밖의 문 | `lint-statement-subset` | 경고 |
-| `expression-subset` | 리터럴, 리터럴에 묶인 식별자, 리터럴의 템플릿 리터럴, JSX를 돌려주는 화살표 함수를 쓴 `.map`, 리터럴 객체의 펼침, 리터럴 조건의 삼항 연산, 데이터 참조(`data(…)` 상수의 리터럴 인자 메서드 호출, `rows()` 결과의 `.map`과 행 객체의 메서드 호출) 밖의 식 | `lint-expression-subset` | 경고 |
+| `expression-subset` | 리터럴(`NaN`과 `Infinity` 포함), 리터럴에 묶인 식별자, 리터럴의 템플릿 리터럴, JSX를 돌려주는 화살표 함수를 쓴 `.map`, 리터럴 객체의 펼침, 리터럴 조건의 삼항 연산, 데이터 참조(`data(…)` 상수의 리터럴 인자 메서드 호출, `rows()` 결과의 `.map`과 행 객체의 메서드 호출) 밖의 식 | `lint-expression-subset` | 경고 |
 | `unit-required` | 단위가 있는 prop의 `0`이 아닌 맨 숫자 | `unit-missing` | 오류 |
 | `theme-colour` | 테마 색과 같은 16진 색 | `hex-theme` | 경고 |
 | `convenience-first` | 편의 prop이 있는데 쓴 스키마 prop(`spPr.xfrm` 대신 `frame`) | `lint-convenience-first` | 경고 |

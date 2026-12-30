@@ -101,6 +101,17 @@ export default <Shape frame={{ x: Math.round(1.5), y: unknown, width: `${w + 1}c
     );
 }
 
+/// `NaN` and `Infinity` are written by their names, for JavaScript has no literal for them; a
+/// module that binds such a name gives it another meaning, and a number made of it is computed.
+#[test]
+fn a_number_without_a_literal_is_written_by_its_name() {
+    let named = "const rule = { fact: NaN, max: Infinity, min: -Infinity };\nexport default <Shape rule={rule} />;\n";
+    assert_eq!(codes("deck.tsx", named), []);
+    let bound =
+        "const Infinity = 2;\nexport default <Shape most={Infinity} least={-Infinity} />;\n";
+    assert_eq!(codes("deck.tsx", bound), [(Code::LintExpressionSubset, 2)]);
+}
+
 #[test]
 fn an_element_a_map_makes_takes_a_key() {
     let source = r##"const items = ["a", "b"];
