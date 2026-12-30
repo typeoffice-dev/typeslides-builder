@@ -3371,6 +3371,7 @@ dependencies = [
  "icu_segmenter",
  "libm",
  "libtest-mimic",
+ "serde",
  "serde_json",
  "sha2",
  "ttf-parser",

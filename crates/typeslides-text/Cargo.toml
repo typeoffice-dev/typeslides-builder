@@ -44,6 +44,7 @@ typecore-cambria-trials.workspace = true
 # The text-metrics probe's readings, laid out again in PowerPoint's own faces: trials listed in
 # every build and ignored, with the reason, where those faces are absent.
 libtest-mimic.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 
 [[test]]
@@ -69,6 +70,11 @@ harness = false
 [[test]]
 name = "advances_probe"
 path = "tests/advances_probe/main.rs"
+harness = false
+
+[[test]]
+name = "letters_probe"
+path = "tests/letters_probe/main.rs"
 harness = false
 
 [[test]]
