@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 from bodiless_cases import bodiless  # noqa: E402
-from orphan_cases import last, orphans  # noqa: E402
+from orphan_cases import last, orphans, outlined  # noqa: E402
 from pair_cases import pairs, placed  # noqa: E402
 
 CASES = {
@@ -18,6 +18,7 @@ CASES = {
     "placed": placed,
     "orphans": orphans,
     "last": last,
+    "outlined": outlined,
     "bodiless": bodiless,
 }
 

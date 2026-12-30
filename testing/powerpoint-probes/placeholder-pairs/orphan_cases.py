@@ -107,3 +107,26 @@ def last(out):
             said = f"L{layout} {kind or 'no type'} {number}{' own' if own else ''}"
             deck.slide(layout, held(10, kind, idx, 3000000, 4200000, said=said, own_box=own))
         deck.save(out, name)
+
+
+# Slides of `outlined`: the placeholders without a pair and without a box of their own of each, beside a title and a
+# body that pair with the layout's.
+OUTLINED_SLIDES = [[("body", 2)], [("subTitle", 5), (None, 9)], [("body", LAST)], [("title", 7)]]
+
+
+def outlined(out):
+    """What the outline view lists of placeholders no slide draws."""
+    deck = themed_deck("Arial")
+    empty_master(deck)
+    give_styles(deck)
+    deck.master(TITLE_AND_BODY, background(1001, "bg1"))
+    deck.layout(2, "".join(held(50 + n, kind, idx, 200000, 200000 + 1200000 * n, fill)
+                           for n, (kind, idx, fill) in enumerate((("title", None, "FFB060"), ("body", 1, "60E0E0")))))
+    for number, alone in enumerate(OUTLINED_SLIDES, 1):
+        titled = any(kind == "title" for kind, _ in alone)
+        shapes = "" if titled else held(10, "title", None, 0, 0, said=f"Heading {number}")
+        shapes += held(11, "body", 1, 0, 0, said=f"Paired words {number}")
+        shapes += "".join(held(20 + n, kind, idx, 0, 0, said=f"Alone {kind or 'content'} {number}")
+                          for n, (kind, idx) in enumerate(alone))
+        deck.slide(2, shapes)
+    deck.save(out, "outlined")

@@ -47,7 +47,8 @@ Read from the PDF PowerPoint exports and from the file it saves again. PowerPoin
   they state one. The base deck's default text style gives 24 pt Times New Roman; the one of `last` and
   `last-no-dates` gives 10 pt underlined magenta Georgia.
 - A slide placeholder of another type without a box is not drawn, also a `body` one that pairs with a
-  `dt` layout placeholder without a box.
+  `dt` layout placeholder without a box. The outline lists the words of every such placeholder that is a
+  title, a body or a subtitle (`outlined`, read out of the outline pane).
 
 ### `idx="4294967295"`
 
