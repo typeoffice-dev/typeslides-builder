@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use super::above::Above;
-use super::{ColorError, OwnPart, Palette, Scope, Theme, Typeface};
+use super::{ColorError, Framed, OwnPart, Palette, Scope, Theme, Typeface};
 use typecore_model::parts::Chart;
 use typecore_model::schema::a;
 
@@ -34,8 +34,23 @@ impl<'a> Scope<'a> {
         let theme = self.theme().overridden(chart.theme_override.as_ref());
         let color_map = chart.chart.clr_map_ovr.as_deref().or(theme.color_map);
         Scope {
-            over_chart: true,
+            framed: Some(Framed::Chart),
             ..self.drawn_in(Theme { color_map, ..theme })
+        }
+    }
+
+    /// This scope for the words of the shapes a SmartArt's drawing or a locked canvas on the part
+    /// holds. They take no text style of the master or the presentation: they say what their own
+    /// list style and the font reference of their shape say. PowerPoint 16.114 drew them alike
+    /// whether the presentation's default text style and the master's other style each state a look
+    /// or neither is there: neither bold nor slanted, at no margin, with their Latin words kept
+    /// whole, those of a canvas at 18 pt in black Arial, unkerned
+    /// (`testing/powerpoint-probes/text-styles`, `diagram` and `canvas`).
+    #[must_use]
+    pub fn in_frame(self) -> Self {
+        Scope {
+            framed: Some(Framed::Drawing),
+            ..self
         }
     }
 
@@ -62,7 +77,7 @@ impl<'a> Scope<'a> {
             slide: None,
             above: Arc::default(),
             drawn_in: Some(self.theme()),
-            over_chart: false,
+            framed: None,
         }
     }
 

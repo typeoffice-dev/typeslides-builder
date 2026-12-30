@@ -419,6 +419,24 @@ fn a_language_is_declared_only_where_the_deck_declares_none() {
     assert_eq!(deck_language(&deck), Language::Korean);
 }
 
+/// A default text style that is stated is the whole style: one written to declare a language
+/// holds the built-in levels, and one the deck states already takes the language alone.
+#[test]
+fn a_language_is_declared_without_changing_the_plain_text() {
+    let mut unstated = Deck::default();
+    assert!(declare_language(&mut unstated, "ko-KR"));
+    let mut style = unstated.presentation.default_text_style.unwrap();
+    assert!(style.def_p_pr.take().is_some());
+    assert_eq!(*style, *default_text());
+
+    let mut stated = Deck::default();
+    stated.presentation.default_text_style = Some(Box::default());
+    assert!(declare_language(&mut stated, "ko-KR"));
+    let mut style = stated.presentation.default_text_style.unwrap();
+    assert!(style.def_p_pr.take().is_some());
+    assert_eq!(*style, a::TextListStyle::default());
+}
+
 /// A reader takes out a name that is the element's default name in the deck's language or in
 /// English, and keeps any other: a renamed element, and a default name in a language that is
 /// neither.

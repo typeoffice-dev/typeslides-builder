@@ -180,10 +180,11 @@ impl<'a> SlidePart<'a> {
     /// The part the shapes `shapes` of a frame of `part` stand in, resolving through `scope`.
     pub(crate) fn of_frame(part: &Part<'a>, shapes: &FrameShapes<'a>, scope: Scope<'a>) -> Self {
         let part = part.with_rels(shapes.rels);
-        let part = match shapes.chart {
-            Some(chart) => part.read_through(Rc::new(SlideScope::over_chart(scope.clone(), chart))),
-            None => part,
+        let words = match shapes.chart {
+            Some(chart) => SlideScope::over_chart(scope.clone(), chart),
+            None => SlideScope::in_frame(scope.clone()),
         };
+        let part = part.read_through(Rc::new(words));
         SlidePart { part, scope }
     }
 }

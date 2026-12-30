@@ -6,7 +6,7 @@ use crate::common;
 
 use std::collections::BTreeMap;
 
-use common::theme;
+use common::{plain_levels, theme};
 use typecore_doc::Built;
 use typecore_model::schema::a;
 use typecore_registry::{Node, Prop, object};
@@ -330,13 +330,15 @@ fn probe_table(vert: &str, margins: &str, row_cm100: i64) -> Node {
 }
 
 /// Every case of the vertical cell probe gets the row height PowerPoint gave it, to the
-/// EMU, measured in the app fonts (Carlito for Calibri).
+/// EMU, measured in the app fonts (Carlito for Calibri). As the master of the probe's deck, the
+/// master states the other text style, which keeps the words of a cell whole.
 #[test]
 fn rows_take_the_heights_powerpoint_gave_turned_and_horizontal_cells() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../testing/powerpoint-probes/table-vertical-cells/readings.tsv");
     let readings = std::fs::read_to_string(path).expect("the probe's readings are committed");
     let fonts = common::app_fonts();
+    let master = Node::new("Master").prop("txStyles", object([("otherStyle", plain_levels())]));
     let mut differing = Vec::new();
     let mut cases = 0;
     for line in readings.lines().filter(|l| !l.starts_with('#')) {
@@ -350,7 +352,7 @@ fn rows_take_the_heights_powerpoint_gave_turned_and_horizontal_cells() {
         let built = lay_out(
             build_deck(
                 &Registry::new(&PRESENTATION_COMPONENTS),
-                &document_root(probe_table(f[0], f[1], row_cm100), None),
+                &document_root(probe_table(f[0], f[1], row_cm100), Some(master.clone())),
                 &BTreeMap::new(),
             )
             .unwrap_or_else(|e| panic!("{e:?}")),

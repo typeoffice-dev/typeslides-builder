@@ -5,7 +5,7 @@
 //! copy leaves out repeats the last one the style has, each of the four half an inch further in.
 //! Where a master has no copy they are those of a new presentation, and its titles repeat theirs.
 
-use typeslides_model::resolve::{body_style_level, other_margin};
+use typeslides_model::resolve::{body_style_level, plain_margin};
 
 use super::body::{level_letters, level_xml};
 use super::newer::words::Look;
@@ -92,7 +92,7 @@ fn moved(para: &Para, further: u16) -> Para {
 /// The level `n` of a new presentation's text, with the attributes `attrs` of its letters and what
 /// they hold, `inner`.
 fn text_level(n: usize, attrs: &str, inner: &str) -> String {
-    let margin = other_margin(n as u32);
+    let margin = plain_margin(n as u32);
     let kerned = if attrs.contains(" kern=\"") {
         ""
     } else {

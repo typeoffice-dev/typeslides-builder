@@ -3,6 +3,7 @@
 
 use crate::common;
 mod frames;
+mod page_masters;
 mod tables_and_fonts;
 
 use common::*;
@@ -41,13 +42,19 @@ fn value<'a, T: Clone>(v: &Option<Applied<'a, T>>) -> Option<(T, Source<'a>)> {
     v.as_ref().map(|a| (a.value.clone(), a.source))
 }
 
+/// A run's Latin face, which every run has.
+fn latin<'a>(run: &typecore_model::resolve::AppliedRun<'a>) -> (Typeface<'a>, Source<'a>) {
+    (run.latin.value, run.latin.source)
+}
+
 const TITLE_PH: &str = r#"<p:ph type="title"/>"#;
 const MEASURED: Source<'static> = Source::Default(DefaultRule::Measured);
 
 #[test]
-fn alignment_falls_back_to_left_when_the_chain_is_empty() {
+fn alignment_falls_back_to_left_when_the_chain_states_none() {
     let deck = Fixture {
         slide: sp(2, "", "", Some(&body("", "", ONE_RUN))),
+        default_text_style: Some(String::new()),
         ..Fixture::default()
     }
     .deck();
@@ -101,8 +108,8 @@ fn a_paragraphs_default_run_properties_stand_between_the_run_and_the_list_style(
     assert_eq!(value(&run.sz), Some((FontSize(3200), Source::Own)));
     assert_eq!(value(&run.lang), Some(("ko-KR", Source::Own)));
     assert_eq!(
-        value(&run.latin),
-        Some((Typeface::Named("Times New Roman"), Source::Own))
+        latin(&run),
+        (Typeface::Named("Times New Roman"), Source::Own)
     );
     let deck = Fixture {
         slide: sp(
@@ -180,16 +187,91 @@ fn a_centred_title_takes_the_master_title_and_its_text_style() {
     assert_eq!(para.algn.source, title);
 }
 
+/// A text box and a date, a footer and a slide number take the presentation's default text style
+/// and nothing of the master's other style: PowerPoint 16.114 drew them so with both styles
+/// stated and with either of them missing (`testing/powerpoint-probes/text-styles`, `other-*`,
+/// `placeholder-pairs`, `last`).
 #[test]
-fn a_shape_that_is_not_a_placeholder_takes_the_other_style() {
-    let deck = Fixture {
-        tx_styles: r#"<p:titleStyle><a:lvl1pPr algn="ctr"/></p:titleStyle><p:otherStyle><a:lvl1pPr algn="just"/></p:otherStyle>"#.into(),
-        slide: sp(2, "", "", Some(&body("", "", ONE_RUN))),
-        ..Fixture::default()
+fn a_shape_that_is_no_title_or_body_takes_the_presentations_default_text_style_alone() {
+    const OTHER: &str = r#"<p:otherStyle><a:lvl1pPr algn="just" marL="300000"><a:defRPr sz="1400" i="1"/></a:lvl1pPr></p:otherStyle>"#;
+    for ph in [
+        "",
+        r#"<p:ph type="dt" idx="10"/>"#,
+        r#"<p:ph type="ftr" idx="11"/>"#,
+        r#"<p:ph type="sldNum" idx="12"/>"#,
+    ] {
+        let deck = |default: Option<&str>| {
+            let held = sp(2, ph, "", Some(&body("", "", ONE_RUN)));
+            Fixture {
+                master: held.clone(),
+                tx_styles: OTHER.into(),
+                layout: held.clone(),
+                slide: held,
+                default_text_style: default.map(str::to_owned),
+                ..Fixture::default()
+            }
+            .deck()
+        };
+        let stated = deck(Some(
+            r#"<a:lvl1pPr algn="r"><a:defRPr sz="1600"/></a:lvl1pPr>"#,
+        ));
+        let (para, run) = first_run(&stated);
+        let default = stage::presentation_default();
+        assert_eq!(
+            (para.algn.value, para.algn.source),
+            (a::TextAlignType::R, default)
+        );
+        assert_eq!(value(&run.sz), Some((FontSize(1600), default)));
+        assert_eq!((para.mar_l, run.i), (None, None), "{ph}");
+
+        let missing = deck(None);
+        let (para, run) = first_run(&missing);
+        assert_eq!(
+            (para.algn.value, para.algn.source),
+            (a::TextAlignType::L, MEASURED)
+        );
+        assert_eq!(value(&run.sz), Some((FontSize(1800), MEASURED)));
+        assert_eq!(value(&para.mar_l), Some((Emu(0), MEASURED)));
+        assert_eq!(run.i, None, "{ph}");
     }
-    .deck();
-    let (para, _) = first_run(&deck);
-    assert_eq!(para.algn.value, a::TextAlignType::Just);
+}
+
+/// A default text style that is stated is the whole style, also when it states a language alone
+/// or nothing.
+#[test]
+fn a_stated_default_text_style_says_by_its_silence_what_it_leaves_out() {
+    for stated in ["", r#"<a:defPPr><a:defRPr lang="ko-KR"/></a:defPPr>"#] {
+        let deck = Fixture {
+            slide: sp(
+                2,
+                "",
+                "",
+                Some(&body(
+                    "",
+                    "",
+                    r#"<a:p><a:pPr lvl="1"/><a:r><a:t>x</a:t></a:r></a:p>"#,
+                )),
+            ),
+            default_text_style: Some(stated.into()),
+            ..Fixture::default()
+        }
+        .deck();
+        let (para, run) = first_run(&deck);
+        assert_eq!(
+            latin(&run),
+            (Typeface::Named("Arial"), MEASURED),
+            "{stated}"
+        );
+        assert!(
+            run.sz.is_none() && run.fill.is_none() && run.kern.is_none(),
+            "{stated}"
+        );
+        assert!(
+            para.mar_l.is_none() && para.latin_ln_brk.is_none(),
+            "{stated}"
+        );
+        assert_eq!(para.algn.value, a::TextAlignType::L);
+    }
 }
 
 /// A body placeholder on every part under a master stating only a title style, and a text box,
@@ -286,6 +368,9 @@ fn a_body_style_stating_one_level_leaves_the_others_to_the_schema() {
     let deck = body_under(partial, 0);
     let (para, run) = first_run(&deck);
     assert_eq!(value(&run.sz).map(|(v, _)| v), Some(FontSize(3200)));
+    assert_eq!(latin(&run), (Typeface::Named("Arial"), MEASURED));
+    assert!(run.kern.is_none() && run.fill.is_none());
+    assert!(para.latin_ln_brk.is_none());
     assert!(para.bullet.is_none(), "{:?}", para.bullet);
     let deck = body_under(partial, 1);
     let (para, run) = first_run(&deck);
@@ -399,8 +484,8 @@ fn a_master_placeholder_inside_a_group_is_paired() {
 }
 
 #[test]
-fn the_master_text_style_is_skipped_when_a_paired_placeholder_has_no_body() {
-    // testing/powerpoint-probes/placeholders: 40 pt only when both bodies exist.
+fn a_paired_placeholder_without_a_body_leaves_the_master_text_style() {
+    // testing/powerpoint-probes/placeholder-pairs, `bodiless`.
     let tx_styles = r#"<p:titleStyle><a:lvl1pPr><a:defRPr sz="4000"/></a:lvl1pPr></p:titleStyle>"#;
     let default = r#"<a:lvl1pPr><a:defRPr sz="1800"/></a:lvl1pPr>"#;
     let case = |master_body: bool, layout_body: bool| {
@@ -426,10 +511,9 @@ fn the_master_text_style_is_skipped_when_a_paired_placeholder_has_no_body() {
         let (_, run) = first_run(&deck);
         run.sz.map(|s| s.value)
     };
-    assert_eq!(case(true, true), Some(FontSize(4000)));
-    assert_eq!(case(true, false), Some(FontSize(1800)));
-    assert_eq!(case(false, true), Some(FontSize(1800)));
-    assert_eq!(case(false, false), Some(FontSize(1800)));
+    for (master, layout) in [(true, true), (true, false), (false, true), (false, false)] {
+        assert_eq!(case(master, layout), Some(FontSize(4000)));
+    }
 }
 
 fn bullet_case(layout_lvl: &str, master_lvl: &str, own: &str) -> Deck {

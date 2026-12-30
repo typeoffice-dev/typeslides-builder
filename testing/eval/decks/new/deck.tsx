@@ -4,9 +4,13 @@
 import { Presentation, Section } from "@typeslides/components";
 import { DefaultMaster } from "./master";
 import Cover from "./slides/cover";
+import { defaultTextLevels } from "./theme";
 
 export default (
-  <Presentation slideSize={{ width: "33.867cm", height: "19.05cm" }}>
+  <Presentation
+    slideSize={{ width: "33.867cm", height: "19.05cm" }}
+    defaultTextStyle={defaultTextLevels}
+  >
     <DefaultMaster />
     <Section name="Default Section">
       <Cover />

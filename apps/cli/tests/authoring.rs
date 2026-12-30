@@ -94,7 +94,9 @@ fn a_new_deck_declares_the_language_it_is_asked_for() {
     assert!(out.status.success(), "{out:?}");
     let entry = std::fs::read_to_string(deck.join("deck.tsx")).expect("the entry");
     assert!(
-        entry.contains("defaultTextStyle={{ defPPr: { defRPr: { lang: \"ko-KR\" } } }}"),
+        entry.contains(
+            "defaultTextStyle={{ defPPr: { defRPr: { lang: \"ko-KR\" } }, ...exampleTextLevels }}"
+        ),
         "{entry}"
     );
     let out = typeslides(&["check", path(&deck), "--json"]);

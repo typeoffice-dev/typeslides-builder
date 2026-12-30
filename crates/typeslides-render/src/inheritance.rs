@@ -40,6 +40,16 @@ impl<'a> SlideScope<'a> {
         }
     }
 
+    /// The inheritance of the shapes a SmartArt or a locked canvas on `scope`'s part holds: their
+    /// fills, lines and effects are the part's, their words take no text style of the deck
+    /// ([`Scope::in_frame`]).
+    pub fn in_frame(scope: Scope<'a>) -> Self {
+        SlideScope {
+            words: Some(scope.clone().in_frame()),
+            scope,
+        }
+    }
+
     /// What the words resolve through.
     fn words(&self) -> &Scope<'a> {
         self.words.as_ref().unwrap_or(&self.scope)

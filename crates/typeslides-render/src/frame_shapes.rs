@@ -28,7 +28,8 @@ use typecore_render::resources::DrawingResources;
 pub(crate) struct FrameShapes<'d> {
     pub tree: p::GroupShape,
     pub rels: &'d [Relationship],
-    /// The chart the shapes stand over, whose theme and colour map their words are drawn in.
+    /// The chart the shapes stand over, whose theme and colour map their words are drawn in;
+    /// `None` for those a SmartArt or a locked canvas holds.
     pub chart: Option<&'d Chart>,
 }
 

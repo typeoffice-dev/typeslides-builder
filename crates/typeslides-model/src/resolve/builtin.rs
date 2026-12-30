@@ -1,20 +1,33 @@
-//! The text styles PowerPoint applies to a slide master that states none.
+//! The text styles PowerPoint applies where a deck states none.
 //!
-//! A master without `p:bodyStyle` still draws its body placeholders bulleted: PowerPoint 16.114
-//! drew the nine levels of a body placeholder at 28, 24, 20 and then 18 pt, each with a `•`
-//! bullet, level `n` set at a left margin of 18 + 36·(n − 1) pt with an 18 pt hanging indent,
-//! 10 pt before the first level and 5 pt before the others, at 90 % line spacing, and broke
-//! Latin words at any character. A master without `p:titleStyle` drew its title at 44 pt with
-//! 90 % line spacing and no bullet. The presentation's `p:defaultTextStyle` changed neither.
-//! A text box under a master without `p:otherStyle` took the presentation's default text style
-//! where it had one, and otherwise set level `n` at a left margin of 36·(n − 1) pt in 18 pt.
-//! The title and body levels are the styles of the master PowerPoint writes when it repairs a
-//! damaged one.
+//! A style a deck states is the whole style, however little it says
+//! ([`TextChain`](typecore_model::resolve::TextChain)). One it leaves out is one of these, as
+//! PowerPoint 16.114 drew it (`testing/powerpoint-probes/text-styles`):
+//!
+//! - the title style of a slide master: 44 pt at 90 % line spacing, without a bullet, in the
+//!   theme's major font;
+//! - its body style: nine levels at 28, 24, 20 and then 18 pt, each with a `•` bullet, level `n`
+//!   at a left margin of 18 + 36·(n − 1) pt with an 18 pt hanging indent, 10 pt before the first
+//!   level and 5 pt before the others, at 90 % line spacing;
+//! - the presentation's default text style and a master's other style: 18 pt, level `n` at a left
+//!   margin of 36·(n − 1) pt;
+//! - a notes master's notes style: the same at 12 pt.
+//!
+//! All are black (`tx1`) and aligned left, kern from 12 pt and let a Latin word break at any
+//! character; those but the title's are in the theme's minor font. PowerPoint writes the plain
+//! levels into a presentation it saves, and the title and body levels into the master it makes
+//! for a damaged one.
+//!
+//! The words of a table cell take the theme's minor font in `tx1` over the master's other style,
+//! whatever face and color that states.
 //!
 //! The words of a shape over a chart take no style of the master, the presentation or the chart.
-//! PowerPoint 16.114 drew those that state nothing at 11 pt in the theme's minor font, black and
-//! aligned left, and set level 2 at a left margin of 36 pt
-//! (`testing/powerpoint-probes/theme-overrides`, `words`).
+//! PowerPoint 16.114 drew those that state nothing at 11 pt in the theme's minor font, black,
+//! aligned left and unkerned, let a Latin word break at any character, and set level 2 at a left
+//! margin of 36 pt (`testing/powerpoint-probes/theme-overrides`, `words`).
+//!
+//! The words of a SmartArt and of a locked canvas take no style of the deck and none of these
+//! (`testing/powerpoint-probes/text-styles`, `diagram` and `canvas`).
 
 use std::sync::LazyLock;
 
@@ -31,9 +44,31 @@ pub fn title_style_levels() -> String {
     "<a:lvl1pPr algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"1\" hangingPunct=\"1\"><a:lnSpc><a:spcPct val=\"90000\"/></a:lnSpc><a:spcBef><a:spcPct val=\"0\"/></a:spcBef><a:buNone/><a:defRPr sz=\"4400\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mj-lt\"/><a:ea typeface=\"+mj-ea\"/><a:cs typeface=\"+mj-cs\"/></a:defRPr></a:lvl1pPr>".into()
 }
 
-/// The left margin of level `n` (1 to 9) of text that is not a placeholder's, in EMU.
-pub fn other_margin(n: u32) -> u32 {
+/// The left margin of level `n` (1 to 9) of text that is no title or body, in EMU.
+pub fn plain_margin(n: u32) -> u32 {
     457_200 * (n - 1)
+}
+
+/// The nine `a:lvlNpPr` elements that set text at `size` hundredths of a point in the theme's
+/// minor font, a step further in per level, a Latin word breaking at any character where
+/// `breaks_words`, as XML with the `a` prefix bound by the enclosing element.
+pub fn plain_levels(size: u32, breaks_words: bool) -> String {
+    let breaks = u8::from(breaks_words);
+    (1..=9u32)
+        .map(|n| {
+            format!(
+                "<a:lvl{n}pPr marL=\"{margin}\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"{breaks}\" hangingPunct=\"1\"><a:defRPr sz=\"{size}\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl{n}pPr>",
+                margin = plain_margin(n),
+            )
+        })
+        .collect()
+}
+
+/// The nine `a:lvlNpPr` elements of the built-in default text style of a presentation, which are
+/// those of a master's built-in other style too, as XML with the `a` prefix bound by the
+/// enclosing element.
+pub fn default_text_levels() -> String {
+    plain_levels(1800, true)
 }
 
 /// The nine `a:lvlNpPr` elements of the built-in body style, as XML with the `a` prefix bound
@@ -68,23 +103,28 @@ fn read(levels: &str) -> a::TextListStyle {
 
 static TITLE_STYLE: LazyLock<a::TextListStyle> = LazyLock::new(|| read(&title_style_levels()));
 static BODY_STYLE: LazyLock<a::TextListStyle> = LazyLock::new(|| read(&body_style_levels()));
-static OTHER_STYLE: LazyLock<a::TextListStyle> = LazyLock::new(|| {
-    let levels: String = (1..=9u32)
-        .map(|n| format!("<a:lvl{n}pPr marL=\"{}\"/>", other_margin(n)))
-        .collect();
-    read(&levels)
-});
+static DEFAULT_TEXT: LazyLock<a::TextListStyle> = LazyLock::new(|| read(&default_text_levels()));
+static NOTES_STYLE: LazyLock<a::TextListStyle> = LazyLock::new(|| read(&plain_levels(1200, true)));
 
 static OVER_CHART: LazyLock<a::TextListStyle> = LazyLock::new(|| {
     let levels: String = (1..=9u32)
         .map(|n| {
             format!(
-                "<a:lvl{n}pPr marL=\"{}\"><a:defRPr sz=\"1100\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl{n}pPr>",
-                other_margin(n)
+                "<a:lvl{n}pPr marL=\"{}\" latinLnBrk=\"1\"><a:defRPr sz=\"1100\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl{n}pPr>",
+                plain_margin(n)
             )
         })
         .collect();
     read(&levels)
+});
+
+static CELL_FONT: LazyLock<a::FontReference> = LazyLock::new(|| {
+    let xml =
+        format!("<a:fontRef xmlns:a=\"{A}\" idx=\"minor\"><a:schemeClr val=\"tx1\"/></a:fontRef>");
+    match read_fragment(xml.as_bytes()) {
+        Ok(reference) => reference,
+        Err(e) => panic!("the font of table cells is valid DrawingML: {e}"),
+    }
 });
 
 /// The built-in style of the words of a shape over a chart, below the shape's own list style and
@@ -93,36 +133,49 @@ pub(super) fn over_chart() -> &'static a::TextListStyle {
     &OVER_CHART
 }
 
-/// The built-in style a slide master stating no `style` takes, read once. The title and body
-/// styles stand where the master's would; the other style stands below the presentation's
-/// default text style.
+/// The built-in default text style of a presentation that states none, read once.
+pub(crate) fn default_text() -> &'static a::TextListStyle {
+    &DEFAULT_TEXT
+}
+
+/// The built-in notes style of a notes master that states none, read once.
+pub(super) fn notes() -> &'static a::TextListStyle {
+    &NOTES_STYLE
+}
+
+/// The font the words of every table cell take over the master's other style, read once.
+pub(super) fn cell_font() -> &'static a::FontReference {
+    &CELL_FONT
+}
+
+/// The built-in style of a slide master that states no `style`, read once.
 pub(super) fn style(style: MasterTextStyle) -> &'static a::TextListStyle {
     match style {
         MasterTextStyle::Title => &TITLE_STYLE,
         MasterTextStyle::Body => &BODY_STYLE,
-        MasterTextStyle::Other => &OTHER_STYLE,
+        MasterTextStyle::Other => &DEFAULT_TEXT,
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{MasterTextStyle, over_chart, style};
+    use super::{MasterTextStyle, cell_font, default_text, notes, over_chart, style};
 
     #[test]
     fn every_level_is_read() {
-        for kind in [
-            MasterTextStyle::Title,
-            MasterTextStyle::Body,
-            MasterTextStyle::Other,
+        let title = style(MasterTextStyle::Title);
+        assert!(title.lvl1p_pr.is_some());
+        assert_eq!(title.unknown, Default::default());
+        for nine in [
+            style(MasterTextStyle::Body),
+            style(MasterTextStyle::Other),
+            default_text(),
+            notes(),
+            over_chart(),
         ] {
-            let s = style(kind);
-            assert!(s.lvl1p_pr.is_some(), "{kind:?}");
-            assert_eq!(s.unknown, Default::default());
+            assert!(nine.lvl1p_pr.is_some() && nine.lvl9p_pr.is_some());
+            assert_eq!(nine.unknown, Default::default());
         }
-        for kind in [MasterTextStyle::Body, MasterTextStyle::Other] {
-            assert!(style(kind).lvl9p_pr.is_some(), "{kind:?}");
-        }
-        assert!(over_chart().lvl1p_pr.is_some() && over_chart().lvl9p_pr.is_some());
-        assert_eq!(over_chart().unknown, Default::default());
+        assert!(cell_font().idx.is_some() && cell_font().choice.is_some());
     }
 }

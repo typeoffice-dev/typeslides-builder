@@ -16,7 +16,7 @@ use typecore_model::schema::a;
 use typecore_ooxml::{Element, Percent, ReadError, write_fragment};
 
 use super::shape::names_none;
-use super::{MasterTextStyle, Placed, Scope};
+use super::{Placed, Scope};
 use crate::read_part;
 use crate::schema::p;
 
@@ -261,16 +261,7 @@ impl<'a> Scope<'a> {
         for stage in self.shape_text_stages(shape) {
             match stage {
                 Stage::List(source, list) => {
-                    let mut list = self.taking(list, "a:lstStyle", source, taken)?;
-                    // The master's other style does not say whether a word may break
-                    // (`TextChain::new`).
-                    let other = matches!(source, Source::Inherited(at)
-                        if MasterTextStyle::of_stage(at.stage) == Some(MasterTextStyle::Other));
-                    if other {
-                        for level in levels(&mut list).into_iter().flatten() {
-                            level.latin_ln_brk = None;
-                        }
-                    }
+                    let list = self.taking(list, "a:lstStyle", source, taken)?;
                     list_under(&mut out, list);
                 }
                 Stage::FontRef(_, reference) => {
@@ -419,22 +410,6 @@ fn reference_run(reference: &a::FontReference) -> Option<a::TextCharacterPropert
         cs: face(2),
         ..a::TextCharacterProperties::default()
     })
-}
-
-/// The levels of a list style, its default paragraph first.
-fn levels(list: &mut a::TextListStyle) -> [Option<&mut a::TextParagraphProperties>; 10] {
-    [
-        list.def_p_pr.as_deref_mut(),
-        list.lvl1p_pr.as_deref_mut(),
-        list.lvl2p_pr.as_deref_mut(),
-        list.lvl3p_pr.as_deref_mut(),
-        list.lvl4p_pr.as_deref_mut(),
-        list.lvl5p_pr.as_deref_mut(),
-        list.lvl6p_pr.as_deref_mut(),
-        list.lvl7p_pr.as_deref_mut(),
-        list.lvl8p_pr.as_deref_mut(),
-        list.lvl9p_pr.as_deref_mut(),
-    ]
 }
 
 /// Gives `top` what it does not state of `below`, level by level.

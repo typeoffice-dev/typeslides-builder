@@ -1,9 +1,10 @@
 //! The words of the shapes over a chart, as PowerPoint 16.114 drew them
 //! (`testing/powerpoint-probes/theme-overrides`, `words` and `chart`).
 
+use typecore_draw::Item;
 use typecore_model::held::Held;
 use typecore_model::parts::{ChartDrawing, ThemeOverride};
-use typecore_render::test_support::drawn::{Run, colour, fills, hex, near, runs_of};
+use typecore_render::test_support::drawn::{Run, colour, fills, hex, near, runs, runs_of};
 
 use crate::render_slide;
 use crate::slide::drawer_tests::text::Fonts;
@@ -24,12 +25,11 @@ fn stated(size: u32, paragraph: &str, letters: &str, colour: &str) -> String {
         .concat()
 }
 
-/// What is drawn of a shape over a chart whose top left corner is the chart's, at 40, 40 px: its
-/// fills as `RRGGBB` and the run of its words. The shape is filled in the first accent and has
-/// `style` and the paragraph `said`; the master, the presentation and the chart state a text style
-/// each, and `map` is the chart's own colour map. The chart's theme override has a dark colour and
-/// two accents of its own.
-fn over_a_chart(style: &str, said: &str, map: Option<&str>) -> (Vec<String>, Run) {
+/// What is drawn of a slide with a chart and a shape over it whose top left corner is the chart's,
+/// at 40, 40 px. The shape is filled in the first accent and has `style` and the paragraph `said`;
+/// the master, the presentation and the chart state a text style each, and `map` is the chart's
+/// own colour map. The chart's theme override has a dark colour and two accents of its own.
+fn drawn_over_a_chart(style: &str, said: &str, map: Option<&str>) -> Vec<Item> {
     let accent = r#"<a:solidFill><a:schemeClr val="accent1"/></a:solidFill>"#;
     let shapes = format!(
         r#"<c:userShapes {NS}><cdr:relSizeAnchor><cdr:from><cdr:x>0</cdr:x><cdr:y>0</cdr:y></cdr:from><cdr:to><cdr:x>0.5</cdr:x><cdr:y>0.5</cdr:y></cdr:to><cdr:sp macro="" textlink=""><cdr:nvSpPr><cdr:cNvPr id="2" name="s"/><cdr:cNvSpPr/></cdr:nvSpPr><cdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1" cy="1"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>{accent}</cdr:spPr>{style}<cdr:txBody><a:bodyPr/><a:lstStyle/>{said}</cdr:txBody></cdr:sp></cdr:relSizeAnchor></c:userShapes>"#
@@ -67,9 +67,15 @@ fn over_a_chart(style: &str, said: &str, map: Option<&str>) -> (Vec<String>, Run
 
     let fonts = Fonts::new();
     let drawn = render_slide(&deck, 0, &fonts.options()).expect("a slide");
-    let mut words = runs_of(&drawn.list.items, "words");
+    drawn.list.items
+}
+
+/// The fills of [`drawn_over_a_chart`] as `RRGGBB` and the run of the shape's words.
+fn over_a_chart(style: &str, said: &str, map: Option<&str>) -> (Vec<String>, Run) {
+    let items = drawn_over_a_chart(style, said, map);
+    let mut words = runs_of(&items, "words");
     assert_eq!(words.len(), 1, "{words:?}");
-    let filled = fills(&drawn.list.items).iter().map(hex).collect();
+    let filled = fills(&items).iter().map(hex).collect();
     (filled, words.remove(0))
 }
 
@@ -104,6 +110,24 @@ fn words_over_a_chart_take_no_text_style_but_the_built_in_one() {
         assert!(near(words.size, 11.0 * 4.0 / 3.0, 1e-6), "{words:?}");
         assert!(near(words.x, x, 0.1), "{words:?}");
         assert_eq!(words.fill, Some(colour(hex)), "{words:?}");
+    }
+}
+
+/// A line is filled to its last letter, with a style of the shape and without one, though the
+/// presentation's default text style keeps Latin words whole.
+#[test]
+fn a_latin_word_over_a_chart_breaks_at_any_character() {
+    const WORD: &str = "documentation";
+    let said = said("", "").replace("words", &[WORD; 12].join(" "));
+    for style in [String::new(), minor(ACCENT)] {
+        let drawn = runs(&drawn_over_a_chart(&style, &said, None));
+        let parts: Vec<&str> = drawn
+            .iter()
+            .flat_map(|run| run.text.split_whitespace())
+            .filter(|part| WORD.starts_with(part) || WORD.ends_with(part))
+            .collect();
+        assert_eq!(parts.concat(), WORD.repeat(12), "{drawn:?}");
+        assert!(parts.iter().any(|part| *part != WORD), "{parts:?}");
     }
 }
 

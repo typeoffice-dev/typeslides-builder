@@ -29,6 +29,7 @@ use crate::deck::{Deck, HandoutMaster, NotesMaster};
 use crate::default_theme::{default_theme, escaped};
 use crate::names::deck_language;
 use crate::read_part;
+use crate::resolve::plain_levels;
 use crate::schema::p;
 
 /// PowerPoint's default notes page, 7.5 in by 10 in, in EMU.
@@ -429,20 +430,7 @@ fn notes_master(sizes: Sizes, words: &PageMasterWords) -> Result<p::NotesMaster,
     shapes.notes();
     shapes.footer(r#"type="ftr" sz="quarter" idx="4""#);
     shapes.number(r#"type="sldNum" sz="quarter" idx="5""#);
-    let mut style = String::from("<p:notesStyle>");
-    for level in 1..=9 {
-        let _ = write!(
-            style,
-            concat!(
-                r#"<a:lvl{l}pPr marL="{m}" algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1">"#,
-                r#"<a:defRPr sz="1200" kern="1200"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill>"#,
-                r#"<a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mn-cs"/></a:defRPr></a:lvl{l}pPr>"#,
-            ),
-            l = level,
-            m = 457_200 * (level - 1),
-        );
-    }
-    style.push_str("</p:notesStyle>");
+    let style = format!("<p:notesStyle>{}</p:notesStyle>", plain_levels(1200, false));
     read_part(part_xml("notesMaster", &shapes.xml, &style).as_bytes())
 }
 

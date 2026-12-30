@@ -35,7 +35,11 @@ use typecore_model::schema::a;
 pub use above::LayoutPlaceholders;
 use above::{Above, Site};
 pub use apart::Taken;
-pub use builtin::{body_style_level, body_style_levels, other_margin, title_style_levels};
+pub(crate) use builtin::default_text;
+pub use builtin::{
+    body_style_level, body_style_levels, default_text_levels, plain_levels, plain_margin,
+    title_style_levels,
+};
 pub use parts::NOTES_MASTER_KEY;
 use parts::{MasterPart, OwnPart};
 pub use shape::{Background, PRESENTATION_DRAWING_DEFAULTS};
@@ -95,11 +99,14 @@ pub mod stage {
     }
 }
 
-/// Which of a master's `p:txStyles` a text body takes.
+/// A text style of a master (`p:txStyles`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MasterTextStyle {
+    /// What its titles take.
     Title,
+    /// What its bodies and every placeholder that holds content take.
     Body,
+    /// What the cells of tables take.
     Other,
 }
 
@@ -181,8 +188,17 @@ pub struct Scope<'a> {
     above: Arc<Above<'a>>,
     /// The theme the part's elements are drawn in instead of its own ([`Scope::drawn_in`]).
     drawn_in: Option<Theme<'a>>,
-    /// Whether the elements stand over a chart of the part ([`Scope::over_chart`]).
-    over_chart: bool,
+    /// Which frame of the part shows the elements, for those that are not on the part itself.
+    framed: Option<Framed>,
+}
+
+/// The frames whose shapes' words end in no text style of the deck.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Framed {
+    /// A chart the shapes stand over ([`Scope::over_chart`]).
+    Chart,
+    /// A SmartArt or a locked canvas that holds them ([`Scope::in_frame`]).
+    Drawing,
 }
 
 impl<'a> Scope<'a> {
@@ -210,7 +226,7 @@ impl<'a> Scope<'a> {
             slide: Some(OwnPart::Slide(slide)),
             above: Arc::new(Above::of(Some(layout), master.c_sld())),
             drawn_in: None,
-            over_chart: false,
+            framed: None,
         })
     }
 
@@ -232,7 +248,7 @@ impl<'a> Scope<'a> {
             slide: None,
             above: Arc::new(Above::of(None, master.c_sld())),
             drawn_in: None,
-            over_chart: false,
+            framed: None,
         })
     }
 
@@ -249,7 +265,7 @@ impl<'a> Scope<'a> {
             slide: None,
             above: Arc::default(),
             drawn_in: None,
-            over_chart: false,
+            framed: None,
         })
     }
 
@@ -557,12 +573,13 @@ fn master_type(ty: p::PlaceholderType) -> p::PlaceholderType {
     }
 }
 
-/// The master text style a placeholder of this type takes; a node that is not a
-/// placeholder takes [`MasterTextStyle::Other`].
-fn master_text_style(ty: Option<p::PlaceholderType>) -> MasterTextStyle {
-    match ty.map(master_type) {
-        Some(p::PlaceholderType::Title) => MasterTextStyle::Title,
-        Some(p::PlaceholderType::Body) => MasterTextStyle::Body,
-        _ => MasterTextStyle::Other,
+/// The master text style a placeholder of this type takes; `None` for a date, a header, a
+/// footer, a slide number and a node that is no placeholder, which take the presentation's
+/// default text style.
+fn master_text_style(ty: Option<p::PlaceholderType>) -> Option<MasterTextStyle> {
+    match ty.map(master_type)? {
+        p::PlaceholderType::Title => Some(MasterTextStyle::Title),
+        p::PlaceholderType::Body | p::PlaceholderType::SldImg => Some(MasterTextStyle::Body),
+        _ => None,
     }
 }

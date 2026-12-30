@@ -8,9 +8,10 @@ use crate::library::saved_timing;
 use crate::transition;
 
 impl Builder<'_> {
-    /// Gives every placeholder shape without text an empty text body. PowerPoint applies a
-    /// master's text styles to a slide's placeholder only when the master's and the
-    /// layout's placeholders both have a body (testing/powerpoint-probes/placeholders).
+    /// Gives every placeholder shape without text an empty text body, as PowerPoint does when
+    /// it saves a deck. Where one of the first slide's pairs lacks it, PowerPoint opens the deck
+    /// with that slide's words outside the master's text styles
+    /// (testing/powerpoint-probes/placeholder-pairs, `bodiless`).
     fn with_placeholder_bodies(&self, shapes: Vec<Child>) -> Vec<Child> {
         let registry = self.registry;
         let shape = registry.component_name("p:CT_Shape");
@@ -115,7 +116,7 @@ impl Builder<'_> {
             });
         let shapes = self.lift(&shapes);
         self.report_unlaid(ct, &shapes);
-        // Measured on masters and layouts only (testing/powerpoint-probes/placeholders).
+        // Measured on masters and layouts only.
         let shapes = if ["p:CT_SlideMaster", "p:CT_SlideLayout"].contains(&ct) {
             self.with_placeholder_bodies(shapes)
         } else {

@@ -19,13 +19,17 @@ include!(concat!(env!("OUT_DIR"), "/catalog_files.rs"));
 /// The folder of the master the examples and the patterns share.
 const SHARED: &str = "catalog/examples/_shared";
 
-/// The entry of a new deck.
+/// The entry of a new deck, which declares no language.
 const NEW_ENTRY: &str = r#"import { Presentation } from "@typeslides/components";
 import { ExampleMaster } from "./masters/master";
+import { exampleTextLevels } from "./masters/theme";
 import Cover from "./slides/cover";
 
 export default (
-  <Presentation slideSize={{ width: "33.867cm", height: "19.05cm" }}>
+  <Presentation
+    slideSize={{ width: "33.867cm", height: "19.05cm" }}
+    defaultTextStyle={exampleTextLevels}
+  >
     <ExampleMaster />
     <Cover />
   </Presentation>
@@ -87,8 +91,11 @@ pub const NEW_GITIGNORE: &str =
 ///
 /// `language`, a BCP 47 tag (`ko-KR`), is the language the deck declares for its text
 /// (`p:defaultTextStyle/a:defPPr/a:defRPr@lang`), as PowerPoint declares its own language in a
-/// presentation it creates; the deck's default element names are written in it. Without one
-/// the deck declares none.
+/// presentation it creates; the deck's default element names are written in it. Without one the
+/// deck declares none.
+///
+/// The deck states the text styles of its master and of its plain text whole: PowerPoint breaks a
+/// Latin word at any character under a style a presentation leaves out.
 ///
 /// # Errors
 ///
@@ -103,9 +110,9 @@ fn new_deck_files(language: Option<&str>) -> Result<Files, QueryError> {
     let entry = match language {
         None => NEW_ENTRY.to_string(),
         Some(tag) => NEW_ENTRY.replacen(
-            "<Presentation slideSize={{ width: \"33.867cm\", height: \"19.05cm\" }}>",
+            "defaultTextStyle={exampleTextLevels}",
             &format!(
-                "<Presentation\n    slideSize={{{{ width: \"33.867cm\", height: \"19.05cm\" }}}}\n    defaultTextStyle={{{{ defPPr: {{ defRPr: {{ lang: \"{tag}\" }} }} }}}}\n  >"
+                "defaultTextStyle={{{{ defPPr: {{ defRPr: {{ lang: \"{tag}\" }} }}, ...exampleTextLevels }}}}"
             ),
             1,
         ),
@@ -137,9 +144,15 @@ fn new_deck_files(language: Option<&str>) -> Result<Files, QueryError> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use typecore_model::language::Language;
+    use typecore_model::schema::a;
+    use typecore_ooxml::read_fragment;
     use typeslides_doc::{DeckModel, ENTRY, build};
+    use typeslides_model::deck::Deck;
     use typeslides_model::names::deck_language;
+    use typeslides_model::resolve::{body_style_levels, plain_levels, title_style_levels};
 
     use super::*;
 
@@ -148,41 +161,76 @@ mod tests {
         String::from_utf8(files[ENTRY].clone()).expect("UTF-8")
     }
 
-    /// Without a language the entry is written as it always was, byte for byte, and declares
-    /// none.
+    /// The model of a new deck made in `language`.
+    fn made(language: Option<&str>) -> Arc<Deck> {
+        let files = new_deck(language).expect("a new deck");
+        let built = build(&files, ENTRY, None).expect("builds");
+        Arc::clone(&DeckModel::of(&built).deck)
+    }
+
+    /// The language the default text style of `deck` declares.
+    fn declared(deck: &Deck) -> Option<String> {
+        let style = deck.presentation.default_text_style.as_deref()?;
+        let run = style.def_p_pr.as_deref()?.def_r_pr.as_deref()?;
+        run.lang.clone()
+    }
+
     #[test]
     fn a_new_deck_without_a_language_declares_none() {
         assert_eq!(
             entry(None),
-            "import { Presentation } from \"@typeslides/components\";\nimport { ExampleMaster } from \"./masters/master\";\nimport Cover from \"./slides/cover\";\n\nexport default (\n  <Presentation slideSize={{ width: \"33.867cm\", height: \"19.05cm\" }}>\n    <ExampleMaster />\n    <Cover />\n  </Presentation>\n);\n"
+            "import { Presentation } from \"@typeslides/components\";\nimport { ExampleMaster } from \"./masters/master\";\nimport { exampleTextLevels } from \"./masters/theme\";\nimport Cover from \"./slides/cover\";\n\nexport default (\n  <Presentation\n    slideSize={{ width: \"33.867cm\", height: \"19.05cm\" }}\n    defaultTextStyle={exampleTextLevels}\n  >\n    <ExampleMaster />\n    <Cover />\n  </Presentation>\n);\n"
         );
-        let built = build(&new_deck(None).expect("a new deck"), ENTRY, None).expect("builds");
-        let deck_model = DeckModel::of(&built);
-        assert!(deck_model.deck.presentation.default_text_style.is_none());
+        assert_eq!(declared(&made(None)), None);
     }
 
     /// A language is declared as the deck's text language, which names its elements.
     #[test]
     fn a_new_deck_declares_the_language_it_is_made_in() {
         for (tag, language) in [("ko-KR", Language::Korean), ("en-US", Language::English)] {
-            let files = new_deck(Some(tag)).expect("a new deck");
             assert!(entry(Some(tag)).contains(&format!("lang: \"{tag}\"")));
-            let built = build(&files, ENTRY, None).expect("builds");
-            let deck_model = DeckModel::of(&built);
-            let lang = deck_model
-                .deck
-                .presentation
-                .default_text_style
-                .as_deref()
-                .and_then(|s| s.def_p_pr.as_deref())
-                .and_then(|p| p.def_r_pr.as_deref())
-                .and_then(|r| r.lang.clone());
-            assert_eq!(lang.as_deref(), Some(tag));
-            assert_eq!(deck_language(&deck_model.deck), language);
+            let deck = made(Some(tag));
+            assert_eq!(declared(&deck).as_deref(), Some(tag));
+            assert_eq!(deck_language(&deck), language);
         }
         assert!(matches!(
             new_deck(Some("korean language")),
             Err(QueryError::LanguageTag { .. })
         ));
+    }
+
+    /// The text of a new deck stands in the styles PowerPoint draws a presentation without any
+    /// in, but for a Latin word, which it keeps whole.
+    #[test]
+    fn a_new_deck_states_the_built_in_text_styles_with_whole_words() {
+        let whole_words = |levels: String| -> a::TextListStyle {
+            let levels = levels.replace("latinLnBrk=\"1\"", "latinLnBrk=\"0\"");
+            let xml = format!(
+                "<a:lstStyle xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">{levels}</a:lstStyle>"
+            );
+            read_fragment(xml.as_bytes()).expect("a list style")
+        };
+        for language in [None, Some("ko-KR")] {
+            let deck = made(language);
+            let mut plain = deck
+                .presentation
+                .default_text_style
+                .as_deref()
+                .expect("a default text style")
+                .clone();
+            plain.def_p_pr = None;
+            assert_eq!(plain, whole_words(plain_levels(1800, false)));
+            let styles = deck.masters[0].master.tx_styles.as_deref();
+            let styles = styles.expect("the master's text styles");
+            assert_eq!(
+                styles.title_style.as_deref(),
+                Some(&whole_words(title_style_levels()))
+            );
+            assert_eq!(
+                styles.body_style.as_deref(),
+                Some(&whole_words(body_style_levels()))
+            );
+            assert_eq!(styles.other_style.as_deref(), Some(&plain));
+        }
     }
 }

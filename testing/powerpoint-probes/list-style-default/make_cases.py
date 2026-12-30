@@ -13,8 +13,8 @@ The second deck moves the default up the chain. Three list styles state a defaul
 pair of their own in `a:defPPr` and nothing for either field in `a:lvl1pPr`: the
 presentation's `p:defaultTextStyle` right and 40 pt, the master's title style
 justified and 30 pt, and the master's other style centred and 20 pt. Case
-`E1_presentation_default` is a text box (other style, then the presentation's) and
-`M1_master_title_default` a title placeholder (title style, then the presentation's).
+`E1_presentation_default` is a text box, which ends in the presentation's style, and
+`M1_master_title_default` a title placeholder, which ends in the master's title style.
 """
 import sys
 

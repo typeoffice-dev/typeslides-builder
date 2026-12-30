@@ -1,6 +1,7 @@
 //! Node helpers the deck tests share: a theme, placeholders, frames and values.
 #![allow(dead_code)]
 
+use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -11,6 +12,7 @@ use typecore_doc::Work;
 use typecore_font::{AppFonts, DirectorySource};
 use typecore_registry::{Node, Prop, object};
 use typeslides_doc::{DeckModel, Memo, SlidesMemo, SlidesWork, lay_out};
+use typeslides_model::resolve;
 use typeslides_pptx::{SlideId, disassemble, read};
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::{Registry, build_deck};
@@ -39,6 +41,18 @@ pub fn font(latin: &str) -> Prop {
         ("ea", object([("typeface", "".into())])),
         ("cs", object([("typeface", "".into())])),
     ])
+}
+
+/// The nine levels of plain text a deck PowerPoint makes states, as the value of a text style
+/// prop: 18 pt in the theme's minor font, a Latin word kept whole.
+pub fn plain_levels() -> Prop {
+    let levels = resolve::plain_levels(1800, false);
+    let xml = format!("<a:lstStyle>{levels}</a:lstStyle>");
+    let (style, unread) = Registry::shared()
+        .node_from_xml("a:CT_TextListStyle", &xml, &BTreeMap::new())
+        .expect("a text style");
+    assert!(unread.is_empty(), "{unread:?}");
+    Prop::Object(style.props)
 }
 
 pub fn theme() -> Node {

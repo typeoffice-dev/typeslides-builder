@@ -4,10 +4,11 @@ use typecore_draw::{EdgeMode, Item};
 use typecore_model::parts::Diagram;
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::dsp;
+use typeslides_model::deck::Deck;
 use typeslides_model::read_part;
 
 use crate::slide::drawer_tests::text::Fonts;
-use crate::test_support::Fixture;
+use crate::test_support::{Fixture, xml};
 use crate::{NotDrawn, RenderOptions, Rendered, render_slide};
 use typecore_render::test_support::drawn::{filled, runs};
 
@@ -36,6 +37,11 @@ const DRAWING: &str = concat!(
 );
 
 fn slide_with(drawing: Option<&str>, options: &RenderOptions<'_>) -> Rendered {
+    render_slide(&deck_with(drawing), 0, options).expect("a slide")
+}
+
+/// A deck of one slide whose frame shows a diagram drawn as `drawing`.
+fn deck_with(drawing: Option<&str>) -> Deck {
     let f = Fixture {
         slide: FRAME.to_owned(),
         slide_rels: vec![Relationship {
@@ -54,7 +60,7 @@ fn slide_with(drawing: Option<&str>, options: &RenderOptions<'_>) -> Rendered {
         }
         .into(),
     );
-    render_slide(&deck, 0, options).expect("a slide")
+    deck
 }
 
 #[test]
@@ -91,6 +97,36 @@ fn a_diagrams_text_stands_on_its_text_rectangle() {
     for run in &words {
         assert!(run.x > 96.0 + 220.0 && run.x < 96.0 + 420.0, "{run:?}");
     }
+}
+
+/// The words of a node are drawn alike whatever the presentation's default text style and the
+/// master's other style state, a Latin word kept whole where both let it break (PowerPoint
+/// 16.114, `testing/powerpoint-probes/text-styles`, `diagram`).
+#[test]
+fn a_diagrams_words_take_no_text_style_of_the_deck() {
+    const WORD: &str = "documentation";
+    const LOOK: &str = r#"<a:lvl1pPr marL="300000" algn="r" latinLnBrk="1"><a:defRPr b="1" kern="900"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:defRPr></a:lvl1pPr>"#;
+    let words = DRAWING.replace("Text rectangle", &[WORD; 12].join(" "));
+    let bare = deck_with(Some(&words));
+    let mut styled = bare.clone();
+    styled.presentation.default_text_style = Some(Box::new(xml(&format!(
+        "<p:defaultTextStyle>{LOOK}</p:defaultTextStyle>"
+    ))));
+    styled.masters[0].master.tx_styles = Some(Box::new(xml(&format!(
+        "<p:txStyles><p:otherStyle>{LOOK}</p:otherStyle></p:txStyles>"
+    ))));
+    let fonts = Fonts::new();
+    let drawn = [bare, styled].map(|deck| {
+        let slide = render_slide(&deck, 0, &fonts.options()).expect("a slide");
+        runs(&slide.list.items)
+    });
+    let whole = drawn[0]
+        .iter()
+        .flat_map(|run| run.text.split_whitespace())
+        .inspect(|part| assert_eq!(*part, WORD, "{:?}", drawn[0]))
+        .count();
+    assert_eq!(whole, 12, "{:?}", drawn[0]);
+    assert_eq!(format!("{:?}", drawn[0]), format!("{:?}", drawn[1]));
 }
 
 #[test]

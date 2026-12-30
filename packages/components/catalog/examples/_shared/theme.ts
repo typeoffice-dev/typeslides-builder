@@ -1,5 +1,11 @@
 // The theme every example and pattern is built with: colors, fonts and formats.
-import type { OfficeStyleSheetProps } from "@typeslides/components";
+import type {
+  OfficeStyleSheetProps,
+  SlideMasterTextStylesProps,
+  TextCharacterPropertiesProps,
+  TextListStyleProps,
+  TextParagraphPropertiesProps,
+} from "@typeslides/components";
 
 const placeholderColor = { schemeClr: { val: "phClr" as const } };
 
@@ -40,4 +46,78 @@ export const exampleTheme: OfficeStyleSheetProps = {
       bgFillStyleLst: { solidFill: [placeholderColor, placeholderColor, placeholderColor] },
     },
   },
+};
+
+const plainText: TextCharacterPropertiesProps = {
+  sz: "18pt",
+  kern: 1200,
+  solidFill: { schemeClr: { val: "tx1" } },
+  latin: { typeface: "+mn-lt" },
+  ea: { typeface: "+mn-ea" },
+  cs: { typeface: "+mn-cs" },
+};
+const titleText: TextCharacterPropertiesProps = {
+  ...plainText,
+  sz: "44pt",
+  latin: { typeface: "+mj-lt" },
+  ea: { typeface: "+mj-ea" },
+  cs: { typeface: "+mj-cs" },
+};
+
+const plainLevel: TextParagraphPropertiesProps = {
+  algn: "l",
+  defTabSz: "72pt",
+  rtl: false,
+  eaLnBrk: true,
+  latinLnBrk: false,
+  hangingPunct: true,
+  defRPr: plainText,
+};
+const bodyLevel: TextParagraphPropertiesProps = {
+  ...plainLevel,
+  indent: "-18pt",
+  lnSpc: { spcPct: { val: "90%" } },
+  spcBef: { spcPts: { val: 500 } },
+  buFont: { typeface: "Arial" },
+  buChar: { char: "•" },
+};
+
+// The levels of the text outside the title and body placeholders. A text style that is stated is
+// the whole style, and what it leaves out is Arial in PowerPoint, so it states every level.
+// Without a style PowerPoint breaks a Latin word at any character.
+export const exampleTextLevels: TextListStyleProps = {
+  lvl1pPr: { ...plainLevel, marL: "0pt" },
+  lvl2pPr: { ...plainLevel, marL: "36pt" },
+  lvl3pPr: { ...plainLevel, marL: "72pt" },
+  lvl4pPr: { ...plainLevel, marL: "108pt" },
+  lvl5pPr: { ...plainLevel, marL: "144pt" },
+  lvl6pPr: { ...plainLevel, marL: "180pt" },
+  lvl7pPr: { ...plainLevel, marL: "216pt" },
+  lvl8pPr: { ...plainLevel, marL: "252pt" },
+  lvl9pPr: { ...plainLevel, marL: "288pt" },
+};
+
+// The master's text styles: its titles, its bodies and the cells of tables.
+export const exampleTextStyles: SlideMasterTextStylesProps = {
+  titleStyle: {
+    lvl1pPr: {
+      ...plainLevel,
+      lnSpc: { spcPct: { val: "90%" } },
+      spcBef: { spcPct: { val: "0%" } },
+      buNone: true,
+      defRPr: titleText,
+    },
+  },
+  bodyStyle: {
+    lvl1pPr: { ...bodyLevel, marL: "18pt", spcBef: { spcPts: { val: 1000 } }, defRPr: { ...plainText, sz: "28pt" } },
+    lvl2pPr: { ...bodyLevel, marL: "54pt", defRPr: { ...plainText, sz: "24pt" } },
+    lvl3pPr: { ...bodyLevel, marL: "90pt", defRPr: { ...plainText, sz: "20pt" } },
+    lvl4pPr: { ...bodyLevel, marL: "126pt" },
+    lvl5pPr: { ...bodyLevel, marL: "162pt" },
+    lvl6pPr: { ...bodyLevel, marL: "198pt" },
+    lvl7pPr: { ...bodyLevel, marL: "234pt" },
+    lvl8pPr: { ...bodyLevel, marL: "270pt" },
+    lvl9pPr: { ...bodyLevel, marL: "306pt" },
+  },
+  otherStyle: exampleTextLevels,
 };

@@ -387,8 +387,8 @@ fn a_tsx_deck_becomes_a_package_that_reads_back_clean() {
     // The media timing equals PowerPoint's save of the same deck.
     assert_eq!(timing_by_place(&media), probe("resave/expected-media.xml"));
 
-    // Placeholders without text carry an empty body in the master and the layout, which
-    // PowerPoint needs to apply the master's text styles to the slides.
+    // Placeholders without text carry an empty body in the master and the layout, without which
+    // PowerPoint opens the deck with its first slide outside the master's text styles.
     let empty_body = r#"<p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p/></p:txBody>"#;
     assert!(xml("ppt/slideLayouts/slideLayout1.xml").contains(empty_body));
     assert!(

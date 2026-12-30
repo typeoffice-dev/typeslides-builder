@@ -19,6 +19,7 @@
 use std::sync::Arc;
 
 use crate::deck::Deck;
+use crate::resolve::default_text;
 use crate::schema::p;
 use typecore_model::language::{Catalog, Language};
 use typecore_model::schema::a;
@@ -125,11 +126,15 @@ pub fn deck_language(deck: &Deck) -> Language {
 /// Declares `tag` (a BCP 47 tag) as the language of `deck`'s text when the deck declares none,
 /// as PowerPoint writes its own language into a presentation it saves that declares none;
 /// whether it was declared.
+///
+/// A default text style that states a language and nothing else would set the deck's plain text
+/// in black Arial, so a deck without the style gets PowerPoint's built-in one with the language
+/// in it, as PowerPoint writes it.
 pub fn declare_language(deck: &mut Deck, tag: &str) -> bool {
     let def_r_pr = deck
         .presentation
         .default_text_style
-        .get_or_insert_with(Default::default)
+        .get_or_insert_with(|| Box::new(default_text().clone()))
         .def_p_pr
         .get_or_insert_with(Default::default)
         .def_r_pr

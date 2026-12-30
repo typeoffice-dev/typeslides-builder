@@ -1,26 +1,32 @@
 //! The text inheritance chains of a presentation. A shape's chain is its own `a:lstStyle` and
 //! its style's `a:fontRef`, the same two of the paired layout placeholder, then of the paired
 //! master placeholder (PowerPoint 16.114, `testing/powerpoint-probes/theme-overrides`, `held`),
-//! the master text style the shape takes, and the presentation's `p:defaultTextStyle` (which a
-//! slide's title and body placeholders do not reach); a table cell's puts the table style's
-//! cell text style after its own list style; a shape's over a chart ends in the built-in style
-//! of such words after its own two ([`Scope::over_chart`]).
+//! and one text style: the master's of its kind for a title or a body, the presentation's
+//! `p:defaultTextStyle` for every other shape. A table cell's is its own list style, the table
+//! style's cell text styles and the master's `p:otherStyle`. A shape's over a chart ends in the
+//! built-in style of such words after its own two ([`Scope::over_chart`]), one of a SmartArt or a
+//! locked canvas with its own two ([`Scope::in_frame`]).
+//!
+//! The style a chain ends in is the only one it takes: PowerPoint 16.114 gave a text box, a
+//! grouped shape, a shape of a layout or a master and a date, footer or slide number nothing of
+//! the master's other style, a cell nothing of the presentation's default text style, and a
+//! title or a body whose style says little nothing of either. A style the deck leaves out is
+//! PowerPoint's built-in one ([`builtin`]) (`testing/powerpoint-probes/text-styles`).
 
-use super::{MasterTextStyle, Placed, Scope, Site, Source, builtin, stage};
+use super::{Framed, MasterTextStyle, Placed, Scope, Source, builtin, stage};
 use crate::schema::p;
-use typecore_model::resolve::{Carrier, DefaultRule, Stage, TextChain};
+use typecore_model::resolve::{DefaultRule, Stage, TextChain};
 use typecore_model::schema::a;
 
 impl<'a> Scope<'a> {
     /// The chain of a shape's text body.
     ///
-    /// A placeholder takes the master's text styles only when both its paired layout
-    /// placeholder and its paired master placeholder have a text body: PowerPoint for
-    /// macOS drew a slide title at the master title style's 40 pt only then, and at 18 pt
-    /// when either lacked one (`testing/powerpoint-probes/placeholders`). A pair that is
-    /// missing altogether was not measured, and keeps the master's text styles.
+    /// A placeholder of the layout or the master without a text body counts as one with an
+    /// empty body, which PowerPoint 16.114 saves it with: it states no list style, and the
+    /// chain ends in the same text style (`testing/powerpoint-probes/placeholder-pairs`,
+    /// `bodiless`).
     pub fn shape_text(&self, shape: &'a p::Shape) -> TextChain<'a> {
-        self.chain(self.shape_text_stages(shape), Carrier::Shape)
+        self.chain(self.shape_text_stages(shape))
     }
 
     /// The stages of [`Self::shape_text`], nearest first.
@@ -41,12 +47,16 @@ impl<'a> Scope<'a> {
             }
         };
         push_node(node, Source::ListStyle, Source::FontRef);
-        if self.over_chart {
-            stages.push(Stage::List(
-                Source::Default(DefaultRule::Measured),
-                builtin::over_chart(),
-            ));
-            return stages;
+        match self.framed {
+            Some(Framed::Chart) => {
+                stages.push(Stage::List(
+                    Source::Default(DefaultRule::Measured),
+                    builtin::over_chart(),
+                ));
+                return stages;
+            }
+            Some(Framed::Drawing) => return stages,
+            None => {}
         }
         if let Some((key, site)) = pairs.layout {
             push_node(site.node, stage::layout(key), stage::layout(key));
@@ -54,32 +64,28 @@ impl<'a> Scope<'a> {
         if let Some((key, site)) = pairs.master {
             push_node(site.node, stage::master(key), stage::master(key));
         }
-        let bodiless = |site: Option<(&'a str, Site<'a>)>| {
-            site.is_some_and(|(_, s)| s.node.text_body().is_none())
-        };
-        let style = super::master_text_style(ty);
-        let styled = !(bodiless(pairs.layout) || bodiless(pairs.master));
-        if styled {
-            self.push_master_style(&mut stages, style);
-        }
-        // A title or body placeholder under a slide master does not reach the presentation's
-        // default text style: PowerPoint 16.114 drew level 2 of a body whose master states
-        // level 1 only at 18 pt with no margin, under a default text style stating 13 pt and
-        // 36 pt, and a title whose master title style is empty at 18 pt under one stating 16 pt.
-        let placeholder_style = styled && style != MasterTextStyle::Other;
-        if !(placeholder_style && self.master.is_slide_master()) {
-            self.push_presentation_default(&mut stages);
-        }
-        if styled {
-            self.push_builtin_other(&mut stages, style);
+        match super::master_text_style(ty).filter(|_| self.master.states_text_styles()) {
+            Some(style) => stages.push(self.master_style(style)),
+            None => stages.push(self.default_text_style()),
         }
         stages
     }
 
+    /// The chain of the text body of a SmartArt's node before its shape is drawn, as
+    /// [`Self::in_frame`] answers it for the shape.
+    pub fn diagram_text(&self, body: &'a a::TextBody) -> TextChain<'a> {
+        let own = body.lst_style.as_deref();
+        self.chain(
+            own.map(|own| Stage::List(Source::ListStyle, own))
+                .into_iter()
+                .collect(),
+        )
+    }
+
     /// The chain of a table cell's text body. A cell is not a placeholder: after its own
     /// list style come the text styles of the table style's parts covering the cell, the
-    /// most specific first (`Scope::table_cell` answers them), the master's
-    /// `p:otherStyle` and the presentation's default.
+    /// most specific first (`Scope::table_cell` answers them), the font every cell takes
+    /// ([`builtin`]) and the master's `p:otherStyle`.
     pub fn cell_text(
         &self,
         body: Option<&'a a::TextBody>,
@@ -90,59 +96,37 @@ impl<'a> Scope<'a> {
             stages.push(Stage::List(Source::ListStyle, own));
         }
         stages.extend(regions.iter().map(|r| Stage::Cell(r)));
-        self.push_master_style(&mut stages, MasterTextStyle::Other);
-        self.push_presentation_default(&mut stages);
-        self.chain(stages, Carrier::TableCell)
+        stages.push(Stage::FontRef(
+            Source::Default(DefaultRule::Measured),
+            builtin::cell_font(),
+        ));
+        stages.push(self.master_style(MasterTextStyle::Other));
+        self.chain(stages)
     }
 
-    /// The master text style `style`. A slide master that states no title or body style takes
-    /// PowerPoint's built-in one in its place, above the presentation's default text style
-    /// (`builtin`).
-    fn push_master_style(&self, stages: &mut Vec<Stage<'a>>, style: MasterTextStyle) {
+    /// The master's text style `style`, or the built-in one where the master states none.
+    fn master_style(&self, style: MasterTextStyle) -> Stage<'a> {
         match self.master.text_style(style) {
-            Some(list) => {
-                let source = stage::master_text_style(self.master.key(), style);
-                stages.push(Stage::List(source, list));
-            }
-            None if style != MasterTextStyle::Other && self.master.is_slide_master() => {
-                stages.push(Stage::List(
-                    Source::Default(DefaultRule::Measured),
-                    builtin::style(style),
-                ));
-            }
-            None => {}
-        }
-    }
-
-    /// PowerPoint's built-in other style, below the presentation's default text style, for a
-    /// shape taking the other style of a slide master that states none (`builtin`).
-    fn push_builtin_other(&self, stages: &mut Vec<Stage<'a>>, style: MasterTextStyle) {
-        if style == MasterTextStyle::Other
-            && self.master.is_slide_master()
-            && self.master.text_style(style).is_none()
-        {
-            stages.push(Stage::List(
+            Some(list) => Stage::List(stage::master_text_style(self.master.key(), style), list),
+            None => Stage::List(
                 Source::Default(DefaultRule::Measured),
-                builtin::style(style),
-            ));
+                self.master.built_in_style(style),
+            ),
         }
     }
 
-    fn push_presentation_default(&self, stages: &mut Vec<Stage<'a>>) {
-        if let Some(list) = self.deck.presentation.default_text_style.as_deref() {
-            stages.push(Stage::List(stage::presentation_default(), list));
+    /// The presentation's default text style, or the built-in one where it states none.
+    fn default_text_style(&self) -> Stage<'a> {
+        match self.deck.presentation.default_text_style.as_deref() {
+            Some(list) => Stage::List(stage::presentation_default(), list),
+            None => Stage::List(
+                Source::Default(DefaultRule::Measured),
+                builtin::default_text(),
+            ),
         }
     }
 
-    /// The chain of `stages`: the master's other style (`p:otherStyle`), the style a text
-    /// box's paragraphs inherit from the master, does not say whether a word may break.
-    fn chain(&self, stages: Vec<Stage<'a>>, carrier: Carrier) -> TextChain<'a> {
-        TextChain::new(
-            stages,
-            self.font_scheme(),
-            self.deck.presentation.default_text_style.is_some(),
-            carrier,
-            Some(stage::MASTER_OTHER_STYLE),
-        )
+    fn chain(&self, stages: Vec<Stage<'a>>) -> TextChain<'a> {
+        TextChain::new(stages, self.font_scheme())
     }
 }

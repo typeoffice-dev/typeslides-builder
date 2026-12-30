@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use super::above::Above;
-use super::{MasterTextStyle, ResolveError, Scope};
+use super::{MasterTextStyle, ResolveError, Scope, builtin};
 use crate::deck::{Deck, HandoutMaster, Master, Notes, NotesMaster, Slide};
 use crate::schema::p;
 use typecore_model::parts::ThemeOverride;
@@ -28,9 +28,10 @@ pub(super) enum MasterPart<'a> {
 }
 
 impl<'a> MasterPart<'a> {
-    /// Whether this is a slide master rather than the notes master.
-    pub(super) fn is_slide_master(self) -> bool {
-        matches!(self, MasterPart::Slide(_))
+    /// Whether the master has text styles for its titles and bodies. A handout master has none:
+    /// the words on it take the presentation's default text style.
+    pub(super) fn states_text_styles(self) -> bool {
+        !matches!(self, MasterPart::Handout(_))
     }
 
     pub(super) fn key(self) -> &'a str {
@@ -82,9 +83,8 @@ impl<'a> MasterPart<'a> {
         }
     }
 
-    /// The master's text style `style`. A notes master has one, `p:notesStyle`, which
-    /// stands for every text style a notes page has (SlideGlance 1's
-    /// `parse_notes_page`).
+    /// The text style `style` the master states. A notes master has one, `p:notesStyle`, for
+    /// the notes and the slide image of its pages.
     pub(super) fn text_style(self, style: MasterTextStyle) -> Option<&'a a::TextListStyle> {
         match self {
             MasterPart::Slide(m) => {
@@ -95,9 +95,18 @@ impl<'a> MasterPart<'a> {
                     MasterTextStyle::Other => tx.other_style.as_deref(),
                 }
             }
-            MasterPart::Notes(m) => m.master.notes_style.as_deref(),
-            // A handout master states no text style: its words take the presentation's.
-            MasterPart::Handout(_) => None,
+            MasterPart::Notes(m) if style != MasterTextStyle::Other => {
+                m.master.notes_style.as_deref()
+            }
+            MasterPart::Notes(_) | MasterPart::Handout(_) => None,
+        }
+    }
+
+    /// PowerPoint's built-in text style in the place of `style` where the master states none.
+    pub(super) fn built_in_style(self, style: MasterTextStyle) -> &'static a::TextListStyle {
+        match self {
+            MasterPart::Notes(_) if style != MasterTextStyle::Other => builtin::notes(),
+            _ => builtin::style(style),
         }
     }
 }
@@ -183,7 +192,7 @@ impl<'a> Scope<'a> {
             slide: Some(OwnPart::Notes(notes)),
             above: Arc::new(Above::of(None, master.c_sld())),
             drawn_in: None,
-            over_chart: false,
+            framed: None,
         }
     }
 
@@ -215,7 +224,7 @@ impl<'a> Scope<'a> {
             slide: None,
             above: Arc::default(),
             drawn_in: None,
-            over_chart: false,
+            framed: None,
         }
     }
 
@@ -229,7 +238,7 @@ impl<'a> Scope<'a> {
             slide: None,
             above: Arc::default(),
             drawn_in: None,
-            over_chart: false,
+            framed: None,
         }
     }
 }

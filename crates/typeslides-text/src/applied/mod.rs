@@ -67,6 +67,17 @@ pub fn cell_text_body<'a>(
     text_body(&DeckText(scope), &chain, body, body_properties)
 }
 
+/// The text body of a SmartArt's node as its layout measures it, before its shape is drawn
+/// (`Scope::diagram_text`); the caller gives the insets and the anchor of the node.
+pub fn diagram_text_body<'a>(
+    scope: &Scope<'a>,
+    body: &'a a::TextBody,
+    body_properties: BodyProperties,
+) -> Result<TextBody, TextError> {
+    let chain = scope.diagram_text(body);
+    text_body(&DeckText(scope), &chain, body, body_properties)
+}
+
 /// The deck's line-breaking rules: its `p:kinsoku` sets at the level
 /// `strictFirstAndLastChars` asks for, the default tables where it states none. The layout
 /// and the drawing break lines by these alike.

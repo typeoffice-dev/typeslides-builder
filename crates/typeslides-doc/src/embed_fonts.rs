@@ -483,7 +483,7 @@ fn body_uses<'a>(chain: &TextChain<'a>, body: &'a a::TextBody, uses: &mut Uses) 
             let faces = [
                 (
                     latin || (symbol && run.sym.is_none()),
-                    named(run.latin.as_ref()),
+                    named(Some(&run.latin)),
                 ),
                 (east_asian, named(run.ea.as_ref())),
                 (complex, named(run.cs.as_ref())),

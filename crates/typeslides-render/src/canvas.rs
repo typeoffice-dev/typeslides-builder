@@ -266,6 +266,7 @@ fn text_growth<'a>(
         origin_y + height - margin,
     );
     let mut region = base;
+    let scope = part.scope.clone().in_frame();
     for index in indices {
         let Some(p::GroupShapeChoiceChoice::Sp(shape)) = group.choice.get(index) else {
             continue;
@@ -275,7 +276,7 @@ fn text_growth<'a>(
         };
         let (x, y) = (px(off.x), px(off.y));
         let (w, h) = (px(ext.cx), px(ext.cy));
-        let Some(drawn) = shape_laid_out(r, &part.scope, shape, (w, h))? else {
+        let Some(drawn) = shape_laid_out(r, &scope, shape, (w, h))? else {
             continue;
         };
         let Some((l, t, rr, b)) = text_region(&drawn) else {

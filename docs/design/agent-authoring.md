@@ -1513,7 +1513,7 @@ CLI와 언어 서버는 `typeslides-builder`에 두고, MCP 서버(`typeslides-m
 | 순서 | 할 일 | 명령 | 받는 것 |
 | --- | --- | --- | --- |
 | 1 | 작성 안내 읽기 | `typeslides catalog file catalog/guide.md` | 규칙, 색인, 작성 계층 타입 |
-| 2 | 덱 시작 | 빈 폴더: `typeslides new <덱>`. 기존 덱: `typeslides describe <덱> --json`. PPTX: `typeslides import <파일> <덱>` | `typeslides new`는 예제와 패턴이 쓰는 마스터와 표지 슬라이드를 쓴다. 슬라이드 레이아웃 아이디가 레이아웃 종류 이름이므로 패턴의 예제 모듈을 고치지 않고 슬라이드로 쓸 수 있다 |
+| 2 | 덱 시작 | 빈 폴더: `typeslides new <덱>`. 기존 덱: `typeslides describe <덱> --json`. PPTX: `typeslides import <파일> <덱>` | `typeslides new`는 예제와 패턴이 쓰는 마스터와 표지 슬라이드를 쓴다. 덱의 기본 텍스트 스타일(`defaultTextStyle`)과 마스터의 텍스트 스타일(`txStyles`)도 쓴다. 스타일이 없으면 PowerPoint가 자기 기본 스타일을 적용해 라틴 단어를 글자 단위로 나누기 때문이다. 슬라이드 레이아웃 아이디가 레이아웃 종류 이름이므로 패턴의 예제 모듈을 고치지 않고 슬라이드로 쓸 수 있다 |
 | 3 | 계획 파일 쓰기 | `typeslides catalog file catalog/plan.schema.json`, `.typeslides/plan.json`을 쓰고 `typeslides check <덱>` | 스키마, `plan-*` 진단 |
 | 4 | 패턴과 컴포넌트 찾기 | `typeslides catalog patterns <찾는 말> --json`, `typeslides catalog search <찾는 말> --json`, `typeslides catalog show <컴포넌트> --json`, `typeslides children <컴포넌트> --json` | 패턴 기록, 색인, 상세 카드, 허용 자식 |
 | 5 | 패턴과 예제 원문 읽기 | `typeslides catalog file <패턴의 example>`, `typeslides catalog file <패턴의 schema>`, `typeslides catalog file <카드의 examples>` | 슬라이드 모듈의 TSX, 패턴 호출의 스키마 |

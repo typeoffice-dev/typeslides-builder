@@ -25,7 +25,7 @@ use typeslides_model::deck::{Deck, Slide};
 use typeslides_model::read_part;
 use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
-use typeslides_text::applied::cell_text_body;
+use typeslides_text::applied::diagram_text_body;
 
 use super::memo::{DrawingInputs, Kept, KeptDrawing, Measuring, substitutions};
 use super::{
@@ -317,7 +317,7 @@ fn text_of(scope: &Scope<'_>, paragraphs: &[Paragraph]) -> Option<TextBody> {
         face_lines: true,
         ..BodyProperties::default()
     };
-    cell_text_body(scope, &body, &[], properties).ok()
+    diagram_text_body(scope, &body, properties).ok()
 }
 
 /// The lines are measured at this many times their size in a room as many times larger, so

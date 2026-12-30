@@ -87,7 +87,7 @@ export interface LevelStyle<U extends UnitMode = "authored"> {
   spaceAfter?: Spacing; bullet?: Bullet<U>; bold?: boolean; italic?: boolean; size?: FontSize<U>; color?: Color<U>; font?: Font;
   latin?: string; ea?: string; cs?: string; sym?: string;
 }
-/** A master's title, body and other text styles, by level. */
+/** A master's text styles, by level: `title` for its titles, `body` for every placeholder that holds content, `other` for the cells of tables. A text box takes none of them but the presentation's `defaultTextStyle`. A style that is stated is the whole style: what it leaves out is 18 pt black Arial. */
 export interface TextStyles<U extends UnitMode = "authored"> { title?: { levels: LevelStyle<U>[] }; body?: { levels: LevelStyle<U>[] }; other?: { levels: LevelStyle<U>[] } }
 
 /** One series of a chart: its name, its values (`null` for a blank cell, which the chart draws nothing for) and its color. */
