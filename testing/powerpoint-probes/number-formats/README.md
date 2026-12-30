@@ -116,7 +116,8 @@ number below zero.
 - **A date axis** follows a code that writes a day, a month, a year or an era. `mm:ss` and `h:mm` give an axis of names. A label over
   it writes the first day of its slot.
 - **A trendline** writes the magnitude of each coefficient by the code and the signs itself. R² stands on a line of its own,
-  centred below the equation.
+  centred below the equation. The words end 9 pt before the end of the curve, the middle of both lines at that height; near the
+  bottom of the plot they stand on it, and one wider than its room starts 3 pt from the edge of the frame.
 - **Ticks** keep their digits however small the unit: `1.235E-09`.
 - **An aggregated column** (`cx:aggregation`) whose sum is below zero is not drawn.
 - **A surface** names its bands in the legend by the code of the value axis: `2.0a-4.0a`.
