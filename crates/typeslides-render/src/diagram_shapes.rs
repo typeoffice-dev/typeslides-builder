@@ -3,7 +3,8 @@
 
 use typecore_model::parts::Diagram;
 use typecore_model::relationship::{RelTarget, Relationship};
-use typecore_model::schema::dsp;
+use typecore_model::schema::{a, dsp};
+use typecore_ooxml::Angle;
 use typeslides_model::canvas::text_only_properties;
 use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
@@ -12,6 +13,9 @@ use crate::diagram_whole::{self, DiagramWhole};
 use crate::frame_shapes::FrameShapes;
 use typecore_render::diagram::diagram_rel;
 use typecore_render::resources::DrawingResources;
+
+/// A whole turn, in the 60000ths of a degree of `ST_Angle`.
+const FULL_TURN: i64 = 360 * 60_000;
 
 /// The diagram `frame` shows with its drawing, where `rels` names its data part and the deck
 /// holds a drawing for it.
@@ -89,6 +93,17 @@ fn children(g: &dsp::GroupShape) -> Vec<p::GroupShapeChoiceChoice> {
     out
 }
 
+/// The turn of a node's text on the slide: the turn of its shape and that of its text
+/// rectangle, `own`, together. PowerPoint writes words that stay upright on a node turned a
+/// quarter turn with the turn back.
+fn turned_with(shape: Option<&a::ShapeProperties>, own: Option<Angle>) -> Option<Angle> {
+    let shape = shape.and_then(|sp_pr| sp_pr.xfrm.as_deref()?.rot);
+    match (shape, own) {
+        (Some(shape), Some(own)) => Some(Angle(shape.0.saturating_add(own.0) % FULL_TURN)),
+        (turn, None) | (None, turn) => turn,
+    }
+}
+
 /// A `dsp:sp` as the `p:sp` it mirrors, and, where it states a text rectangle and holds
 /// text, the text-only shape on that rectangle (its text moved off the first).
 fn shapes(s: &dsp::Shape) -> (p::Shape, Option<p::Shape>) {
@@ -109,9 +124,13 @@ fn shapes(s: &dsp::Shape) -> (p::Shape, Option<p::Shape>) {
     let (Some(tx_xfrm), Some(_)) = (s.tx_xfrm.as_deref(), s.tx_body.as_deref()) else {
         return (drawn, None);
     };
+    let text_xfrm = a::Transform2D {
+        rot: turned_with(s.sp_pr.as_deref(), tx_xfrm.rot),
+        ..tx_xfrm.clone()
+    };
     let text = p::Shape {
         nv_sp_pr: Some(Box::new(nv_sp_pr)),
-        sp_pr: Some(Box::new(text_only_properties(tx_xfrm.clone()))),
+        sp_pr: Some(Box::new(text_only_properties(text_xfrm))),
         style: s.style.clone(),
         tx_body: s.tx_body.clone(),
         ..p::Shape::default()

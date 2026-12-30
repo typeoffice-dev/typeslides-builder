@@ -236,7 +236,7 @@ const ONE_AND_A_HALF: [[i32; 3]; 14] = [
 /// The three baselines the line boxes and the whole-point rule give for
 /// a top-held box of three lines of one size.
 fn baselines(ratio: f64, size: f64, spacing: f64) -> [i32; 3] {
-    let first = first_baseline_offset_pt(size, ratio, spacing, false);
+    let first = first_baseline_offset_pt(size, ratio, spacing);
     let pitch = spacing * size * SINGLE_LINE_PITCH_EM;
     [0.0, 1.0, 2.0].map(|k| {
         let pt = baseline_on_whole_point_pt(first + k * pitch);
@@ -323,7 +323,6 @@ fn placed_baselines_lie_whole_points_below_the_blocks_top() {
                 margin_top: 4.77,
                 margin_bottom: 4.77,
                 anchor,
-                is_table_cell: false,
                 spc_first_last_para: false,
                 face_lines: false,
             },
@@ -376,7 +375,6 @@ fn placed_without_faces(family: &str, size: f64) -> Vec<f64> {
             margin_top: 0.0,
             margin_bottom: 0.0,
             anchor: BlockAnchor::Top,
-            is_table_cell: false,
             spc_first_last_para: false,
             face_lines: false,
         },

@@ -27,5 +27,7 @@ PowerPoint 16.114 (build 16.114.26101123), macOS 26.6.
 - A line is as high as the size of its run makes it, a line of small letters alone too: 24 pt at 20 pt.
 - A raised or lowered run (`baseline`) sets every letter at the size of its script, the lower case ones no smaller:
   `Ab cd Ef` at 20 pt and 30 % starts its letters at 0, 8.88, 21.5, 31.13, 44.5 and 53.38 pt.
-- Two letters of a kerned run are kerned by the size of the first, whatever the size of the second. Tracking, underlines,
-  strikes and highlights are those of the run.
+- Two letters of a kerned run are kerned by the size of the first, whatever the size of the second.
+- A small capital is tracked by 0.8 of the run's `spc`, a capital and a space by all of it: under `spc="200"` `Ab cd Ef` at
+  20 pt starts its letters at 0, 15.38, 35.1, 48.2, 68.8 and 84.18 pt.
+- Underlines, strikes and highlights are those of the run.

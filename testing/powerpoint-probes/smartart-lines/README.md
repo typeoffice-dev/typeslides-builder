@@ -118,6 +118,13 @@ PowerPoint 16.114 (build 16.114.26101123), macOS 26.6; 14 decks of 18 slides, 91
   (Verdana through its `kern` table, Meiryo through both tables); `readings.json` records the
   threshold a run states and the test sets it. Unkerned, a node wraps into one line more in
   Verdana and in Meiryo's `wrapped` node (`../advances`).
+- The letters of a node's text advance by their faces' own widths, not by the eighths of a point a
+  text box takes: 197 of 198 lines of SmartArt text in Arial, Century Schoolbook and Times New Roman
+  at 8 to 43 pt (`zenodo/3942767`, `zenodo/8181282`) are as long as the sum of their faces' advances
+  within 0.05 pt, and up to 0.49 pt off the sum on eighths; one line is kerned. The text boxes of
+  those pages follow the eighths.
+- A shape PowerPoint turned holds in `dsp:txXfrm` the turn of its text past its own: 90 degrees
+  with 270, 180 with 180 and 270 with 90 (`zenodo/8181282`), so each text stands upright in the PDF.
 
 `crates/typeslides-text/tests/smartart_lines_probe` lays every node out again by the rule
 (`BodyProperties::face_lines`) against the SmartArt's baselines and as a text box against the

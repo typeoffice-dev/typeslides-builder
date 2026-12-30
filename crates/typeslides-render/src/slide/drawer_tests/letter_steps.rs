@@ -1,15 +1,18 @@
 //! The steps the letters of a slide's text advance by: eighths of a point in a shape, 200ths in a
-//! chart, as PowerPoint 16.114 for Mac set them in its PDF export of the feature deck.
+//! chart and in the drawing of a diagram, as PowerPoint 16.114 for Mac set them in its PDF exports
+//! (`publishing agreements` in 8 pt Arial reaches 76.51 pt from its first letter to its last on a
+//! diagram's node, 77 on eighths).
 
 use typecore_font::AdvanceGrid;
 use typecore_model::held::Held;
 
 use crate::Rendered;
 use crate::render_slide;
+use crate::slide::drawer_tests::diagram::{DRAWING, slide_with};
 use crate::slide::drawer_tests::text::{Fonts, dejavu, para, render, runs, text_shape};
 use crate::test_support::{with_columns, xml};
 
-/// The words of the shape and of the chart.
+/// The words of the shape, of the chart and of the diagram's node.
 const WORDS: &str = "Quarterly, Q1, 12";
 
 /// How far the letters of [`WORDS`] in `drawn` advance, px, with the size they are drawn at.
@@ -54,6 +57,19 @@ fn the_letters_of_a_chart_advance_by_200ths_of_a_point() {
     drawn.title = Some(Box::new(xml(&title)));
     deck.charts[0] = Held::new(chart);
     let drawn = render_slide(&deck, 0, &Fonts::new().options()).expect("a slide");
+    let (own, size) = advances(&drawn);
+    assert!(
+        same(&own, &set(AdvanceGrid::TwoHundredths, size)),
+        "{own:?}"
+    );
+    assert!(!same(&own, &set(AdvanceGrid::Eighths, size)), "{own:?}");
+}
+
+#[test]
+fn the_letters_of_a_diagram_advance_by_200ths_of_a_point() {
+    let fonts = Fonts::new();
+    let words = DRAWING.replace("Text rectangle", WORDS);
+    let drawn = slide_with(Some(&words), &fonts.options());
     let (own, size) = advances(&drawn);
     assert!(
         same(&own, &set(AdvanceGrid::TwoHundredths, size)),

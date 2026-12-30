@@ -1,6 +1,6 @@
 //! The places PowerPoint put letters at in text boxes and in the cells of tables (`readings.json` of
-//! `testing/powerpoint-probes/justified-text`, `line-breaks`, `line-ends` and `text-directions`): every box is laid out
-//! again, its lines have to be PowerPoint's and stand on its baselines, one of its glyphs has to start wherever PowerPoint
+//! `testing/powerpoint-probes/justified-text`, `line-breaks`, `line-ends`, `text-directions`, `cell-spacing` and
+//! `small-capitals`): every box is laid out again, its lines have to be PowerPoint's and stand on its baselines, one of its glyphs has to start wherever PowerPoint
 //! started one, and none may start where PowerPoint started none.
 //!
 //! The faces are PowerPoint for Mac's and macOS's, which this repository may use but not distribute: the trials read them
@@ -16,6 +16,7 @@ use typecore_font::env::REQUIRE_FONTS;
 use typecore_font::{
     CjkPlatform, Kinsoku, PairedTextMeasurer, ScriptFontContext, default_font_mapping,
 };
+use typecore_text::body::{MeasureConstraint, MeasureContext, TextRequest};
 use typecore_text::drawn::{DrawRequest, DrawnBody, DrawnBullet, draw_body};
 use typecore_text::text_block::PX_PER_PT;
 use unicode_normalization::char::is_combining_mark;
@@ -74,7 +75,7 @@ struct Apart {
 }
 
 /// Every box laid out in another way than PowerPoint lays it out.
-const APART: [Apart; 17] = [
+const APART: [Apart; 18] = [
     Apart {
         deck: "justified-text",
         slides: &[(9, 6)],
@@ -220,6 +221,11 @@ const APART: [Apart; 17] = [
         ],
         what: DIRECTIONS,
     },
+    Apart {
+        deck: "small-capitals",
+        slides: &[(4, 6), (5, 2)],
+        what: KERNING,
+    },
 ];
 
 const THAI: &str = "a line of Thai breaks between two words, which takes a dictionary of them";
@@ -227,6 +233,7 @@ const KASHIDAS: &str =
     "the letters of a line with kashidas advance off the grid, and kashidas lie over each other";
 const DIRECTIONS: &str =
     "the order of stretches of text of two directions, their digits and the spaces at their ends";
+const KERNING: &str = "the kerning of two letters of one run at two sizes";
 const FRACTION: &str =
     "the lines of a paragraph read from the right move by what its column is off a whole point";
 const SIZES: &str = "the baseline of a line of two faces at two sizes";
@@ -315,9 +322,51 @@ fn starts_a_glyph(letters: &str) -> impl Iterator<Item = bool> + '_ {
         .map(|(letter, before)| !is_combining_mark(letter) && before != Some(VIRAMA))
 }
 
+/// How high the row of a cell is, in points, whose words make it as high as it is.
+fn row_height(read: &ReadBox, rig: &Rig) -> f64 {
+    let script = ScriptFontContext::empty();
+    let mapping = default_font_mapping();
+    let measurer =
+        PairedTextMeasurer::new(rig.resolver.as_ref(), &script, &mapping, CjkPlatform::MacOs);
+    let mut request = TextRequest::of_body(&read.text_body());
+    request.is_table_cell = true;
+    let insets = request.insets;
+    let [_, _, width, stated] = read.place;
+    let constraint = MeasureConstraint {
+        width: Some(width * PX_PER_PT - insets.left - insets.right),
+        height: None,
+    };
+    let words = MeasureContext::new(Box::new(measurer), Kinsoku::default())
+        .measure_text(&request, constraint)
+        .height;
+    stated.max((words + insets.top + insets.bottom) / PX_PER_PT)
+}
+
+/// How far below the top of its table each of `boxes` stands, in points, for the cells whose lines are measured from
+/// there: under the cells before it in its column.
+fn below_the_tables_top(boxes: &[ReadBox], rig: &Rig) -> Vec<Option<f64>> {
+    let mut column = None;
+    let mut below = 0.0;
+    boxes
+        .iter()
+        .map(|read| {
+            if !read.is_from_table() {
+                return None;
+            }
+            let own = (read.slide, read.place[0].to_bits());
+            if column.replace(own) != Some(own) {
+                below = 0.0;
+            }
+            let top = below;
+            below += row_height(read, rig);
+            Some(top)
+        })
+        .collect()
+}
+
 /// How far the glyphs of a box laid out here start from PowerPoint's at most, in points, or what tells the box from
-/// PowerPoint's.
-fn compare(read: &ReadBox, rig: &Rig) -> Result<f64, String> {
+/// PowerPoint's; `below` as [`below_the_tables_top`] gives it.
+fn compare(read: &ReadBox, below: Option<f64>, rig: &Rig) -> Result<f64, String> {
     let script = ScriptFontContext::empty();
     let mapping = default_font_mapping();
     let measurer =
@@ -336,6 +385,7 @@ fn compare(read: &ReadBox, rig: &Rig) -> Result<f64, String> {
     };
     let ours = lines(&draw_body(&request, &measurer));
     let (left, top) = read.inset();
+    let top = below.map_or(top, |below| -below);
     if ours.len() != read.lines.len() {
         return Err(format!(
             "{} lines, PowerPoint {}",
@@ -392,8 +442,13 @@ fn holds(probe: &str, rig: &Rig) -> Result<(), Failed> {
     let mut held = 0;
     let mut farthest: f64 = 0.0;
     let mut off: BTreeMap<(&str, usize), Vec<String>> = BTreeMap::new();
-    for read in boxes.iter().filter(|read| read.is_laid_out()) {
-        match compare(read, rig) {
+    let below = below_the_tables_top(&boxes, rig);
+    let laid_out = boxes
+        .iter()
+        .zip(below)
+        .filter(|(read, _)| read.is_laid_out());
+    for (read, below) in laid_out {
+        match compare(read, below, rig) {
             Ok(off) => {
                 held += 1;
                 farthest = farthest.max(off);
@@ -468,6 +523,8 @@ fn main() {
         "line-breaks",
         "line-ends",
         "text-directions",
+        "cell-spacing",
+        "small-capitals",
     ]
     .map(|probe| {
         let found = found.clone();

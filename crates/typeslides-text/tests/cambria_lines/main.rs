@@ -54,7 +54,7 @@ fn mixed_line_baselines(m: &dyn TextMeasurer, body: &str, text: f64, size: f64) 
     let calibri = 1.2 * 1950.0 / 2500.0;
     let pitch = 1.2 * text;
     let (above, below) = line.line_box_pt(pitch, text, calibri);
-    let alone = first_baseline_offset_pt(text, line.ascender_ratio(calibri), 1.0, false);
+    let alone = first_baseline_offset_pt(text, line.ascender_ratio(calibri), 1.0);
     let first = line.first_offset_pt(alone, pitch, text, calibri);
     let (text_above, _) = AtomicLine::default().line_box_pt(pitch, text, calibri);
     [

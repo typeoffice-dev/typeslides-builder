@@ -25,7 +25,7 @@ pub(super) const FRAME: &str = concat!(
 
 /// A drawing of one blue rounded rectangle 200 px wide whose text stands on a rectangle
 /// beside it (`content-parts.pptx`'s drawing).
-const DRAWING: &str = concat!(
+pub(super) const DRAWING: &str = concat!(
     r#"<dsp:drawing xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">"#,
     r#"<dsp:spTree><dsp:nvGrpSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/>"#,
     r#"<dsp:sp modelId="{1}"><dsp:nvSpPr><dsp:cNvPr id="5" name="Node"/><dsp:cNvSpPr/></dsp:nvSpPr>"#,
@@ -36,7 +36,7 @@ const DRAWING: &str = concat!(
     r#"</dsp:spTree></dsp:drawing>"#,
 );
 
-fn slide_with(drawing: Option<&str>, options: &RenderOptions<'_>) -> Rendered {
+pub(super) fn slide_with(drawing: Option<&str>, options: &RenderOptions<'_>) -> Rendered {
     render_slide(&deck_with(drawing), 0, options).expect("a slide")
 }
 
@@ -96,6 +96,35 @@ fn a_diagrams_text_stands_on_its_text_rectangle() {
     // The text rectangle runs from 96 + 220 px to 96 + 420 px across the frame.
     for run in &words {
         assert!(run.x > 96.0 + 220.0 && run.x < 96.0 + 420.0, "{run:?}");
+    }
+}
+
+/// The words of a node turn by its shape's turn and that of their rectangle together: those of the
+/// three turned quadrants PowerPoint 16.114 writes for a cycle matrix stand upright, and those that
+/// state no turn of their own turn with their shape.
+#[test]
+fn a_diagrams_words_turn_by_their_shape_and_their_rectangle_together() {
+    let fonts = Fonts::new();
+    for (shape, words, turn) in [
+        ("5400000", r#" rot="-5400000""#, 0.0),
+        ("10800000", r#" rot="10800000""#, 0.0),
+        ("16200000", r#" rot="5400000""#, 0.0),
+        ("5400000", "", 90.0),
+        ("0", r#" rot="2700000""#, 45.0),
+    ] {
+        let turned = DRAWING
+            .replace(
+                r#"<dsp:spPr><a:xfrm>"#,
+                &format!(r#"<dsp:spPr><a:xfrm rot="{shape}">"#),
+            )
+            .replace("<dsp:txXfrm>", &format!("<dsp:txXfrm{words}>"));
+        let drawn = slide_with(Some(&turned), &fonts.options());
+        let runs = runs(&drawn.list.items);
+        assert!(!runs.is_empty(), "the text is drawn");
+        for run in &runs {
+            let off = (run.turn - turn).rem_euclid(360.0);
+            assert!(off.min(360.0 - off) < 1e-6, "{shape} {words}: {run:?}");
+        }
     }
 }
 

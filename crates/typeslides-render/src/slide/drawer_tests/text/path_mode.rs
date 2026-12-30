@@ -2,7 +2,7 @@
 //! missing or that follow their text (its `text/path_mode/mod.rs` tests),
 //! drawn end to end from decks written as XML.
 
-use typecore_draw::{GlyphRun, Item, Paint, PathItem};
+use typecore_draw::{Affine, GlyphRun, Item, Paint, PathItem};
 use typecore_font::BufferFontResolver;
 
 use super::{Fonts, all, colour, dejavu, fill_colour, para, render, render_in, runs, text_shape};
@@ -127,6 +127,52 @@ fn a_bullet_under_the_three_follows_text_flags_is_outlined_from_the_run() {
     let run = bullet(&stated);
     assert_eq!(fill_colour(run), Some(colour("FF0000")));
     assert!((run.size() - size / 2.0).abs() < 1e-9, "{}", run.size());
+}
+
+/// A number beside a bold, slanted and outlined run is drawn as the run is: widened, slanted and
+/// outlined where the face is none of them. A character takes the outline and neither of the
+/// others (`testing/powerpoint-probes/bullet-look`).
+#[test]
+fn a_number_is_widened_slanted_and_outlined_as_its_run_and_a_character_outlined_alone() {
+    let bulleted = |bullet: &str, run: &str| {
+        render(text_shape(
+            "rect",
+            "",
+            &format!(
+                r#"<a:p><a:pPr>{bullet}</a:pPr><a:r><a:rPr lang="en-US" sz="1800" {run}</a:rPr><a:t>x</a:t></a:r></a:p>"#
+            ),
+        ))
+    };
+    let slanted = |drawn: &Rendered, text: &str| {
+        all(drawn).iter().any(|(_, item)| {
+            matches!(item, Item::Group(g) if g.transform != Affine::IDENTITY
+                && matches!(g.items.first(), Some(Item::Glyphs(run)) if run.text() == text))
+        })
+    };
+    let drawn_as = |drawn: &Rendered, text: &str| -> Vec<(bool, bool)> {
+        runs(drawn)
+            .into_iter()
+            .filter(|run| run.text() == text)
+            .map(|run| (run.fill.is_some(), run.stroke.is_some()))
+            .collect()
+    };
+    let number = r#"<a:buAutoNum type="arabicPeriod"/>"#;
+    let character = r#"<a:buChar char="&#8226;"/>"#;
+    let widened = vec![(false, true), (true, false)];
+    let plain = vec![(true, false)];
+
+    let styled = bulleted(number, r#"b="1" i="1">"#);
+    assert_eq!(drawn_as(&styled, "1."), widened);
+    assert!(slanted(&styled, "1.") && slanted(&styled, "x"));
+    let styled = bulleted(character, r#"b="1" i="1">"#);
+    assert_eq!(drawn_as(&styled, "\u{2022}"), plain);
+    assert!(!slanted(&styled, "\u{2022}") && slanted(&styled, "x"));
+
+    let outline = r#"><a:ln w="12700"><a:solidFill><a:srgbClr val="1B2A4A"/></a:solidFill></a:ln>"#;
+    for (bullet, text) in [(number, "1."), (character, "\u{2022}")] {
+        let outlined = bulleted(bullet, outline);
+        assert_eq!(drawn_as(&outlined, text), vec![(true, true)], "{text}");
+    }
 }
 
 /// A deck pinning a face this machine lacks for its bullets and its text

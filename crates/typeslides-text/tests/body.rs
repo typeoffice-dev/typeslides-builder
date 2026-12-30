@@ -7,7 +7,7 @@ use typecore_font::text_model::{
     AutoFit, BodyProperties, Paragraph, ParagraphAlignment, ParagraphProperties, RunProperties,
     SpacingValue, TextBody, TextRun, TextVerticalType, VerticalAnchor, WrapMode,
 };
-use typecore_font::{HeuristicTextMeasurer, Kinsoku};
+use typecore_font::{HeuristicTextMeasurer, Kinsoku, TextMeasurer};
 use typecore_text::autofit::{
     FitFrame, NormalFit, POWERPOINT_RANGES, fit_text, request_with, step,
 };
@@ -146,7 +146,6 @@ fn the_lines_are_place_paragraphss_own() {
             margin_top: insets.top,
             margin_bottom: insets.bottom,
             anchor: BlockAnchor::Centre,
-            is_table_cell: false,
             spc_first_last_para: false,
             face_lines: false,
         },
@@ -255,59 +254,73 @@ fn first_baseline(
 
 /// A frame held at the top and spaced above single puts its first baseline three
 /// quarters of the way down its first line box (PowerPoint 16.113 for Mac: 54.0 pt for
-/// 40 pt at 150 %, Calibri, Arial and MS Gothic alike); a table cell takes half the
-/// leading on top of the single line's baseline instead, so the two part at double.
+/// 40 pt at 150 %, Calibri, Arial and MS Gothic alike).
 #[test]
-fn a_top_held_frame_sits_three_quarters_down_its_box_and_a_cell_does_not() {
+fn a_top_held_frame_sits_three_quarters_down_its_box() {
     let mut ctx = ctx();
     let spacing = 2.0;
     let paragraphs = vec![spaced("One line, spaced double.", spacing)];
     let frame = first_baseline(&mut ctx, &paragraphs, BlockAnchor::Top, false);
-    let cell = first_baseline(&mut ctx, &paragraphs, BlockAnchor::Top, true);
     let three_quarters = 0.75 * 1.2 * spacing * LEADING_SIZE_PT * PX_PER_PT;
     assert!(
         (frame - three_quarters).abs() < 1e-9,
         "{frame} is not {three_quarters}"
     );
-    assert!(
-        (frame - cell).abs() > 1.0,
-        "the cell flag moved nothing: {cell} and {frame}"
-    );
 }
 
-/// A frame held at the middle or the foot sets its first line as the box a frame held
-/// at the top does (`testing/powerpoint-probes/anchored-spacing`), where a table cell
-/// keeps half its leading above the single line's baseline whatever its anchor, so the
-/// two part there too once spaced above single.
+/// A cell sets its first line as a frame does (`testing/powerpoint-probes/cell-spacing`,
+/// `anchored-spacing`): at the top under any spacing, and at the middle and the foot of a
+/// box both are laid out in at once.
 #[test]
-fn a_frame_held_anywhere_sets_its_first_line_as_a_box_and_a_cell_does_not() {
+fn a_cell_sets_its_first_line_as_a_frame_does() {
     let mut ctx = ctx();
-    let paragraphs = vec![spaced("One line, spaced double.", 2.0)];
-    for anchor in [BlockAnchor::Centre, BlockAnchor::Bottom] {
-        let frame = first_baseline(&mut ctx, &paragraphs, anchor, false);
-        let cell = first_baseline(&mut ctx, &paragraphs, anchor, true);
-        assert!(
-            (frame - cell).abs() > 1.0,
-            "{anchor:?}: the cell flag moved nothing: {cell} and {frame}"
-        );
+    for spacing in [0.7, 1.0, 1.5, 2.0] {
+        let paragraphs = vec![spaced("One line.", spacing)];
+        for anchor in [BlockAnchor::Top, BlockAnchor::Centre, BlockAnchor::Bottom] {
+            let frame = first_baseline(&mut ctx, &paragraphs, anchor, false);
+            let cell = first_baseline(&mut ctx, &paragraphs, anchor, true);
+            assert!(
+                (frame - cell).abs() < 1e-9,
+                "{anchor:?} at {spacing}: {cell} and {frame}"
+            );
+        }
     }
 }
 
+/// The words of a cell are as high as they reach: from the top of the first line's box to
+/// the single descent of the last line, however its spacing cuts its box
+/// (`testing/powerpoint-probes/cell-spacing`: at 16 pt and 70 % a line of Arial makes its row
+/// 13.7 pt high, at 200 % 32.4 pt).
 #[test]
-fn at_single_spacing_the_cell_flag_moves_no_baseline() {
+fn a_cells_words_end_at_the_descent_of_their_last_line() {
     let mut ctx = ctx();
-    let paragraphs = vec![paragraph(
-        "One line, spaced single.",
-        LEADING_SIZE_PT,
-        "Arial",
-    )];
-    for anchor in [BlockAnchor::Top, BlockAnchor::Centre, BlockAnchor::Bottom] {
-        let frame = first_baseline(&mut ctx, &paragraphs, anchor, false);
-        let cell = first_baseline(&mut ctx, &paragraphs, anchor, true);
-        assert!(
-            (frame - cell).abs() < 1e-9,
-            "{anchor:?}: {cell} and {frame}"
-        );
+    let single = 1.2 * LEADING_SIZE_PT;
+    for spacing in [0.7, 0.9, 1.0, 1.5, 2.0] {
+        for lines in [1, 3] {
+            let mut words = spaced("Hx", spacing);
+            let line = words.runs[0].clone();
+            for _ in 1..lines {
+                let mut line_break = line.clone();
+                line_break.text = "\n".to_owned();
+                words.runs.extend([line_break, line.clone()]);
+            }
+            let paragraphs = vec![words];
+            let first = first_baseline(&mut ctx, &paragraphs, BlockAnchor::Top, true);
+            let request = TextRequest {
+                is_table_cell: true,
+                ..TextRequest::new(paragraphs.clone(), Pt::new(LEADING_SIZE_PT))
+            };
+            let height = ctx.measure_text(&request, width(300.0)).height / PX_PER_PT;
+            let ratio = HeuristicTextMeasurer.get_ascender_ratio(Some("Arial"), Some("Arial"));
+            let descent = single - LEADING_SIZE_PT * ratio;
+            let steps = (lines - 1) as f64 * spacing * single;
+            let reach = first / PX_PER_PT + steps + descent;
+            // The baseline stands on a whole point, the height is not rounded.
+            assert!(
+                (height - reach).abs() <= 0.5 + 1e-9,
+                "{lines} at {spacing}: {height} and {reach}"
+            );
+        }
     }
 }
 

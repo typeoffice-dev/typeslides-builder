@@ -165,7 +165,7 @@ fn rule_offsets(size: f64, spacing: f64, shares: &[f64]) -> Vec<f64> {
     let mut out = Vec::with_capacity(shares.len());
     for (k, &share) in shares.iter().enumerate() {
         let offset = if k == 0 {
-            first_baseline_offset_pt(size, share, spacing, false)
+            first_baseline_offset_pt(size, share, spacing)
         } else {
             out[k - 1] + below_baseline_pt(size, shares[k - 1], pitch) + pitch
                 - below_baseline_pt(size, share, pitch)

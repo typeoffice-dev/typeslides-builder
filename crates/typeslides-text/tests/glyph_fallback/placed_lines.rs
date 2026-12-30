@@ -41,7 +41,6 @@ fn a_placed_lines_characters_advance_in_the_faces_that_carry_them() {
             margin_top: 0.0,
             margin_bottom: 0.0,
             anchor: BlockAnchor::Top,
-            is_table_cell: false,
             spc_first_last_para: false,
             face_lines: false,
         },

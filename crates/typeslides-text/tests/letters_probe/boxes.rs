@@ -6,7 +6,8 @@ use std::path::Path;
 use serde::Deserialize;
 use typecore_font::text_model::{
     AutoFit, BodyProperties, BulletType, Paragraph, ParagraphAlignment, ParagraphProperties,
-    RunProperties, TabStop, TabStopAlignment, TextBody, TextRun, TextVerticalType, WrapMode,
+    RunProperties, TabStop, TabStopAlignment, TextBody, TextCaps, TextRun, TextVerticalType,
+    VerticalAnchor, WrapMode,
 };
 use typecore_units::{Emu, HundredthPt, Pt};
 
@@ -27,6 +28,9 @@ pub(crate) struct ReadBox {
     inside: String,
     turn: i32,
     paragraphs: Vec<ReadParagraph>,
+    /// `table` for a cell of a row as high as its words make it, whose lines are measured from the top
+    /// of its table and not from that of its own text.
+    from: Option<String>,
     /// The baseline, the letters and their places, a line at a time.
     #[serde(default)]
     pub(crate) lines: Vec<(f64, String, Vec<f64>)>,
@@ -43,6 +47,8 @@ enum Alignments {
 #[derive(Deserialize)]
 struct ReadParagraph {
     runs: Vec<ReadRun>,
+    /// The line spacing, in percent.
+    spacing: Option<f64>,
     #[serde(rename = "marL")]
     margin_left: Option<i64>,
     #[serde(rename = "marR")]
@@ -76,6 +82,7 @@ struct ReadRun {
     spc: Option<i64>,
     kern: Option<i64>,
     baseline: Option<f64>,
+    cap: Option<String>,
     equation: Option<Vec<String>>,
 }
 
@@ -97,6 +104,15 @@ fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
 
 fn percent(text: &str, name: &str) -> Option<f64> {
     Some(attribute(text, name)?.parse::<f64>().ok()? / 100_000.0)
+}
+
+fn caps(name: &str) -> Option<TextCaps> {
+    Some(match name {
+        "none" => TextCaps::None,
+        "small" => TextCaps::Small,
+        "all" => TextCaps::All,
+        _ => return None,
+    })
 }
 
 fn alignment(name: &str) -> Option<ParagraphAlignment> {
@@ -141,6 +157,7 @@ impl ReadRun {
             kern: Some(HundredthPt(self.kern.unwrap_or(1200))),
             char_spacing: self.spc.map(HundredthPt),
             baseline: raised * 100.0,
+            caps: self.cap.as_deref().and_then(caps),
             lang: self.lang.clone(),
             alt_lang: self.alt_lang.clone(),
             ..RunProperties::default()
@@ -169,6 +186,11 @@ impl ReadBox {
     /// The left and the top edge of the box's text, in points from the box's.
     pub(crate) fn inset(&self) -> (f64, f64) {
         (self.insets[0], self.insets[1])
+    }
+
+    /// Whether the lines are measured from the top of the box's table.
+    pub(crate) fn is_from_table(&self) -> bool {
+        self.from.as_deref() == Some("table")
     }
 
     /// The alignment and the direction the box states, to name it by.
@@ -231,6 +253,7 @@ impl ReadBox {
                 margin_right: read.margin_right.map(Emu::new),
                 indent: read.indent.map(Emu::new),
                 rtl: read.rtl.or(self.rtl) == Some(1),
+                line_spacing: read.spacing.map(|percent| percent * 1000.0),
                 east_asian_line_break: read.east_asian_break.map(|v| v == 1),
                 latin_line_break: read.latin_break.map(|v| v == 1),
                 hanging_punctuation: read.hanging.map(|v| v == 1),
@@ -287,6 +310,11 @@ impl ReadBox {
                         .and_then(|n| n.parse().ok())
                         .unwrap_or(0),
                 ),
+                anchor: match attribute(&self.body, "anchor") {
+                    Some("ctr") => VerticalAnchor::Ctr,
+                    Some("b") => VerticalAnchor::B,
+                    _ => VerticalAnchor::T,
+                },
                 anchor_center: attribute(&self.body, "anchorCtr") == Some("1"),
                 vert: TextVerticalType::Horz,
                 ..BodyProperties::default()
