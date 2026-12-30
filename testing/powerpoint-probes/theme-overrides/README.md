@@ -142,10 +142,10 @@ Read from the PDF PowerPoint exports, drawn at 96 dpi, and from the file it save
   14 pt), and a bullet and its indent as stated.
 - The major and the minor face are the same in this deck, so the face a reference with `idx="major"`
   gives is not told.
-- Latin words break at any character, with or without a `cdr:style` and whether the presentation states a
-  default text style or not: at 20 pt in a shape 0.19 of the chart wide, "documentation of unmistakable
+- Latin words stay whole, with or without a `cdr:style` and whether the presentation states a default
+  text style or not: at 20 pt in a shape 0.19 of the chart wide, "documentation of unmistakable
   characteristics" is drawn as "documentati", "on of", "unmistakable", "characteristic", "s" in all four
-  shapes.
+  shapes. A word is divided only where it is wider than a line.
 - They are not kerned: at 20 pt Calibri, AVAVAVAV, ToToToTo and WAWAWAWA are 91.96, 81.04 and 117.47 pt
   wide, the sums of the advances (91.68, 81.17, 117.46), where the font's kerning would make them 85.39,
   74.06 and 111.48.

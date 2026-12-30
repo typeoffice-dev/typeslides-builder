@@ -23,8 +23,8 @@
 //!
 //! The words of a shape over a chart take no style of the master, the presentation or the chart.
 //! PowerPoint 16.114 drew those that state nothing at 11 pt in the theme's minor font, black,
-//! aligned left and unkerned, let a Latin word break at any character, and set level 2 at a left
-//! margin of 36 pt (`testing/powerpoint-probes/theme-overrides`, `words`).
+//! aligned left and unkerned, kept a Latin word whole, and set level 2 at a left margin of 36 pt
+//! (`testing/powerpoint-probes/theme-overrides`, `words`).
 //!
 //! The words of a SmartArt and of a locked canvas take no style of the deck and none of these
 //! (`testing/powerpoint-probes/text-styles`, `diagram` and `canvas`).
@@ -110,7 +110,7 @@ static OVER_CHART: LazyLock<a::TextListStyle> = LazyLock::new(|| {
     let levels: String = (1..=9u32)
         .map(|n| {
             format!(
-                "<a:lvl{n}pPr marL=\"{}\" latinLnBrk=\"1\"><a:defRPr sz=\"1100\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl{n}pPr>",
+                "<a:lvl{n}pPr marL=\"{}\"><a:defRPr sz=\"1100\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl{n}pPr>",
                 plain_margin(n)
             )
         })

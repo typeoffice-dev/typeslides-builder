@@ -159,15 +159,15 @@ fn a_shape_and_a_cell_break_and_kern_words_by_the_style_each_ends_in() {
     }
 }
 
-/// The words of a shape over a chart break at any character and are not kerned, whatever the
-/// presentation's default text style says (PowerPoint 16.114,
-/// `testing/powerpoint-probes/theme-overrides`, `words-breaks`).
+/// The Latin words of a shape over a chart stay whole and are not kerned, whatever the presentation's
+/// default text style says (PowerPoint 16.114, `testing/powerpoint-probes/theme-overrides`,
+/// `words-breaks`).
 #[test]
-fn words_over_a_chart_break_anywhere_and_are_not_kerned() {
+fn words_over_a_chart_stay_whole_and_are_not_kerned() {
     let deck = Fixture {
         slide: sp(2, "", "", Some(&body("", "", ONE_RUN))),
         default_text_style: Some(
-            r#"<a:lvl1pPr latinLnBrk="0"><a:defRPr kern="1200"/></a:lvl1pPr>"#.into(),
+            r#"<a:lvl1pPr latinLnBrk="1"><a:defRPr kern="1200"/></a:lvl1pPr>"#.into(),
         ),
         ..Fixture::default()
     }
@@ -178,7 +178,7 @@ fn words_over_a_chart_break_anywhere_and_are_not_kerned() {
     let chain = scope.shape_text(shape);
     let para = chain.paragraph(&shape.tx_body.as_deref().unwrap().p[0]);
     let run = chain.run_properties(&para, None);
-    assert_eq!(value(&para.latin_ln_brk), Some((true, MEASURED)));
+    assert_eq!(value(&para.latin_ln_brk), None);
     assert_eq!(value(&run.kern), None);
 }
 

@@ -39,10 +39,10 @@ fn drawn_over_a_chart(style: &str, said: &str, map: Option<&str>) -> Vec<Item> {
         rels: Vec::new(),
     };
     let mut deck = with_columns(1, Some(drawing), Vec::new());
-    let master = stated(1400, r#"algn="r""#, r#"i="1""#, "accent2");
+    let master = stated(1400, r#"algn="r" latinLnBrk="1""#, r#"i="1""#, "accent2");
     let master = format!("<p:txStyles><p:otherStyle>{master}</p:otherStyle></p:txStyles>");
     deck.masters[0].master.tx_styles = Some(Box::new(xml(&master)));
-    let presentation = stated(800, r#"algn="ctr""#, r#"b="1""#, "accent3");
+    let presentation = stated(800, r#"algn="ctr" latinLnBrk="1""#, r#"b="1""#, "accent3");
     deck.presentation.default_text_style = Some(Box::new(xml(&format!(
         "<p:defaultTextStyle>{presentation}</p:defaultTextStyle>"
     ))));
@@ -113,21 +113,19 @@ fn words_over_a_chart_take_no_text_style_but_the_built_in_one() {
     }
 }
 
-/// A line is filled to its last letter, with a style of the shape and without one, though the
-/// presentation's default text style keeps Latin words whole.
+/// A line ends behind a whole word, with a style of the shape and without one, though the text
+/// styles of the master and the presentation let a Latin word break at any character.
 #[test]
-fn a_latin_word_over_a_chart_breaks_at_any_character() {
+fn a_latin_word_over_a_chart_stays_whole() {
     const WORD: &str = "documentation";
     let said = said("", "").replace("words", &[WORD; 12].join(" "));
     for style in [String::new(), minor(ACCENT)] {
         let drawn = runs(&drawn_over_a_chart(&style, &said, None));
-        let parts: Vec<&str> = drawn
-            .iter()
-            .flat_map(|run| run.text.split_whitespace())
-            .filter(|part| WORD.starts_with(part) || WORD.ends_with(part))
-            .collect();
-        assert_eq!(parts.concat(), WORD.repeat(12), "{drawn:?}");
-        assert!(parts.iter().any(|part| *part != WORD), "{parts:?}");
+        let of_the_shape: Vec<&Run> = drawn.iter().filter(|r| r.text.contains(WORD)).collect();
+        let words = of_the_shape.iter().flat_map(|r| r.text.split_whitespace());
+        assert_eq!(words.collect::<Vec<_>>(), [WORD; 12], "{drawn:?}");
+        let last = of_the_shape.last().expect("words");
+        assert!(last.y > of_the_shape[0].y + 1.0, "one line: {drawn:?}");
     }
 }
 
