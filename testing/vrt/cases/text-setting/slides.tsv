@@ -1,0 +1,13 @@
+section	key	slide
+text-setting	text-setting/spread-latin	1
+text-setting	text-setting/spread-east-asian	2
+text-setting	text-setting/spread-right-to-left	3
+text-setting	text-setting/directions	4
+text-setting	text-setting/wrapped-directions	5
+text-setting	text-setting/tabs	6
+text-setting	text-setting/long-words	7
+text-setting	text-setting/stacked	8
+text-setting	text-setting/mixed-sizes	9
+text-setting	text-setting/letter-lines	10
+text-setting	text-setting/bent-letters	11
+text-setting	text-setting/leaning-shadows	12

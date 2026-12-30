@@ -5,4 +5,5 @@ feature-deck-no-default-text-style	slides	-	-	tolerance per slide in powerpoint-
 chart-3d	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key
 model3d	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key
 sketched-outlines	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key
+text-setting	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key
 picture-corrections	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key

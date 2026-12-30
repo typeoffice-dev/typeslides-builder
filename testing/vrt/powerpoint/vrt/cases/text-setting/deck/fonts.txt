@@ -1,0 +1,18 @@
+name                                 type              encoding         emb sub uni object ID
+------------------------------------ ----------------- ---------------- --- --- --- ---------
+AAAAAC+ArialMT                       TrueType          WinAnsi          yes yes yes      8  0
+AAAAAE+ArialMT                       TrueType          WinAnsi          yes yes yes     10  0
+AAAAAG+Arial-BoldMT                  TrueType          WinAnsi          yes yes yes     12  0
+AAAAAI+MalgunGothic                  TrueType          WinAnsi          yes yes yes     19  0
+AAAAAK+YuGothic-Regular              TrueType          WinAnsi          yes yes yes     21  0
+AAAAAM+Calibri                       TrueType          WinAnsi          yes yes yes     43  0
+AAAAAO+YuGothic-Regular              TrueType          WinAnsi          yes yes yes     49  0
+AAAAAQ+ArialMT                       TrueType          WinAnsi          yes yes yes     56  0
+AAAAAS+Meiryo                        TrueType          WinAnsi          yes yes yes     58  0
+AAAAAU+Meiryo                        TrueType          WinAnsi          yes yes yes     60  0
+AAAAAW+MalgunGothic                  TrueType          WinAnsi          yes yes yes     62  0
+AAAAAY+TimesNewRomanPSMT             TrueType          WinAnsi          yes yes yes     64  0
+AAAABA+MalgunGothic                  TrueType          WinAnsi          yes yes yes     66  0
+AAAABC+ArialMT                       TrueType          WinAnsi          yes yes yes    110  0
+AAAABE+ArialMT                       TrueType          WinAnsi          yes yes yes    112  0
+AAAABG+ArialMT                       TrueType          WinAnsi          yes yes yes    114  0

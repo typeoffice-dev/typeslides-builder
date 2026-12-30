@@ -251,3 +251,15 @@ sketched-outlines	sketched-outlines/freehand-ellipse-words	5025	1401	edges anti-
 sketched-outlines	sketched-outlines/freehand-picture	70374	429	the picture resampled apart by cairo and vello_cpu over its whole area; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
 sketched-outlines	sketched-outlines/scribble-arc-unfilled	714	248	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
 sketched-outlines	sketched-outlines/scribble-triangle	3138	1310	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
+text-setting	text-setting/bent-letters	14329	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+text-setting	text-setting/directions	24621	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+text-setting	text-setting/leaning-shadows	18427	35	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; strong pixels at an edge of the hard shadows, which typecore-raster moves by whole pixels
+text-setting	text-setting/letter-lines	36580	93	edges and glyphs anti-aliased apart by cairo and vello_cpu; the lines of letters whole pixels wide in typecore-raster and as wide as stated in the SVG
+text-setting	text-setting/long-words	29463	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+text-setting	text-setting/mixed-sizes	15631	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+text-setting	text-setting/spread-east-asian	41644	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+text-setting	text-setting/spread-latin	30737	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+text-setting	text-setting/spread-right-to-left	15622	50	edges and glyphs anti-aliased apart by cairo and vello_cpu; strong pixels where joined Arabic letters lie over one another: their edge covered once for each letter in typecore-raster and once in the SVG
+text-setting	text-setting/stacked	12770	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+text-setting	text-setting/tabs	20743	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+text-setting	text-setting/wrapped-directions	29780	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
