@@ -667,8 +667,8 @@ playback-graphics	s10-k0-t539.png	0	0	bubble-by-series-element: drawn within the
 playback-graphics	s10-k1-t512.png	21059	15140	bubble-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
 playback-graphics	s10-k2-t512.png	21746	15041	bubble-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
 playback-graphics	s10-k3-t512.png	22682	15075	bubble-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s10-k4-t511.png	23139	15178	bubble-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s10-k5-t544.png	23890	15205	bubble-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s10-k4-t511.png	23000	15040	bubble-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s10-k5-t544.png	23751	15067	bubble-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
 playback-graphics	s10-tr-t253.png	31321	18146	bubble-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s10-tr-t516.png	28632	7838	bubble-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s10-tr-t748.png	24274	0	bubble-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
@@ -677,8 +677,8 @@ playback-graphics	s11-k1-t577.png	22574	1562	radar-by-series: the chart as the r
 playback-graphics	s11-k2-t512.png	27041	2780	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
 playback-graphics	s11-k3-t512.png	28636	3223	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
 playback-graphics	s11-k4-t512.png	29857	3782	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s11-tr-t253.png	23959	14552	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s11-tr-t516.png	21578	227	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s11-tr-t253.png	23827	14406	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s11-tr-t516.png	21424	99	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s11-tr-t748.png	17461	0	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s12-k0-t523.png	0	0	stock-by-series: drawn within the movie's compression error
 playback-graphics	s12-k1-t512.png	23182	15768	stock-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
@@ -970,7 +970,7 @@ playback-morph-kinds	s4-tr-t1495.png	15645	6916	morph by object of one text in b
 playback-morph-kinds	s4-tr-t505.png	17303	8720	morph by object of one text in both boxes: its words move and grow one by one, as in PowerPoint; the edges of the glyphs in motion
 playback-morph-kinds	s5-k0-t545.png	12759	4863	still frame: 12759 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
 playback-morph-kinds	s6-k0-t1029.png	9390	1472	still frame: 9390 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
-playback-morph-kinds	s6-tr-t1511.png	25691	5582	morph of one name on elements of different kinds: groups, tables and pictures cross over as PowerPoint draws them; the line that becomes a rectangle takes another outline there, and a shape with nothing but a text grows into the ellipse there and fades in here
+playback-morph-kinds	s6-tr-t1511.png	25695	5591	morph of one name on elements of different kinds: groups, tables and pictures cross over as PowerPoint draws them; the line that becomes a rectangle takes another outline there, and a shape with nothing but a text grows into the ellipse there and fades in here
 playback-morph-kinds	s6-tr-t489.png	211669	11239	morph of one name on elements of different kinds: groups, tables and pictures cross over as PowerPoint draws them; the line that becomes a rectangle takes another outline there, and a shape with nothing but a text grows into the ellipse there and fades in here
 playback-morph-kinds	s6-tr-t984.png	77804	3966	morph of one name on elements of different kinds: groups, tables and pictures cross over as PowerPoint draws them; the line that becomes a rectangle takes another outline there, and a shape with nothing but a text grows into the ellipse there and fades in here
 playback-morph-kinds	s7-k0-t543.png	45236	2925	still frame: 45236 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
