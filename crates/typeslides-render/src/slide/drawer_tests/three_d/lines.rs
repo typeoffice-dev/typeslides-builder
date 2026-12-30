@@ -76,6 +76,20 @@ fn a_raised_line_is_one_with_its_head() {
 }
 
 #[test]
+fn a_line_of_no_width_lies_flat_in_its_scene() {
+    let thinnest = line(0, "4472C4", "");
+    for camera in [FRONT, TURNED] {
+        for geometry in ["line", "bentConnector3", "curvedConnector3"] {
+            let [own, flat] = [raised(40), String::new()]
+                .map(|format| drawn(AT, geometry, &thinnest, &(scene(camera) + &format)));
+            let [x0, y0, x1, y1] = own.extent();
+            assert!(x1 > x0 + 50 && y1 > y0 + 50, "{camera} {geometry}");
+            assert_eq!(own.apart(&flat, 0), 0, "{camera} {geometry}");
+        }
+    }
+}
+
+#[test]
 fn each_stripe_of_a_raised_compound_line_is_a_bar_of_its_own() {
     let double = line(20, "C00000", "").replace("<a:ln ", r#"<a:ln cmpd="dbl" "#);
     let open = drawn(LEVEL, "line", &double, &front());
