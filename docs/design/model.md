@@ -584,7 +584,7 @@ SmartArt의 레이아웃 정의는 노드마다 되풀이하는 식이므로, �
 | 도형 속성(`p:spPr`의 기하, 채우기, 선, 효과, 3D 장면, 3D 서식) | 도형의 `p:spPr` → 도형의 `p:style` 참조가 가리키는 테마 서식 → 짝 슬라이드 레이아웃 개체 틀의 `p:spPr` → 그 `p:style` → 짝 마스터 개체 틀의 `p:spPr` → 그 `p:style`. 기하는 `p:spPr`에서만 찾는다. 채우기와 효과는 처음 찾은 것을 쓰고, 선은 속성마다 따로 찾는다. 참조가 있으면 번호가 0이어도 그 단계에서 탐색을 끝내고, 번호 0은 서식이 없음을 뜻한다. 장면(`a:scene3d`)과 3D 서식(`a:sp3d`)은 저마다 따로 찾는다: `a:effectRef`가 가리키는 효과 스타일이 둘 중 하나만 정하면 나머지는 다음 단계에서 찾고, 번호 0은 둘 다 정하지 않는다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/theme-overrides`) |
 | 본문 속성(`a:bodyPr`) | 속성마다 따로: 도형 → 짝 슬라이드 레이아웃 개체 틀 → 짝 마스터 개체 틀 → XSD 기본값 |
 | 문단 속성 | `a:pPr` → 도형 자신의 목록 스타일(`a:lstStyle`)에서 문단 수준의 `a:lvlNpPr` → 짝 슬라이드 레이아웃 개체 틀의 목록 스타일 → 짝 마스터 개체 틀의 목록 스타일 → 「텍스트 스타일 선택」 행의 스타일 하나. 목록 스타일의 `a:defPPr`는 어느 단계에서도 적용하지 않는다. 도형과 개체 틀의 목록 스타일, 마스터의 제목 스타일, 프레젠테이션 기본 텍스트 스타일에서 측정했고, 측정하지 않은 슬라이드 레이아웃 개체 틀의 목록 스타일과 마스터의 나머지 스타일도 같게 처리한다(`testing/powerpoint-probes/list-style-default`) |
-| 글자 속성 | `a:rPr` → 문단 속성과 같은 순서로 각 단계 `a:lvlNpPr`의 `a:defRPr`. 도형, 짝 슬라이드 레이아웃 개체 틀, 짝 마스터 개체 틀의 `p:style`에 있는 `fontRef`의 글꼴과 색은 저마다 자기 목록 스타일 다음에 찾는다(`testing/powerpoint-probes/theme-overrides`) |
+| 글자 속성 | `a:rPr` → 문단 속성과 같은 순서로 각 단계 `a:lvlNpPr`의 `a:defRPr`. 도형, 짝 슬라이드 레이아웃 개체 틀, 짝 마스터 개체 틀의 `p:style`에 있는 `fontRef`의 글꼴과 색은 저마다 자기 목록 스타일 다음에 찾는다(`testing/powerpoint-probes/theme-overrides`). 글자의 윤곽선과 그림자를 그리는 규칙은 「텍스트」에 있다 |
 | 텍스트 스타일 선택 | 텍스트마다 스타일 하나를 적용한다. 제목 계열 개체 틀(`title`, `ctrTitle`)은 마스터의 `p:titleStyle`, 본문 계열 개체 틀은 `p:bodyStyle`, 표 셀은 `p:otherStyle`이다. 날짜, 바닥글, 슬라이드 번호 개체 틀과 개체 틀이 아닌 모든 도형(텍스트 상자, 그룹 안의 도형, 슬라이드 레이아웃과 마스터의 도형)은 프레젠테이션 기본 텍스트 스타일(`p:defaultTextStyle`)이다. 스타일 요소가 있으면 일부만 적었거나 비어 있어도(`<p:bodyStyle/>`, 언어만 적은 `p:defaultTextStyle`) 그 스타일이 전부이고, 적지 않은 값은 18 pt, 검은색 Arial, 왼쪽 맞춤, 여백 0, 글머리 기호와 커닝 없음, 단어 안에서 줄을 바꾸지 않음이다. 스타일 요소가 없으면 PowerPoint 기본 스타일을 적용한다. 색은 `tx1`, 왼쪽 맞춤이고, 12 pt부터 커닝을 적용하고, 라틴 단어를 글자 단위로 나눈다. 제목은 테마의 주 글꼴 44 pt, 줄 간격 90 %, 글머리 기호 없음이다. 본문은 테마의 부 글꼴로 수준 1~9가 28·24·20·18 pt(4수준부터 18 pt), 글머리 기호 `•`(Arial), 왼쪽 여백 18 + 36·(n − 1) pt에 내어쓰기 18 pt, 앞 간격 10 pt(1수준)·5 pt, 줄 간격 90 %이다. `p:defaultTextStyle`과 `p:otherStyle`은 테마의 부 글꼴 18 pt, 수준 n의 왼쪽 여백 36·(n − 1) pt이다. 내용이 없는 `<p:txStyles/>`는 스타일이 없는 마스터와 같다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/text-styles`). 제목과 본문의 기본 스타일은 PowerPoint가 손상된 마스터를 복구할 때 쓰는 스타일과 같다 |
 | 표 셀의 텍스트 | 개체 틀 단계가 없다: 셀 텍스트 → 표 스타일의 셀 텍스트 서식(`a:tcTxStyle`) → 모든 셀의 글꼴과 색(테마의 부 글꼴, `tx1`) → `p:otherStyle`. `p:otherStyle`이 정한 글꼴과 색은 셀에 적용하지 않는다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/text-styles`) |
 | 테마의 색, 글꼴, 서식 목록 | 색 체계, 글꼴 체계, 서식 체계마다 따로: 슬라이드의 테마 재정의(`a:themeOverride`) → 슬라이드 레이아웃의 테마 재정의 → 마스터의 테마. 슬라이드에 보이는 슬라이드 레이아웃과 마스터의 도형, 배경, 텍스트에도 그 슬라이드에서 찾은 것을 적용한다. 발표자 노트는 발표자 노트의 테마 재정의 → 발표자 노트 마스터의 테마 순이다(`testing/powerpoint-probes/theme-overrides`) |
@@ -631,6 +631,10 @@ SmartArt의 레이아웃 정의는 노드마다 되풀이하는 식이므로, �
   그림이다. 문자(`a:buChar`)는 적힌 글자를 모두 그리며, 글머리 기호가 들여쓰기보다 길면 본문이 그 바로 뒤에서
   시작한다. 빈 문자열이면 `⦁`(U+2981)를 그린다(PowerPoint 16.114에서 측정,
   `testing/powerpoint-probes/bullet-length`).
+- **글자의 윤곽선과 그림자**: 글자의 `a:ln`은 도형의 선과 같은 타입이다. 화면에서는 너비를 정수 픽셀로, PDF에서는
+  정수 포인트로 맞추고, 아무리 가늘어도 1픽셀이나 1 pt로 그린다. 바깥쪽 그림자(`a:outerShdw`)의 배율(`sx`, `sy`)과
+  기울기(`kx`, `ky`)는 글자가 놓인 줄의 상자를 기준으로 적용한다. 계산식은 [architecture.md](architecture.md)의
+  「글자 윤곽선의 너비」, 「글자 그림자의 거리와 흐림」, 「글자 그림자의 배율과 기울기」에 있다.
 - **단**: `numCol`, `spcCol`, `rtlCol`.
 - **자동 맞춤(autofit)**: 없음(`a:noAutofit`), 텍스트 축소(`a:normAutofit`의 `fontScale`과
   `lnSpcReduction`), 도형 크기 조정(`a:spAutoFit`)이다. PowerPoint는 파일에 저장된 축소 비율과
