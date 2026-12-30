@@ -343,7 +343,8 @@ fn a_bodys_insets_anchor_autofit_and_direction_reach_the_request() {
         stated.body_properties.vert = vert;
         assert_eq!(TextRequest::of_body(&stated).flow, flow, "{vert:?}");
     }
-    assert_eq!(request.default_font_size, Pt::new(24.0));
+    // What a run without a size is set at, whatever the others state.
+    assert_eq!(request.default_font_size, Pt::new(18.0));
 
     // A shape that grows to its text states its scales, and they do not apply.
     let grown = TextBody {

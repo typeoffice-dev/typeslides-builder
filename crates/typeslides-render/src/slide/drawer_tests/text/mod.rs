@@ -15,7 +15,7 @@ use typecore_font::{BufferFontResolver, CjkPlatform, FontFace, FontMapping};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 
 use crate::slide::{RenderOptions, Rendered, render_slide};
-use crate::test_support::{Fixture, four_colour_png, pixels_of, rect_shape};
+use crate::test_support::{Fixture, four_colour_png, pixels_of, rect_shape, xml};
 use crate::units::PX_PER_PT;
 
 pub(crate) fn dejavu() -> FontFace {
@@ -258,6 +258,26 @@ fn an_italic_run_in_an_upright_face_is_slanted_about_its_baseline() {
 /// A highlight is a rectangle behind the run's glyphs; an underline a
 /// rectangle over them, its top a whole number of points below the block's
 /// top.
+/// A run nothing gives a size is set at 18 pt, whatever the run before it is set in (PowerPoint 16.114,
+/// `testing/corpus/decks/shapecrawler/015.pptx` slide 1).
+#[test]
+fn a_run_without_a_size_is_set_at_eighteen_points() {
+    let words = concat!(
+        r#"<a:p><a:r><a:rPr lang="en-US" sz="4000"/><a:t>large</a:t></a:r>"#,
+        r#"<a:r><a:rPr lang="en-US"/><a:t>small</a:t></a:r></a:p>"#
+    );
+    let mut deck = Fixture {
+        slide: text_shape("rect", "", words),
+        ..Fixture::default()
+    }
+    .deck();
+    let style = r#"<p:defaultTextStyle><a:lvl1pPr><a:defRPr/></a:lvl1pPr></p:defaultTextStyle>"#;
+    deck.presentation.default_text_style = Some(Box::new(xml(style)));
+    let drawn = render_slide(&deck, 0, &Fonts::new().options()).expect("a slide");
+    let points = runs(&drawn).into_iter().map(|run| run.size() / PX_PER_PT);
+    assert_eq!(points.map(f64::round).collect::<Vec<_>>(), [40.0, 18.0]);
+}
+
 #[test]
 fn a_highlight_lies_under_the_glyphs_and_an_underline_over_them_on_the_point_grid() {
     let drawn = render(text_shape(
