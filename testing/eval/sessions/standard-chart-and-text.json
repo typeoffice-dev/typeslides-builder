@@ -26,9 +26,9 @@
           },
           {
             "file": "deck.tsx",
-            "line": 13,
+            "line": 17,
             "column": 5,
-            "end_line": 13,
+            "end_line": 17,
             "end_column": 5,
             "text": "  <AgendaSlide />\n  "
           }
