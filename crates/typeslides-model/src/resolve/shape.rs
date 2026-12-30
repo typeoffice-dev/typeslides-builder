@@ -152,7 +152,21 @@ impl<'a> Scope<'a> {
     }
 
     fn properties(&self, node: Placed<'a>) -> AppliedShape<'a> {
-        let chain = self.properties_chain(node);
+        self.properties_along(&self.properties_chain(node))
+    }
+
+    /// The shape properties `node` takes where its own `p:spPr` states none: what its `p:style`
+    /// names, then what its paired placeholders give.
+    pub fn inherited_properties(&self, node: Placed<'a>) -> AppliedShape<'a> {
+        let mut chain = self.properties_chain(node);
+        if let Some(own) = chain.first_mut() {
+            own.props = None;
+        }
+        self.properties_along(&chain)
+    }
+
+    /// The shape properties the stages of `chain` give, the nearest first.
+    fn properties_along(&self, chain: &[Stated<'a>]) -> AppliedShape<'a> {
         let geometry = chain.iter().find_map(|at| {
             let geometry = at.props?.choice.as_ref()?;
             Some(Applied::new(geometry, at.source))
@@ -197,7 +211,7 @@ impl<'a> Scope<'a> {
         AppliedShape {
             geometry,
             fill,
-            line: self.line(&chain),
+            line: self.line(chain),
             effects: effects.flatten(),
             scene,
             solid,

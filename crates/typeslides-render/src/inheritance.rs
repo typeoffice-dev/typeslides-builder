@@ -101,6 +101,13 @@ impl<'a> Inheritance<'a> for SlideScope<'a> {
         })
     }
 
+    fn inherited_shape(&self, element: &ElementView<'a>) -> Result<AppliedShape<'a>, RenderError> {
+        match Self::placed(element)? {
+            Placed::Frame(_) => Err(RenderError::ForeignElement(element.kind)),
+            node => Ok(self.scope.inherited_properties(node)),
+        }
+    }
+
     fn is_placeholder(&self, element: &ElementView<'a>) -> Result<bool, RenderError> {
         Ok(Self::placed(element)?.placeholder().is_some())
     }

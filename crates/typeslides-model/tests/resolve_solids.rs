@@ -9,7 +9,7 @@ use typecore_color::Rgb;
 use typecore_model::resolve::{AppliedShape, Effects, Fill, SchemaColor, Source, Themed};
 use typecore_model::schema::a;
 use typeslides_model::deck::Deck;
-use typeslides_model::resolve::{Scope, Taken, stage};
+use typeslides_model::resolve::{Placed, Scope, Taken, stage};
 use typeslides_model::schema::p;
 
 const PH: &str = r#"<p:ph type="body" idx="1"/>"#;
@@ -143,6 +143,32 @@ fn effects_of_its_own_leave_a_shape_its_scene_and_format() {
         placeholder("", &style(0)),
     ] {
         assert_solids(layout.clone(), slide, [Some((3, THEME)); 2]);
+    }
+}
+
+/// What a shape that states a scene and a 3-D format of its own takes without them: its style's,
+/// then its layout placeholder's.
+#[test]
+fn a_shape_takes_what_it_inherits_where_it_states_none_itself() {
+    let own = format!("{SCENE}{SOLID}");
+    let from_layout = Some((9, stage::layout("l")));
+    for (layout, slide, expected) in [
+        (
+            placeholder(&own, ""),
+            placeholder(&own, &style(1)),
+            [Some((1, THEME)), from_layout],
+        ),
+        (
+            placeholder("", &style(2)),
+            placeholder(SCENE, ""),
+            [None, Some((2, THEME))],
+        ),
+        (placeholder("", ""), placeholder(&own, ""), [None, None]),
+    ] {
+        let deck = deck(placeholder("", ""), layout, slide);
+        let scope = Scope::slide(&deck, 0).unwrap();
+        let shape = Placed::Shape(slide_shapes(&deck)[0]);
+        assert_eq!(solids(&scope.inherited_properties(shape)), expected);
     }
 }
 
