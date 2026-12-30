@@ -125,6 +125,11 @@ fn edge(
     let Some(line) = scope.cell_edge(edge) else {
         return Ok(None);
     };
+    // PowerPoint draws a rule as wide as it states, so one of width 0 is
+    // none (`testing/powerpoint-probes/text-outline-width`).
+    if line.width.as_ref().is_some_and(|w| w.value == 0) {
+        return Ok(Some(None));
+    }
     if line.fill.is_some() {
         return Ok(Some(paints.outline(&line)?));
     }

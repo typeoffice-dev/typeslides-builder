@@ -12,8 +12,12 @@ use super::{faded, lerp, unit_to_slide};
 use crate::error::PlaybackError;
 use crate::targets::Rest;
 
-/// `stroke` `width` px wide painted `paint`; `None` when the width is not above zero.
+/// `stroke` `width` px wide painted `paint`; `None` where a line has come to nothing, which one that
+/// states a width of 0 has not: that is the thinnest line there is.
 pub(super) fn widened(stroke: &Stroke, width: f64, paint: Paint) -> Option<Stroke> {
+    if width <= 0.0 && stroke.width() > 0.0 {
+        return None;
+    }
     let mut s = Stroke::new(paint, width)
         .ok()?
         .with_miter_limit(stroke.miter_limit())
@@ -205,7 +209,7 @@ fn one_line(a: Option<&Stroke>, b: Option<&Stroke>) -> bool {
     match (a, b) {
         (None, None) => true,
         (Some(a), Some(b)) => {
-            (a.width() - b.width()).abs() < 1e-6 * a.width()
+            (a.width() - b.width()).abs() <= 1e-6 * a.width()
                 && a.dash == b.dash
                 && a.cap == b.cap
                 && a.join == b.join

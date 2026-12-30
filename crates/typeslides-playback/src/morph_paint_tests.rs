@@ -3,7 +3,8 @@
 //! (`testing/vrt/cases/playback-morph-kinds`).
 
 use typecore_draw::{
-    Clip, Dash, EdgeMode, FillRule, Group, Item, Path, PathBuilder, PathItem, Rect, Stroke,
+    Clip, Coverage, Dash, EdgeMode, FillRule, Group, Item, Path, PathBuilder, PathItem, Rect,
+    Stroke,
 };
 
 use crate::morph_picture_tests::{
@@ -109,6 +110,15 @@ fn two_lines_of_an_outline_that_stays_are_mixed_each_as_it_is() {
     let comes = between(lined(None), lined(Some(line(8.0))));
     assert!(near(comes[96], grey), "{:?}", comes[96]);
     assert!(near(comes[95], WHITE), "{:?}", comes[95]);
+    // Two lines of width 0, the thinnest there is, stay a pixel wide.
+    let thin = || {
+        let mut line = line(0.0);
+        line.coverage = Coverage::Eighths;
+        lined(Some(line))
+    };
+    let thinnest = between(thin(), thin());
+    assert!(near(thinnest[99], grey), "{:?}", thinnest[99]);
+    assert!(near(thinnest[98], WHITE), "{:?}", thinnest[98]);
     // Dashes of 10 px along the upper edge, mixed with the line that has none.
     let mut dashed = line(8.0);
     dashed.dash = Some(Dash::new(vec![10.0, 10.0], 0.0).expect("a dash"));

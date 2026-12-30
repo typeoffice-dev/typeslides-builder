@@ -195,6 +195,23 @@ fn an_own_edge_stating_no_fill_is_black_and_a_no_fill_edge_draws_nothing() {
     assert!(black.iter().all(|s| !(s.from.x == 96.0 && s.to.x == 96.0)));
 }
 
+/// A rule is as wide as it states, so one of width 0 is none, whatever fill it states or leaves
+/// out (`testing/powerpoint-probes/text-outline-width`).
+#[test]
+fn an_edge_of_width_0_draws_nothing() {
+    let red = r#"<a:solidFill><a:srgbClr val="FF0000"/></a:solidFill>"#;
+    let thin = format!(r#"<a:lnL w="1">{red}</a:lnL><a:lnR w="0">{red}</a:lnR><a:lnT w="0"/>"#);
+    let drawn = render(frame_at(
+        (0, 0),
+        &tbl(">", &[96], &[(96, vec![tc("", &tc_pr(&thin))])]),
+    ));
+    let sides = stroked(&drawn, "FF0000");
+    assert_eq!(sides.len(), 1, "the left side");
+    assert!(sides[0].width < 0.001 && sides[0].from.x == 0.0);
+    // The bottom of the grid; no top.
+    assert_eq!(stroked(&drawn, "000000").len(), 1);
+}
+
 /// A style edge naming a theme line (`a:lnRef`) is that line in the
 /// reference's colour.
 #[test]
