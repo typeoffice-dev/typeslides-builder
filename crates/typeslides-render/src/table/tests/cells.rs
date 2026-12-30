@@ -167,38 +167,57 @@ fn a_patterned_cell_tiles_from_the_slides_grid() {
     );
 }
 
-/// PowerPoint 16.114 laid the tiles of a picture in one grid over a table, from the corner of the
-/// table across its cells (`testing/powerpoint-probes/theme-overrides`, `table`).
+/// PowerPoint 16.114 aligned the tiles of a picture in every cell by the cell's own size, from the
+/// corner of the table, in tables read from the left and from the right: tiles aligned at the top
+/// left make one grid over the cells (`testing/powerpoint-probes/theme-overrides`, `tiles`).
 #[test]
-fn a_picture_tiled_in_the_cells_runs_on_from_the_tables_corner() {
-    let tile = r#"<a:blipFill><a:blip r:embed="rIdP"/><a:tile tx="0" ty="0" sx="100000" sy="100000" flip="none" algn="tl"/></a:blipFill>"#;
-    let cell = || tc("", &tc_pr(tile));
-    let rows: Vec<_> = [41, 53].map(|h| (h, vec![cell(), cell()])).into();
-    let slide = frame_at((40, 30), &tbl(">", &[97, 61], &rows));
-    let mut fixture = with_picture(slide);
+fn a_picture_tiled_in_the_cells_is_aligned_by_each_cell_from_the_tables_corner() {
+    let (columns, heights) = ([97, 61], [41, 53]);
     let (rgb, eight) = (png::ColorType::Rgb, png::BitDepth::Eight);
     let picture = encoded_png(20, 10, rgb, eight, &[0; 20 * 10 * 3]);
-    fixture.assets[0].1 = picture;
-    let drawn = render_slide(&fixture.deck(), 0, &RenderOptions::default()).expect("a slide");
-    let mut cells = 0;
-    for (at, item) in everything(&drawn) {
-        let Item::Path(path) = item else { continue };
-        let Some(Paint::Pattern(pattern)) = path.fill.as_ref().map(|fill| &fill.paint) else {
-            continue;
-        };
-        let tile = pattern.tile();
-        let corner = at.then(pattern.transform).apply(Point::new(tile.x, tile.y));
-        let steps = [
-            (corner.x - 40.0) / tile.width,
-            (corner.y - 30.0) / tile.height,
-        ];
-        assert!(
-            steps.iter().all(|s| (s - s.round()).abs() < 1e-6),
-            "{steps:?}"
-        );
-        cells += 1;
+    for (algn, align) in [("tl", (0.0, 0.0)), ("ctr", (0.5, 0.5)), ("br", (1.0, 1.0))] {
+        for props in [">", r#" rtl="1">"#] {
+            let tile = format!(
+                r#"<a:blipFill><a:blip r:embed="rIdP"/><a:tile tx="28575" ty="0" sx="100000" sy="100000" flip="none" algn="{algn}"/></a:blipFill>"#
+            );
+            let cell = || tc("", &tc_pr(&tile));
+            let rows: Vec<_> = heights.map(|h| (h, vec![cell(), cell()])).into();
+            let mut fixture = with_picture(frame_at((40, 30), &tbl(props, &columns, &rows)));
+            fixture.assets[0].1.clone_from(&picture);
+            let options = RenderOptions::default();
+            let drawn = render_slide(&fixture.deck(), 0, &options).expect("a slide");
+            let corners: Vec<_> = everything(&drawn)
+                .into_iter()
+                .filter_map(|(at, item)| match item {
+                    Item::Path(path) => match path.fill.as_ref().map(|fill| &fill.paint) {
+                        Some(Paint::Pattern(pattern)) => {
+                            let tile = pattern.tile();
+                            let corner = Point::new(tile.x, tile.y);
+                            Some((at.then(pattern.transform).apply(corner), tile))
+                        }
+                        _ => None,
+                    },
+                    _ => None,
+                })
+                .collect();
+            let cells = heights.iter().flat_map(|h| columns.map(|w| (w, *h)));
+            assert_eq!(corners.len(), 4);
+            for ((corner, tile), (w, h)) in corners.into_iter().zip(cells) {
+                let first = (
+                    40.0 + align.0 * (w as f64 - tile.width) + 3.0,
+                    30.0 + align.1 * (h as f64 - tile.height),
+                );
+                let steps = [
+                    (corner.x - first.0) / tile.width,
+                    (corner.y - first.1) / tile.height,
+                ];
+                assert!(
+                    steps.iter().all(|s| (s - s.round()).abs() < 1e-6),
+                    "{algn} {props} {w} by {h}: {steps:?}"
+                );
+            }
+        }
     }
-    assert_eq!(cells, 4);
 }
 
 /// A table style whose whole table has a `a:cell3D` with a `bevel` of

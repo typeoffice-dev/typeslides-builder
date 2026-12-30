@@ -153,7 +153,6 @@ pub(crate) fn draw<'a>(
     let sheet = Sheet {
         place: &table_place,
         crisp,
-        size: (grid.width(), grid.height()),
     };
     if let Some(fill) = own.or(styled) {
         let whole = (0.0, 0.0, grid.width(), grid.height());

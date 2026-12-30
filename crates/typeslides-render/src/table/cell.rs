@@ -29,8 +29,6 @@ pub(super) struct Sheet<'c, 'a> {
     pub place: &'c Place<'a>,
     /// True when the table lands axis-aligned on the slide.
     pub crisp: bool,
-    /// The table's width and height in px.
-    pub size: (f64, f64),
 }
 
 /// What one cell is drawn from.
@@ -229,10 +227,10 @@ pub(super) fn face(
             // A pattern in a cell lays its tiles on the slide's grid, as a
             // shape's does.
             to_page: Some(sheet.place.to_page.then(at(x, y))),
-            // PowerPoint 16.114 ran the tiles of a picture on from the table's corner
-            // across its cells, and stretched a picture over each cell
-            // (`testing/powerpoint-probes/theme-overrides`, `table`).
-            tiled_in: Some(Rect::new(-x, -y, sheet.size.0, sheet.size.1)),
+            // PowerPoint 16.114 aligned the tiles of a picture in every cell by the cell's own
+            // size, from the corner of the table, and stretched a picture over each cell
+            // (`testing/powerpoint-probes/theme-overrides`, `tiles` and `table`).
+            tiled_in: Some(Rect::new(-x, -y, w, h)),
         },
         stroke_scale: sheet.place.stroke_scale,
         drawing_defaults: r.drawing_defaults,
