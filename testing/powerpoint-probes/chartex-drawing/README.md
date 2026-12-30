@@ -31,6 +31,7 @@ PowerPoint refuses stops `run.sh`.
 | `dims` | the values as a numeric dimension of type `x` and `y`; a binned histogram at each `intervalClosed` |
 | `titles` | axis titles whose text is a cell's value at the unstated size, 12 and 24 pt, with and without a box; a value title beside a units label; a units label with a size, a box and text of its own; rich titles whose run or `cx:txPr` states a size |
 | `external` | the chart's `cx:externalData` naming a workbook embedded beside it |
+| `lines` | a column chart whose outlines, gridlines and axis lines are 0, 500, 3175, 9525, 12700 and 19050 EMU wide, and a box and whisker chart of 500, 9525 and 19050 (not in `readings.json`: read from the PDF and from the chart saved as a picture) |
 | `risky-offset`, `risky-version`, `risky-fallback` | an axis title's `cx:offset`, the chart space's `version` and `featureList`, and its `fallbackImg`, each beside the slide without it |
 
 ## Results
@@ -54,6 +55,10 @@ on-screen window list stayed empty after each run.
   the category axis the major marks stand at the band bounds and the minor ones at the bounds and
   the bands' middles; on the value axis at every labelled value and at a fifth of the major unit.
   The marks take the axis line's colour and width.
+- **Widths of lines**: outlines, gridlines, axis lines and whiskers are as wide as they state, in the PDF
+  and in a picture alike, where one thinner than a pixel is fainter: at 330 dpi 500 EMU laid down 0.25 px
+  across the line, 3175 EMU 1.25, 9525 3.5, 12700 4.5 and 19050 6.9. A line of `w="0"` is not drawn. The lines of a flat
+  `c:chart` are whole pixels wide instead (`../text-outline-width`).
 - **Gridlines and axis lines**: minor gridlines stating no line draw nothing; stating one, they are
   drawn at a fifth of the major unit (or the stated `minorUnit`). Gridlines and axis lines take the
   line their `cx:spPr` states; an axis line of no fill draws none. Category gridlines stand at the

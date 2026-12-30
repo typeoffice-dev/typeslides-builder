@@ -26,7 +26,7 @@ PowerPoint 16.114 (build 16.114.26101123), macOS 26.6.2.
 
 - A shape's or a connector's line that states no width is drawn at 0.75 pt (the PDF sets
   `9525 w` in the shape's EMU space), the width the format pane shows for it.
-- A line of width 0 is not stroked at all.
-- The PDF states no width for the words' outline in any case, so every case strokes at the PDF's
-  default of 1 pt: the PDF does not settle the words' outline width, and these readings say
-  nothing about it.
+- A line of width 0 is not stroked in the PDF. A picture, and the window, show it one pixel wide
+  (`../text-outline-width`).
+- The words' outline is a whole number of points in the PDF, at least one, so all four cases are 1 pt;
+  `../text-outline-width` reads its width from pictures.

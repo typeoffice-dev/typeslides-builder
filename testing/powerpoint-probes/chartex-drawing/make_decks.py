@@ -26,6 +26,8 @@ the published chartex schema (crates/typecore-model/src/schema/cx).
 - titles: axis titles and units labels whose text is a cell's value (`cx:txData`) at three sizes,
   with and without a box, and rich titles whose run or `cx:txPr` states a size.
 - external: the chart's `cx:externalData` naming a workbook embedded beside it.
+- lines: a column chart whose outlines, gridlines and axis lines are 0 to 1.5 pt wide, and a box and whisker chart of
+  lines of three of the widths.
 - risky-offset, risky-version, risky-fallback: an axis title's `cx:offset`, the chart space's
   `version` and `featureList`, and its `fallbackImg`, which the Open XML SDK's schemas refuse, each
   beside the slide without it.
@@ -493,6 +495,29 @@ def deck_titles():
     return out
 
 
+def deck_lines():
+    out = []
+
+    def grid(width):
+        return f"<cx:majorGridlines>{sp_pr(line='000000', width=width)}</cx:majorGridlines>"
+
+    for width in (0, 500, 3175, 9525, 12700, 19050):
+        line = sp_pr(line="000000", width=width)
+        out.append((f"columns, every line w {width}", column(
+            series=column_series(sppr=sp_pr("FFFFFF", "000000", width)),
+            cat_axis=axis(0, CAT, sppr=line), val_axis=axis(1, VAL, major_grid=grid(width), sppr=line))))
+    for width in (500, 9525, 19050):
+        series = (
+            '<cx:series layoutId="boxWhisker">' + tx_data("Deals") + sp_pr("FFFFFF", "000000", width)
+            + '<cx:dataId val="0"/><cx:layoutPr><cx:visibility meanLine="0" meanMarker="1" nonoutliers="0" '
+            'outliers="1"/><cx:statistics quartileMethod="exclusive"/></cx:layoutPr></cx:series>'
+        )
+        out.append((f"box and whisker, every line w {width}", chart(
+            series, axis(0, '<cx:catScaling gapWidth="1"/>') + axis(1, VAL, major_grid=grid(width)),
+            data_xml=data(["Q1"] * 9 + ["Q2"] * 9, [8, 11, 12, 14, 15, 17, 19, 24, 41, 9, 12, 14, 16, 18, 19, 22, 27, 35]))))
+    return out
+
+
 def deck_risky_offset():
     """An axis title's `cx:offset`, which the Open XML SDK's schemas refuse."""
     grid = "<cx:majorGridlines/>"
@@ -575,6 +600,7 @@ DECKS = {
     "colours": deck_colours,
     "dims": deck_dims,
     "titles": deck_titles,
+    "lines": deck_lines,
     "risky-offset": deck_risky_offset,
     "risky-version": deck_risky_version,
     "risky-fallback": deck_risky_fallback,
