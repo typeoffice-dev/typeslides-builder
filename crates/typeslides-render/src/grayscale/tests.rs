@@ -223,6 +223,8 @@ fn a_gradient_runs_between_the_tones_of_its_ends() {
             scaled: false,
             kind: GradientKind::Linear,
             center: None,
+            start: None,
+            overlays: false,
             tile_rect: None,
             flip: Mirror::default(),
             rotate_with_shape: true,

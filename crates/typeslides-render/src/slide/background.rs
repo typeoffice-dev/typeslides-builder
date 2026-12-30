@@ -267,9 +267,11 @@ fn shade_to_title_rect(
     if !inside {
         return Ok(None);
     }
+    let slide = (0.0, 0.0, width, height);
     let paint = rect_path_pattern(
         &stops,
-        (0.0, 0.0, width, height),
+        slide,
+        slide,
         (left, top, right, bottom),
         Affine::IDENTITY,
     )?;

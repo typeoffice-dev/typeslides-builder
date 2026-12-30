@@ -1,9 +1,10 @@
 //! Placeholders whose chain states no geometry, and sketched outlines.
 
-use typecore_draw::{FillRule, Item, PathEl, PathItem, Primitive};
+use typecore_draw::{FillRule, Filter, Item, Paint, PathEl, PathItem, Primitive};
 
+use super::text::all;
 use crate::slide::{RenderOptions, render_slide};
-use crate::test_support::Fixture;
+use crate::test_support::{Fixture, rect_shape};
 
 /// A title placeholder at 10, 20 px, 300 by 50, stating `geometry` and a fill and a line.
 fn title(geometry: &str, filled: bool) -> String {
@@ -411,4 +412,69 @@ fn a_picture_with_such_a_geometry_draws_nothing() {
     let invalid = drawn(&format!("{SQUARE}<a:close/><a:close/>"));
     assert!(crate::test_support::pictures(&invalid.list.items).is_empty());
     assert_eq!(invalid.undrawn.len(), 1);
+}
+
+/// A gradient of an overlay whose path follows the shape is laid along the outline it covers, and draws
+/// the first of two stops at one place (PowerPoint 16.114, `testing/powerpoint-probes/overlay-blends`,
+/// `overlay-runs`).
+#[test]
+fn an_overlays_path_along_the_shape_follows_its_outline() {
+    let stop = |at: u32, hex: &str| format!(r#"<a:gs pos="{at}"><a:srgbClr val="{hex}"/></a:gs>"#);
+    let stops = [
+        stop(0, "FF0000"),
+        stop(50_000, "00FF00"),
+        stop(50_000, "0000FF"),
+        stop(100_000, "FFFF00"),
+    ]
+    .concat();
+    let path =
+        r#"<a:path path="shape"><a:fillToRect l="50000" t="50000" r="50000" b="50000"/></a:path>"#;
+    let rest = format!(
+        r#"<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst><a:fillOverlay blend="mult"><a:gradFill><a:gsLst>{stops}</a:gsLst>{path}</a:gradFill></a:fillOverlay></a:effectLst>"#
+    );
+    let ellipse =
+        rect_shape(2, (40, 40, 200, 100), "", &rest).replace(r#"prst="rect""#, r#"prst="ellipse""#);
+    let f = Fixture {
+        slide: ellipse,
+        ..Fixture::default()
+    };
+    let drawn = render_slide(&f.deck(), 0, &RenderOptions::default()).expect("a slide");
+    let images = all(&drawn).into_iter().filter_map(|(_, item)| match item {
+        Item::Group(g) => g.filter.as_deref(),
+        _ => None,
+    });
+    let images = images.flat_map(Filter::primitives);
+    let painted = images.filter_map(|primitive| match primitive {
+        Primitive::Image { items } => match items.as_slice() {
+            [Item::Path(path)] => path.fill.as_ref(),
+            _ => None,
+        },
+        _ => None,
+    });
+    let painted: Vec<_> = painted.collect();
+    let [fill] = painted.as_slice() else {
+        panic!("one image, not {painted:?}");
+    };
+    let Paint::Pattern(rings) = &fill.paint else {
+        panic!("rings, not {:?}", fill.paint);
+    };
+    assert_eq!(rings.items.len(), 64);
+    // The last ring but one of the outer half: beyond the two stops, blended from the first of them.
+    let Item::Group(ring) = &rings.items[16] else {
+        panic!("a ring");
+    };
+    let [Item::Path(outline)] = ring.items.as_slice() else {
+        panic!("an outline");
+    };
+    assert!(
+        outline
+            .path
+            .elements()
+            .iter()
+            .any(|e| matches!(e, PathEl::CubicTo(..)))
+    );
+    let Some(Paint::Solid(colour)) = outline.fill.as_ref().map(|f| &f.paint) else {
+        panic!("a colour");
+    };
+    assert_eq!(colour.rgb.b, 0, "{colour:?}");
 }
