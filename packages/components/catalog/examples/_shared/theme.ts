@@ -1,10 +1,12 @@
 // The theme every example and pattern is built with: colors, fonts and formats.
 import type {
+  LevelStyle,
   OfficeStyleSheetProps,
   SlideMasterTextStylesProps,
   TextCharacterPropertiesProps,
   TextListStyleProps,
   TextParagraphPropertiesProps,
+  TextStyles,
 } from "@typeslides/components";
 
 const placeholderColor = { schemeClr: { val: "phClr" as const } };
@@ -56,13 +58,6 @@ const plainText: TextCharacterPropertiesProps = {
   ea: { typeface: "+mn-ea" },
   cs: { typeface: "+mn-cs" },
 };
-const titleText: TextCharacterPropertiesProps = {
-  ...plainText,
-  sz: "44pt",
-  latin: { typeface: "+mj-lt" },
-  ea: { typeface: "+mj-ea" },
-  cs: { typeface: "+mj-cs" },
-};
 
 const plainLevel: TextParagraphPropertiesProps = {
   algn: "l",
@@ -72,14 +67,6 @@ const plainLevel: TextParagraphPropertiesProps = {
   latinLnBrk: false,
   hangingPunct: true,
   defRPr: plainText,
-};
-const bodyLevel: TextParagraphPropertiesProps = {
-  ...plainLevel,
-  indent: "-18pt",
-  lnSpc: { spcPct: { val: "90%" } },
-  spcBef: { spcPts: { val: 500 } },
-  buFont: { typeface: "Arial" },
-  buChar: { char: "•" },
 };
 
 // The levels of the text outside the title and body placeholders. A text style that is stated is
@@ -97,27 +84,75 @@ export const exampleTextLevels: TextListStyleProps = {
   lvl9pPr: { ...plainLevel, marL: "288pt" },
 };
 
-// The master's text styles: its titles, its bodies and the cells of tables.
-export const exampleTextStyles: SlideMasterTextStylesProps = {
-  titleStyle: {
-    lvl1pPr: {
-      ...plainLevel,
-      lnSpc: { spcPct: { val: "90%" } },
-      spcBef: { spcPct: { val: "0%" } },
-      buNone: true,
-      defRPr: titleText,
-    },
+const bodyLevel: LevelStyle = {
+  align: "left",
+  indent: "-18pt",
+  lineSpacing: "90%",
+  spaceBefore: "5pt",
+  bullet: { char: "•", font: "Arial" },
+  size: "18pt",
+  color: { scheme: "tx1" },
+  latin: "+mn-lt",
+  ea: "+mn-ea",
+  cs: "+mn-cs",
+};
+
+// The styles of the master's titles and bodies.
+export const exampleTextStyles: TextStyles = {
+  title: {
+    levels: [
+      {
+        align: "left",
+        lineSpacing: "90%",
+        spaceBefore: "0%",
+        bullet: "none",
+        size: "44pt",
+        color: { scheme: "tx1" },
+        latin: "+mj-lt",
+        ea: "+mj-ea",
+        cs: "+mj-cs",
+      },
+    ],
   },
+  body: {
+    levels: [
+      { ...bodyLevel, marginLeft: "18pt", spaceBefore: "10pt", size: "28pt" },
+      { ...bodyLevel, marginLeft: "54pt", size: "24pt" },
+      { ...bodyLevel, marginLeft: "90pt", size: "20pt" },
+      { ...bodyLevel, marginLeft: "126pt" },
+      { ...bodyLevel, marginLeft: "162pt" },
+      { ...bodyLevel, marginLeft: "198pt" },
+      { ...bodyLevel, marginLeft: "234pt" },
+      { ...bodyLevel, marginLeft: "270pt" },
+      { ...bodyLevel, marginLeft: "306pt" },
+    ],
+  },
+};
+
+// What `textStyles` has no prop for: whole Latin words, kerned from 12 pt, on every level.
+const wholeWords: TextParagraphPropertiesProps = {
+  defTabSz: "72pt",
+  rtl: false,
+  eaLnBrk: true,
+  latinLnBrk: false,
+  hangingPunct: true,
+  defRPr: { kern: 1200 },
+};
+
+// What the master states beside `exampleTextStyles`: the rest of its titles and bodies, and the
+// text of table cells.
+export const exampleOtherStyles: SlideMasterTextStylesProps = {
+  titleStyle: { lvl1pPr: wholeWords },
   bodyStyle: {
-    lvl1pPr: { ...bodyLevel, marL: "18pt", spcBef: { spcPts: { val: 1000 } }, defRPr: { ...plainText, sz: "28pt" } },
-    lvl2pPr: { ...bodyLevel, marL: "54pt", defRPr: { ...plainText, sz: "24pt" } },
-    lvl3pPr: { ...bodyLevel, marL: "90pt", defRPr: { ...plainText, sz: "20pt" } },
-    lvl4pPr: { ...bodyLevel, marL: "126pt" },
-    lvl5pPr: { ...bodyLevel, marL: "162pt" },
-    lvl6pPr: { ...bodyLevel, marL: "198pt" },
-    lvl7pPr: { ...bodyLevel, marL: "234pt" },
-    lvl8pPr: { ...bodyLevel, marL: "270pt" },
-    lvl9pPr: { ...bodyLevel, marL: "306pt" },
+    lvl1pPr: wholeWords,
+    lvl2pPr: wholeWords,
+    lvl3pPr: wholeWords,
+    lvl4pPr: wholeWords,
+    lvl5pPr: wholeWords,
+    lvl6pPr: wholeWords,
+    lvl7pPr: wholeWords,
+    lvl8pPr: wholeWords,
+    lvl9pPr: wholeWords,
   },
   otherStyle: exampleTextLevels,
 };

@@ -1,7 +1,7 @@
 // The default master on a 4:3 slide (25.4 cm by 19.05 cm): the slide layouts of the new deck's
 // master, their frames narrowed to the slide.
 import { Layout, Master, Shape, Theme } from "@typeslides/components";
-import { defaultTextStyles, defaultTheme } from "./theme";
+import { defaultOtherStyles, defaultTextStyles, defaultTheme } from "./theme";
 
 const title = { x: "0.95cm", y: "0.76cm", width: "23.5cm", height: "3.18cm" } as const;
 const body = { x: "0.95cm", y: "4.45cm", width: "23.5cm", height: "12.6cm" } as const;
@@ -10,7 +10,7 @@ const right = { x: "12.9cm", y: "4.45cm", width: "11.55cm", height: "12.6cm" } a
 
 export function DefaultMaster() {
   return (
-    <Master id="default" txStyles={defaultTextStyles}>
+    <Master id="default" textStyles={defaultTextStyles} txStyles={defaultOtherStyles}>
       <Theme {...defaultTheme} />
       <Shape key="title" placeholder={{ type: "title" }} frame={title} />
       <Shape key="body" placeholder={{ type: "body", idx: 1 }} frame={body} />

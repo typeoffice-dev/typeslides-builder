@@ -1,7 +1,7 @@
 // The default master a new deck starts from: the catalog's example master, its slide layouts
 // named after their type: title, obj, twoObj, secHead, titleOnly, blank, picTx.
 import { Layout, Master, Shape, Theme } from "@typeslides/components";
-import { defaultTextStyles, defaultTheme } from "./theme";
+import { defaultOtherStyles, defaultTextStyles, defaultTheme } from "./theme";
 
 const title = { x: "1.27cm", y: "0.76cm", width: "31.33cm", height: "3.18cm" } as const;
 const body = { x: "1.27cm", y: "4.45cm", width: "31.33cm", height: "12.6cm" } as const;
@@ -10,7 +10,7 @@ const right = { x: "17.2cm", y: "4.45cm", width: "15.4cm", height: "12.6cm" } as
 
 export function DefaultMaster() {
   return (
-    <Master id="default" txStyles={defaultTextStyles}>
+    <Master id="default" textStyles={defaultTextStyles} txStyles={defaultOtherStyles}>
       <Theme {...defaultTheme} />
       <Shape key="title" placeholder={{ type: "title" }} frame={title} />
       <Shape key="body" placeholder={{ type: "body", idx: 1 }} frame={body} />

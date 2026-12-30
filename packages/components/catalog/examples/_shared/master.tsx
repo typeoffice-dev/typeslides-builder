@@ -2,7 +2,7 @@
 // their type, so a slide names the kind of layout it needs: title, obj, twoObj, secHead,
 // titleOnly, blank, picTx.
 import { Layout, Master, Shape, Theme } from "@typeslides/components";
-import { exampleTextStyles, exampleTheme } from "./theme";
+import { exampleOtherStyles, exampleTextStyles, exampleTheme } from "./theme";
 
 const title = { x: "1.27cm", y: "0.76cm", width: "31.33cm", height: "3.18cm" } as const;
 const body = { x: "1.27cm", y: "4.45cm", width: "31.33cm", height: "12.6cm" } as const;
@@ -11,7 +11,7 @@ const right = { x: "17.2cm", y: "4.45cm", width: "15.4cm", height: "12.6cm" } as
 
 export function ExampleMaster() {
   return (
-    <Master id="example" txStyles={exampleTextStyles}>
+    <Master id="example" textStyles={exampleTextStyles} txStyles={exampleOtherStyles}>
       <Theme {...exampleTheme} />
       <Shape key="title" placeholder={{ type: "title" }} frame={title} />
       <Shape key="body" placeholder={{ type: "body", idx: 1 }} frame={body} />
