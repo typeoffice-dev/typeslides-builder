@@ -170,12 +170,19 @@ fn the_background_and_the_outline_of_a_diagram_stand_outside_its_scene() {
     assert_box(line[0].bounds, FRAMED);
     // The background is the first thing the frame draws and the outline the last.
     let order: Vec<String> = fills(items).iter().map(hex).collect();
-    let at = order.iter().position(|c| c == "FFF2A8").expect("a ground");
-    assert!(at <= 1 && order.len() > at + 2, "{order:?}");
-    let last = all(&slide)
-        .into_iter()
-        .rfind(|(_, i)| matches!(i, Item::Path(_)));
-    assert!(matches!(last, Some((_, Item::Path(p))) if p.stroke.is_some()));
+    assert_eq!(order, ["FFFFFF", "FFF2A8"], "the page and the ground");
+    let drawn = all(&slide);
+    let shapes = drawn
+        .iter()
+        .filter(|(_, item)| matches!(item, Item::Warp(_)));
+    assert_eq!(shapes.count(), 2);
+    let of = |found: &dyn Fn(&Item) -> bool| drawn.iter().rposition(|(_, item)| found(item));
+    let shape = drawn
+        .iter()
+        .position(|(_, item)| matches!(item, Item::Warp(_)));
+    assert!(of(&|item| matches!(item, Item::Path(p) if p.fill.is_some())) < shape);
+    let outline = of(&|item| matches!(item, Item::Path(p) if p.stroke.is_some()));
+    assert!(outline > of(&|item| matches!(item, Item::Warp(_))));
 }
 
 /// The colours of `slide`'s shadows, one for each that is cast.

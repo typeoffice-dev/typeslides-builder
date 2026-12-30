@@ -3,12 +3,12 @@
 use crate::slide::{RenderOptions, Rendered, render_slide};
 use crate::test_support::{Fixture, rect_shape};
 use typecore_draw::{
-    Affine, DisplayList, EdgeMode, Item, LineJoin, Paint, PathEl, PathItem, Primitive, Rect,
+    Affine, DisplayList, EdgeMode, Item, Paint, PathEl, PathItem, PlaneOutline, PlanePaint,
+    Primitive, Rect,
 };
-use typecore_render::effects::items_bbox;
 use typecore_render::test_support::drawn::colour;
 
-use super::{Pixels, frame, shape, solid_fill};
+use super::{Pixels, frame, shape, solid_fill, solid_in};
 
 const GREY: &str = r#"<a:solidFill><a:srgbClr val="808080"/></a:solidFill>"#;
 
@@ -69,7 +69,7 @@ fn scene_3d_lights_the_shape() {
     // Give it a bevel and the rig's direction reaches the drawing.
     let bevel = r#"<a:sp3d><a:bevelT/></a:sp3d>"#;
     let lit = scene("tl", bevel);
-    assert!(has_gradient(&lit.list));
+    assert!(solid_in(&lit.list.items).is_some());
     assert_ne!(
         lit.list,
         scene("b", bevel).list,
@@ -107,18 +107,19 @@ fn an_extrusion_seen_from_an_angle_draws_its_sides() {
     let drawn = render(
         r#"<a:scene3d><a:camera prst="obliqueTopLeft"/><a:lightRig rig="threePt" dir="t"/></a:scene3d><a:sp3d extrusionH="457200"/>"#,
     );
-    let rounded = every(&drawn.list).iter().any(|i| match i {
-        Item::Path(p) => p.stroke.as_ref().is_some_and(|s| s.join == LineJoin::Round),
-        _ => false,
-    });
-    assert!(rounded, "{:?}", drawn.list.items);
+    let solid = solid_in(&drawn.list.items).expect("a solid");
+    assert_eq!(
+        solid.planes().len(),
+        3,
+        "its face, its left side and its top"
+    );
     assert!(drawn.not_drawn.is_empty(), "{:?}", drawn.not_drawn);
 }
 
 #[test]
 fn a_scene_naming_a_camera_rotation_turns_the_face() {
     let drawn = render(
-        r#"<a:scene3d><a:camera prst="orthographicFront"><a:rot lat="600000" lon="1200000" rev="0"/></a:camera><a:lightRig rig="threePt" dir="t"/></a:scene3d><a:sp3d><a:bevelT/></a:sp3d>"#,
+        r#"<a:scene3d><a:camera prst="orthographicFront"><a:rot lat="600000" lon="1200000" rev="0"/></a:camera><a:lightRig rig="threePt" dir="t"/></a:scene3d>"#,
     );
     let Item::Group(shape) = &drawn.list.items[1] else {
         panic!("the shape's group: {:?}", drawn.list.items);
@@ -164,7 +165,7 @@ fn a_legacy_camera_is_drawn_as_measured() {
             "{camera}: {:?}",
             drawn.approximated
         );
-        assert!(has_lit_face(&drawn.list));
+        assert!(solid_in(&drawn.list.items).is_some());
     }
 }
 
@@ -334,17 +335,22 @@ fn a_clear_shape_is_drawn_translucent_with_its_extrusion_colour() {
     let drawn = render(
         r#"<a:scene3d><a:camera prst="orthographicFront"><a:rot lat="2400000" lon="0" rev="0"/></a:camera><a:lightRig rig="threePt" dir="t"/></a:scene3d><a:sp3d prstMaterial="clear" extrusionH="914400"><a:extrusionClr><a:srgbClr val="FF0000"/></a:extrusionClr></a:sp3d>"#,
     );
-    let red_sides = every(&drawn.list)
-        .iter()
-        .filter(|i| match i {
-            Item::Path(p) => matches!(
-                p.fill.as_ref().map(|f| &f.paint),
-                Some(Paint::Solid(c)) if c.rgb.r > 150 && c.rgb.g < 60 && c.alpha < 1.0
-            ),
-            _ => false,
-        })
-        .count();
-    assert!(red_sides > 0);
+    let solid = solid_in(&drawn.list.items).expect("a solid");
+    let sides = solid.planes().iter().filter_map(|plane| match plane.paint {
+        PlanePaint::Colour(c) => {
+            let shades = plane.shading.map(|shading| &solid.shades()[shading.shades]);
+            shades.map(|shades| shades.all()[0].1.apply(c))
+        }
+        PlanePaint::Drawing => None,
+    });
+    let sides: Vec<_> = sides.collect();
+    assert_eq!(sides.len(), 2, "one before the face and one behind it");
+    assert!(
+        sides
+            .iter()
+            .any(|c| c.rgb.r > 150 && c.rgb.g < 60 && c.alpha < 1.0),
+        "{sides:?}"
+    );
 }
 
 #[test]
@@ -379,26 +385,11 @@ fn a_domed_disc_keeps_every_bevel_strip_inside_it() {
     assert!(strips >= 170, "{strips}");
 }
 
-/// Whether `item` paints a face: a lit group (its filter a component
-/// transfer) or its colour across it (one path filled with a gradient).
-fn paints_face(item: &Item) -> bool {
-    match item {
-        Item::Group(inner) => inner.filter.as_ref().is_some_and(|f| {
-            f.primitives()
-                .iter()
-                .any(|p| matches!(p, Primitive::ComponentTransfer { .. }))
-        }),
-        Item::Path(p) => matches!(p.fill.as_ref().map(|f| &f.paint), Some(Paint::Linear(_))),
-        _ => false,
-    }
-}
-
 #[test]
 fn a_projected_translucent_face_stops_at_its_bevel() {
     // A bevel lies over the slide, not over the face, under a perspective
-    // camera and from behind as straight on: the face drawn as its
-    // projected outline is the outline inset by the bevel, so a
-    // translucent band is not covered twice.
+    // camera and from behind as straight on: the face ends at the outline
+    // inset by the bevel, so a translucent band is not covered twice.
     let cases = [
         (
             r#"<a:camera prst="perspectiveFront"><a:rot lat="1200000" lon="1800000" rev="0"/></a:camera>"#,
@@ -416,21 +407,19 @@ fn a_projected_translucent_face_stops_at_its_bevel() {
         let clear = render(&xml);
         // The bevel is 20 pt wide (26.7 px) on a 200 by 120 px face: the
         // lit face lies well inside the drawing's box.
-        let all = items_bbox(&clear.list.items).expect("a drawing");
-        let faces: Vec<Rect> = every(&clear.list)
-            .iter()
-            .filter_map(|i| match i {
-                Item::Group(g) if paints_face(i) => items_bbox(&g.items),
-                _ => None,
-            })
-            .collect();
-        assert!(!faces.is_empty(), "{camera}");
-        for face in faces {
-            assert!(
-                face.width < all.width - 30.0 && face.height < all.height - 30.0,
-                "{camera}: {face:?} in {all:?}"
-            );
-        }
+        let solid = solid_in(&clear.list.items).expect("a solid");
+        let boxed = |outline: &PlaneOutline| Rect::covering(outline.polygons().flatten().copied());
+        let faces = solid.planes().iter().map(|plane| &plane.outline);
+        let faces = faces.filter(|outline| matches!(outline, PlaneOutline::Polygons(_)));
+        let faces: Vec<Rect> = faces.filter_map(boxed).collect();
+        let [face] = faces[..] else {
+            panic!("{camera}: {faces:?}");
+        };
+        let all = solid.bounds().expect("planes");
+        assert!(
+            face.width < all.width - 30.0 && face.height < all.height - 30.0,
+            "{camera}: {face:?} in {all:?}"
+        );
     }
 }
 

@@ -1,7 +1,7 @@
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
-    Affine, DisplayList, FaceRef, Fill, FillRule, GlyphRun, LinearGradient, Path, PathItem, Point,
-    Rect, Spread, Stroke,
+    Affine, DisplayList, FaceRef, Fill, FillRule, GlyphRun, LinearGradient, Path, PathItem, Plane,
+    PlaneOutline, PlanePaint, Point, Rect, Sight, Solid, Spread, Stroke, Warp,
 };
 use typecore_render::fill::stops::gradient_stops;
 use typecore_render::spec::fill::{GradientKind, GradientSpec, Mirror, Stop};
@@ -156,6 +156,25 @@ fn filled(colour: u32, (x, y, width, height): (f64, f64, f64, f64)) -> Item {
     Item::Path(PathItem::filled(path, solid(colour)))
 }
 
+/// A run of words in `colour` from `x` on over a solid of its own, whose sides are `side`.
+fn raised_words(colour: u32, x: f64, side: u32) -> Item {
+    let area = Rect::new(x, 10.0, 10.0, 12.0);
+    let plane = |paint, near| Plane {
+        outline: PlaneOutline::Quad(area.corners()),
+        sight: Sight::lying([0.0, 0.0, near]),
+        paint,
+        shading: None,
+        beneath: false,
+    };
+    let planes = vec![
+        plane(PlanePaint::Drawing, 0.0),
+        plane(PlanePaint::Colour(rgb(side)), -1.0),
+    ];
+    let solid = Solid::new(planes, Vec::new()).expect("a solid");
+    let drawing = Group::new(vec![words(colour, x)]);
+    Item::Warp(Warp::over(drawing, area, solid).expect("words over it"))
+}
+
 /// The greys of `item`'s paints in grayscale, an element of `mode`.
 fn greys_of(item: Item, mode: Option<BlackWhiteMode>) -> Vec<u8> {
     let shown = Shown::Shape(mode.as_ref());
@@ -206,6 +225,24 @@ fn a_hidden_shapes_words_are_printed_in_grayscale_alone() {
     let bare = filled(0x4472C4, (0.0, 0.0, 50.0, 50.0));
     let printed = element(bare, ColourMode::Grayscale, shown, false);
     assert_eq!(printed.expect("toned"), None);
+}
+
+/// Words raised in a scene of their own are words: each run prints by what it lies on and is no
+/// ground for the next, the sides that state a colour take the tone of a shadow, and a hidden shape
+/// keeps them.
+#[test]
+fn words_with_a_depth_of_their_own_print_as_words() {
+    let shape = |ground: Option<Item>| {
+        let runs = [10.0, 30.0].map(|x| raised_words(0x70AD47, x, 0xC00000));
+        let body = Item::Group(Group::new(runs.into()));
+        Item::Group(Group::new(ground.into_iter().chain([body]).collect()))
+    };
+    let ground = || Some(filled(0x4472C4, (0.0, 0.0, 50.0, 50.0)));
+    assert_eq!(greys_of(shape(None), None), [0x00, 0x29, 0x00, 0x29]);
+    let over = greys_of(shape(ground()), Some(BlackWhiteMode::Black));
+    assert_eq!(over, [0x00, 0x99, 0x00, 0x99, 0x00]);
+    let hidden = greys_of(shape(ground()), Some(BlackWhiteMode::Hidden));
+    assert_eq!(hidden, [0x99, 0x29, 0x99, 0x29]);
 }
 
 /// A gradient from C00000 to 0070C0 prints from 292929 to 5E5E5E by the easing of two stops, and
@@ -265,7 +302,8 @@ fn a_highlight_is_the_ground_of_its_run_alone() {
     assert_eq!(greys_of(shape, None), [0xED, 0x12, 0x12, 0x00, 0x00]);
 }
 
-/// The paints of the drawn slide's items, in order, groups opened.
+/// The paints of the drawn slide's items, in order, groups opened: of a solid what lies over it,
+/// then the colours its planes have of their own.
 fn paints(items: &[Item], out: &mut Vec<(bool, ResolvedColor)>) {
     for item in items {
         match item {
@@ -283,7 +321,17 @@ fn paints(items: &[Item], out: &mut Vec<(bool, ResolvedColor)>) {
                 }
             }
             Item::Group(g) => paints(&g.items, out),
-            _ => {}
+            Item::Warp(warp) => {
+                paints(&warp.source().items, out);
+                if let Surface::Solid(solid) = warp.surface() {
+                    let own = solid.planes().iter().filter_map(|plane| match plane.paint {
+                        PlanePaint::Colour(c) => Some((true, c)),
+                        PlanePaint::Drawing => None,
+                    });
+                    out.extend(own);
+                }
+            }
+            Item::Picture(_) => {}
         }
     }
 }
@@ -443,12 +491,13 @@ fn a_shape_in_a_scene_takes_its_tone_before_it_is_lit() {
         assert!(white.contains(&(false, 0x00)), "{mode}: {white:?}");
         assert!(shades.iter().any(|g| *g < 0x80), "{mode}: {shades:?}");
         assert!(shades.contains(&0xFF), "{mode}: {shades:?}");
-        let (sides, _) = drawn(&block, mode, colour);
-        assert!(sides.contains(&(true, 0x00)), "{mode}: {sides:?}");
-        assert!(sides.contains(&(false, 0x00)), "{mode}: {sides:?}");
+        // The face, its line, and the two sides the camera sees.
+        let (block, _) = drawn(&block, mode, colour);
+        let black = (true, 0x00);
+        assert_eq!(block, [(true, 0xFF), black, black, black], "{mode}");
     }
-    let (grey_block, _) = drawn(&block, "", ColourMode::Grayscale);
-    assert!(!grey_block.contains(&(false, 0x00)), "{grey_block:?}");
+    let (block, _) = drawn(&block, "", ColourMode::Grayscale);
+    assert!(block.iter().all(|(_, grey)| *grey != 0x00), "{block:?}");
 }
 
 /// The colours flooded in the filters of `items`, in order, groups opened.

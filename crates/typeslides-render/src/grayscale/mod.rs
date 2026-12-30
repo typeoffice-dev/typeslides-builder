@@ -320,9 +320,15 @@ fn walk(item: &mut Item, rules: Rules, filled: bool) -> Result<(), RenderError> 
         }
         Item::Group(g) => within(g, rules, filled)?,
         Item::Warp(w) => {
-            let rules = match w.surface() {
+            let rules = match w.surface_mut() {
                 Surface::Sheet(_) => Rules::all(rules.words(filled)),
-                Surface::Solid(_) => rules,
+                Surface::Solid(solid) => {
+                    // What the drawing does not cover of a solid in one mode with its words.
+                    if !rules.is_lit {
+                        *solid = solid.toned(|colour| rules.shadow.of(colour));
+                    }
+                    rules
+                }
             };
             within(w.source_mut(), rules, filled)?;
         }

@@ -6,7 +6,9 @@ mod pictures;
 mod placement;
 mod slide;
 mod styles;
+mod turned;
 
+use typecore_draw::{Item, Solid, Surface};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 
 use crate::grayscale::ColourMode;
@@ -106,20 +108,41 @@ fn quarters() -> Vec<u8> {
     encoded_png(w, h, png::ColorType::Rgba, png::BitDepth::Eight, &bytes)
 }
 
-/// The pixels of a slide, one to a px.
+/// The first solid among `items`, groups opened.
+fn solid_in(items: &[Item]) -> Option<&Solid> {
+    items.iter().find_map(|item| match item {
+        Item::Group(group) => solid_in(&group.items),
+        Item::Warp(warp) => match warp.surface() {
+            Surface::Solid(solid) => Some(solid),
+            Surface::Sheet(_) => None,
+        },
+        Item::Path(_) | Item::Glyphs(_) | Item::Picture(_) => None,
+    })
+}
+
+/// The pixels of a slide.
 struct Pixels {
     width: usize,
     bytes: Vec<u8>,
 }
 
 impl Pixels {
-    /// A slide of `elements` over the white of its page.
+    /// A slide of `elements` over the white of its page, one pixel to a px.
     fn of(elements: &str) -> Self {
         Self::seen(elements, None, ColourMode::Colour)
     }
 
     /// The same in `colour`, in a theme of the format scheme `styles`.
     fn seen(elements: &str, styles: Option<String>, colour: ColourMode) -> Self {
+        Self::drawn(elements, styles, colour, 1.0)
+    }
+
+    /// The slide [`Pixels::of`] draws, `scale` pixels to a px.
+    fn scaled(elements: &str, scale: f64) -> Self {
+        Self::drawn(elements, None, ColourMode::Colour, scale)
+    }
+
+    fn drawn(elements: &str, styles: Option<String>, colour: ColourMode, scale: f64) -> Self {
         let deck = Fixture {
             slide: elements.to_owned(),
             fmt_scheme: styles,
@@ -138,7 +161,7 @@ impl Pixels {
         };
         let slide = render_slide(&deck, 0, &options).expect("a slide");
         let drawn =
-            typecore_raster::render(&slide.list, slide.faces.as_slice(), 1.0).expect("pixels");
+            typecore_raster::render(&slide.list, slide.faces.as_slice(), scale).expect("pixels");
         Self {
             width: drawn.width() as usize,
             bytes: drawn.premultiplied().to_vec(),

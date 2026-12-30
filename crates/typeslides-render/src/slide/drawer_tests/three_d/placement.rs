@@ -4,7 +4,7 @@
 
 use std::slice;
 
-use typecore_draw::{Affine, Item, Rect};
+use typecore_draw::{Affine, Item, Rect, Surface};
 
 use crate::slide::drawer_tests::text::Fonts;
 use crate::slide::{RenderOptions, render_slide};
@@ -229,7 +229,8 @@ fn drawn_text(shape: &str) -> (Rect, bool) {
 fn lit(item: &Item) -> bool {
     match item {
         Item::Group(g) => g.filter.is_some() || g.items.iter().any(lit),
-        _ => false,
+        Item::Warp(warp) => matches!(warp.surface(), Surface::Solid(_)),
+        Item::Path(_) | Item::Glyphs(_) | Item::Picture(_) => false,
     }
 }
 

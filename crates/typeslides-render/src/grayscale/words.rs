@@ -2,7 +2,7 @@
 //! a line of words holds, beside its glyphs, the highlight under a run and the lines drawn under
 //! and through one.
 
-use typecore_draw::{Affine, GlyphRun, Item, Rect, Surface};
+use typecore_draw::{Affine, GlyphRun, Item, Rect, Surface, Warp};
 use typecore_render::error::RenderError;
 
 use super::{Rules, paint};
@@ -36,6 +36,21 @@ pub(super) fn are_in(items: &[Item]) -> bool {
     items.iter().any(|item| runs_of(item).is_some())
 }
 
+/// Whether `warp` draws words: along a path, or as solids of their own.
+fn is_words(warp: &Warp) -> bool {
+    fn holds(items: &[Item]) -> bool {
+        items.iter().any(|item| match item {
+            Item::Glyphs(_) => true,
+            Item::Group(g) => holds(&g.items),
+            Item::Path(_) | Item::Picture(_) | Item::Warp(_) => false,
+        })
+    }
+    match warp.surface() {
+        Surface::Sheet(_) => true,
+        Surface::Solid(_) => holds(&warp.source().items),
+    }
+}
+
 /// Whether `item` paints a ground that words after it lie on: a filled path or a picture, and
 /// not what is drawn beside words.
 pub(super) fn fills(item: &Item) -> bool {
@@ -43,7 +58,7 @@ pub(super) fn fills(item: &Item) -> bool {
         Item::Path(p) => p.fill.is_some(),
         Item::Picture(_) => true,
         Item::Group(g) => !are_in(&g.items) && g.items.iter().any(fills),
-        Item::Warp(warp) => matches!(warp.surface(), Surface::Solid(_)),
+        Item::Warp(warp) => !is_words(warp),
         Item::Glyphs(_) => false,
     }
 }
@@ -59,7 +74,7 @@ fn lies_on(run: &GlyphRun, ground: Rect) -> bool {
 /// `None` for a shape without words.
 pub(super) fn alone(item: Item) -> Option<Item> {
     match item {
-        Item::Warp(ref warp) if matches!(warp.surface(), Surface::Solid(_)) => None,
+        Item::Warp(ref warp) if !is_words(warp) => None,
         Item::Glyphs(_) | Item::Warp(_) => Some(item),
         Item::Group(g) if are_in(&g.items) => Some(Item::Group(g)),
         Item::Group(mut g) => {
