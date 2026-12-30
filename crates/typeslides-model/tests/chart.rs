@@ -423,9 +423,10 @@ fn reads_the_plot_area_and_title_layouts_and_the_title_text_properties() {
     );
 }
 
-/// The theme's minor faces and first line width reach the chart.
+/// The theme's minor faces and its two dark colours reach the chart: the one the text of the slide takes and
+/// its `dk1`.
 #[test]
-fn the_theme_gives_the_minor_faces_and_the_first_line_width() {
+fn the_theme_gives_the_minor_faces_and_the_dark_colours() {
     let held = plot("<c:barChart><c:barDir val=\"col\"/></c:barChart>");
     let chart = held.data();
     assert_eq!(chart.theme_minor_font.as_deref(), Some("Calibri"));
@@ -438,6 +439,9 @@ fn the_theme_gives_the_minor_faces_and_the_first_line_width() {
             .map(String::as_str),
         Some("Malgun Gothic")
     );
-    assert_eq!(chart.theme_line_width, Some(9525));
-    assert_eq!(chart.theme_text_color, Some(Rgb::new(0, 0, 0)));
+    let black = Some(Rgb::new(0, 0, 0));
+    assert_eq!(
+        (chart.theme_text_color, chart.theme_dark_color),
+        (black, black)
+    );
 }
