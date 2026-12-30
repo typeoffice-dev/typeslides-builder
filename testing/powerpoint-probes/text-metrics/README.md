@@ -14,6 +14,8 @@ Naming decks (`breaks`, `mixed`, ...) has PowerPoint draw only those; the readin
 as they are. The decks are written over `kinsoku-strict.pptx`'s masters as the commit `make_decks.py`
 names holds it.
 
+`make_sizes.py <out-dir>` writes the deck `sizes` and `sizes.json`, what each of its boxes states.
+
 `make_decks.py` writes `kerning.pptx`, `kerning-faces.pptx`, `pitch.pptx`, `mixed.pptx`, `breaks.pptx`,
 `rounding.pptx`, `rounding-deep.pptx`, `rounding-pct.pptx` and `boxes.json`; `run.sh` has PowerPoint draw them through `testing/reference render`, and `read.py`
 (PyMuPDF, uharfbuzz and fontTools) writes `readings.json`: every glyph's origin, the share of the
@@ -31,6 +33,7 @@ anchored at the top, except the copy of feature-deck slide `text/scripts`.
 | `rounding` | three one-line paragraphs in Malgun Gothic, Meiryo, Arial, Calibri, or Han in a Calibri + Noto Sans CJK KR run, at every size from 10 to 72 pt in hundredths where the rule puts one of the three baselines from n + 0.490 to n + 0.502 | each line's baseline |
 | `rounding-deep` | 15 to 28 single-spaced lines at half-point sizes `mixed` read near a half (Calibri + Noto Sans CJK KR 20.5 pt, Arial 14.5 pt, Arial + Noto Sans CJK KR 16.5 and 27.5 pt, Calibri + Yu Gothic 15.5 pt, Calibri + Malgun Gothic 18.5 pt, Yu Gothic 24.5 pt) | each line's baseline |
 | `rounding-pct` | boxes `mixed` drew on n + 1 from just below n + 0.5, at spacings from 100 % down to 99.950 % in steps of 0.001 %; fifteen Calibri lines at 24 pt at spacings from 95 to 101 % in steps of 0.05 % | each line's baseline |
+| `sizes` | 61 boxes of one line set three times: `Hx` in Arial at 72 pt beside `Hx` in Meiryo at 24 to 72 pt, in either order, and the other way round; `Hx` in Arial ended by a paragraph mark or a break in Meiryo at 12 to 96 pt, alone and with a smaller run before or after it; spaces in another size or face, between words and where a line wraps; runs naming Arial and Meiryo as their Latin and East Asian faces | each line's baseline |
 
 ## Pairs
 
@@ -183,6 +186,40 @@ The boxes that tell the face sets apart, at 36 pt, whole points below the block:
 `Hxg` in a Calibri run beside a Microsoft JhengHei run stands at 11, 23 and 45 pt below the block
 at 12, 24 and 48 pt, the points `crates/typecore-text/src/text_block/mixed_line_tests.rs` pins;
 the rule gives 0.94337 there.
+
+### Mixed sizes
+
+Faces at different sizes on one line each split the single line of their own size, and the line takes the largest part
+above the baseline and the largest part below, in points:
+
+```
+above = max size * share(face)      below = max size * (1.2 - share(face))
+height = 1.2 * max size             baseline = height * above / (above + below)
+```
+
+Arial's share is 0.97238 and Meiryo's 0.84805. PowerPoint 16.114 (build 16.114.26101123) stands the three lines of a box
+where the rule does, to the point, in all 61:
+
+| Line | Baselines, pt below the block |
+| --- | --- |
+| Arial 72 with Meiryo 24 or 36, in either order | 70, 156, 243 |
+| with Meiryo 48 | 70, 156, 242 |
+| with Meiryo 54 | 68, 154, 241 |
+| with Meiryo 60 | 66, 153, 239 |
+| with Meiryo 64 | 65, 152, 238 |
+| with Meiryo 68 | 64, 151, 237 |
+| with Meiryo 72 | 63, 150, 236 |
+| Meiryo 72 with Arial 24 to 60 | 61, 147, 234 |
+| with Arial 64 | 61, 148, 234 |
+| with Arial 68 | 62, 149, 235 |
+
+The mark that ends a line adds its Latin face at the size of the line's last run, whatever its own: Arial 72 before a
+paragraph mark or a break in Meiryo stands at 63, 150 and 236 with the mark at 12, 24, 48, 72 and 96 pt, and at 70, 156 and
+243 with a run of Arial 24 between them. A mark's size makes no line higher: Arial 48 before a mark in Arial 72 stands at 47,
+104 and 162.
+
+A space counts with the Latin face and the size of its run, between words and at the end of a line, wrapped or not: Arial 48
+with a space at 72 stands at 70, 156 and 243, and with a space in Meiryo 48 at 42, 100 and 157.
 
 ### Breaks in another face
 
