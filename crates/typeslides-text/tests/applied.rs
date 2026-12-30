@@ -143,6 +143,33 @@ fn inherited_values_arrive_in_the_font_crates_units() {
     assert_eq!(run.font_family.as_deref(), Some("Calibri"));
 }
 
+/// Each way a paragraph is aligned arrives as the one it states (`ST_TextAlignType`).
+#[test]
+fn every_alignment_reaches_the_font_crate_by_its_own_name() {
+    for (stated, alignment) in [
+        ("l", ParagraphAlignment::L),
+        ("ctr", ParagraphAlignment::Ctr),
+        ("r", ParagraphAlignment::R),
+        ("just", ParagraphAlignment::Just),
+        ("justLow", ParagraphAlignment::JustLow),
+        ("dist", ParagraphAlignment::Dist),
+        ("thaiDist", ParagraphAlignment::ThaiDist),
+    ] {
+        let slide = sp(
+            "",
+            &format!(
+                r#"<a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="{stated}"/><a:r><a:t>x</a:t></a:r></a:p>"#
+            ),
+        );
+        let body = converted(&deck("", "", "", &slide, vec![])).unwrap();
+        assert_eq!(
+            body.paragraphs[0].properties.alignment,
+            Some(alignment),
+            "{stated}"
+        );
+    }
+}
+
 #[test]
 fn an_empty_theme_east_asian_slot_leaves_the_run_to_the_script_fonts() {
     let slide = sp(

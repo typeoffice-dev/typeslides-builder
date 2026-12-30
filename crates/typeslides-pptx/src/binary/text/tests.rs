@@ -67,6 +67,24 @@ fn a_paragraph_keeps_its_tab_stops_direction_and_line_rules() {
     }
 }
 
+/// Each of the ways a paragraph stands in its column ([MS-PPT] `TextAlignmentEnum`) is written as
+/// the one the format names alike.
+#[test]
+fn a_paragraph_keeps_each_way_it_is_aligned() {
+    for (align, name) in [
+        (0, "l"),
+        (1, "ctr"),
+        (2, "r"),
+        (3, "just"),
+        (4, "dist"),
+        (5, "thaiDist"),
+        (6, "justLow"),
+    ] {
+        let xml = written("ab", &[style(3, 1 << 11, &[align])], Language::default());
+        assert!(xml.contains(&format!(" algn=\"{name}\"")), "{align}: {xml}");
+    }
+}
+
 #[test]
 fn the_tab_stops_of_the_ruler_hold_for_paragraphs_without_their_own() {
     let ruler = |stops: &[u16]| {

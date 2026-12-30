@@ -203,7 +203,8 @@ pub(crate) fn para_props(
             1 => "ctr",
             2 => "r",
             3 => "just",
-            4 | 5 => "dist",
+            4 => "dist",
+            5 => "thaiDist",
             6 => "justLow",
             _ => "l",
         };
