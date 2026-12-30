@@ -46,6 +46,7 @@ pub const PRESENTATION_COMPONENTS: ProductComponents = ProductComponents {
         ("@slideglance/library", presentation_library!()),
     ],
     bindings: schema::bindings,
+    tokens: schema::token_bindings,
     extensions: &PRESENTATION_EXTENSIONS,
     facets: &PRESENTATION_FACETS,
     child_wraps: CHILD_WRAPS,

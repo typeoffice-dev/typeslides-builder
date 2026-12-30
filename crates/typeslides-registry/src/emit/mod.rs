@@ -2,7 +2,7 @@
 //! component by entry point, the component names the JSX runtime exports and accepts,
 //! the catalog and the child rules, all from the component metadata.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use typecore_ooxml::{FieldKind, TokenBinding, TypeBinding, UnionBinding, UnionMember};
@@ -35,7 +35,7 @@ use prelude::*;
 use ts::{SCHEMA, children_kinds, children_type, qualify};
 
 /// The TypeScript type of a field's value type, before the unit mode is applied.
-fn ts_value(value: &str, module: &str, tokens: &BTreeMap<&str, Vec<&TokenBinding>>) -> String {
+fn ts_value(registry: &Registry, value: &str, module: &str) -> String {
     match value {
         "bool" | "units::OnOff" => "boolean".into(),
         "String" => "string".into(),
@@ -50,7 +50,7 @@ fn ts_value(value: &str, module: &str, tokens: &BTreeMap<&str, Vec<&TokenBinding
         "units::TextPoint" => "TextPoint".into(),
         "units::Twips" => "number".into(),
         "units::AnimateValueTime" => "AnimateValueTime".into(),
-        other => match simple_binding(other, module, tokens) {
+        other => match simple_binding(registry, other, module) {
             Some(Simple::Tokens(t)) => t
                 .tokens
                 .iter()
@@ -98,23 +98,11 @@ impl Simple<'_> {
 /// The simple type of a field's value type (`module::Name`, or `Name` in `module`): the
 /// binding of that module when several modules bind the name, else the first. A list
 /// union, and a name that is neither, has none.
-fn simple_binding<'t>(
-    value: &str,
-    module: &str,
-    tokens: &BTreeMap<&str, Vec<&'t TokenBinding>>,
-) -> Option<Simple<'t>> {
-    let (module, name) = match value.rsplit_once("::") {
-        Some((m, n)) => (m, n),
-        None => (module, value),
-    };
-    let candidates = tokens.get(name).map(Vec::as_slice).unwrap_or_default();
-    if let Some(t) = candidates
-        .iter()
-        .find(|t| t.st.split(':').next() == Some(module))
-        .or_else(|| candidates.first())
-    {
+fn simple_binding<'r>(registry: &'r Registry, value: &str, module: &str) -> Option<Simple<'r>> {
+    if let Some(t) = registry.enumeration(module, value) {
         return Some(Simple::Tokens(t));
     }
+    let (module, name) = value.rsplit_once("::").unwrap_or((module, value));
     let unions = typeslides_model::schema::union_bindings();
     let candidates: Vec<_> = unions.iter().filter(|u| u.rust == name).collect();
     candidates
@@ -183,17 +171,13 @@ impl Registry {
     }
 
     /// The props interface of a complex type's component, generic over the unit mode.
-    fn props_interface(
-        &self,
-        t: &TypeBinding,
-        tokens: &BTreeMap<&str, Vec<&TokenBinding>>,
-    ) -> String {
+    fn props_interface(&self, t: &TypeBinding) -> String {
         let mut out = format!(
             "/** `{}` */\nexport interface {}Props<U extends UnitMode = \"authored\"> {{\n",
             t.ct,
             self.component_name(t.ct)
         );
-        for f in self.fields_in(t, tokens, SCHEMA) {
+        for f in self.fields_in(t, SCHEMA) {
             let _ = writeln!(
                 out,
                 "  /** {} */\n  {}{}: {};",
@@ -217,10 +201,6 @@ impl Registry {
     /// component's props interface, each generic over the unit mode.
     pub fn schema_typescript(&self) -> String {
         let token_bindings = typeslides_model::schema::token_bindings();
-        let mut tokens: BTreeMap<&str, Vec<&TokenBinding>> = BTreeMap::new();
-        for t in &token_bindings {
-            tokens.entry(t.rust).or_default().push(t);
-        }
         let mut out = String::from(HEADER_JS);
         out.push_str(&prelude(&self.product().element_types));
         out.push_str(&length_type());
@@ -251,7 +231,7 @@ impl Registry {
         out.push_str(&layout_props());
         for t in self.types() {
             out.push('\n');
-            out.push_str(&self.props_interface(t, &tokens));
+            out.push_str(&self.props_interface(t));
         }
         out
     }

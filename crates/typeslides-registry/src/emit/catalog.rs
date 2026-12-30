@@ -200,11 +200,6 @@ fn schema_props(registry: &Registry, ct: &str, fold: Fold) -> SchemaProps {
     let Some(t) = registry.type_of(ct) else {
         return SchemaProps::default();
     };
-    let token_bindings = typeslides_model::schema::token_bindings();
-    let mut tokens = BTreeMap::new();
-    for b in &token_bindings {
-        tokens.entry(b.rust).or_insert_with(Vec::new).push(b);
-    }
     let module = ct.split(':').next().unwrap_or_default();
     let names = prop_names(&t);
     let variants = |i: usize| {
@@ -245,9 +240,9 @@ fn schema_props(registry: &Registry, ct: &str, fold: Fold) -> SchemaProps {
             None => (
                 match narrowed::find(ct, xml).filter(|_| attribute) {
                     Some(n) => n.union(),
-                    None => qualify(&ts_value(value, module, &tokens), CARD),
+                    None => qualify(&ts_value(registry, value, module), CARD),
                 },
-                simple_binding(value, module, &tokens),
+                simple_binding(registry, value, module),
             ),
         };
         let full_xml = if attribute {

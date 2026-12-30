@@ -367,7 +367,7 @@ prop 단위 수정안은 진단의 원문 위치에서 요소를 다시 읽어(`
 | `unit-missing` | 오류(작성 프로파일) | `source` | 단위가 있는 prop에 `0`이 아닌 맨 숫자. 맨 숫자는 파일 단위(EMU, 100분의 1포인트)로 읽힌다 | 단위 붙이기, 제안 | 예 |
 | `unit-invalid` | 오류 | `source` | 받지 않는 단위 문자열(`"12px"`). prop 이름과 받는 단위를 보인다 | 후보가 하나면 안전 | 예 |
 | `value-range` | 오류. 슬라이드에 없는 클릭 단계를 쓴 `Sound`의 `start`는 경고 | `source` | XSD 범위를 벗어난 값, 만들 수 있는 클릭 단계보다 큰 `Sound`의 `start.step`([playback.md](playback.md) 「소리」) | 범위 안으로 자르기, 제안 | 아니요 |
-| `enum-invalid` | 오류 | `source` | 열거값이 아닌 값(프리셋 도형, `Line.dash`, 무늬 포함) | 열거값 중 선택 | 예 |
+| `enum-invalid` | 오류 | `source` | 스키마의 열거에 없는 값(프리셋 도형, `Line.dash`, 무늬 포함). 가져온 모듈의 값은 다른 프로그램이 쓴 그대로 두고 거부하지 않는다 | 열거값 중 선택 | 예 |
 | `colour-invalid` | 오류 | `source` | `#RRGGBB`가 아닌 색 | 없음 | 아니요 |
 | `required-missing` | 오류 | `source` | 기본값이 없는 필수 prop이 빠짐 | registry 기본값 채우기, 제안 | 예 |
 | `adjust-partial` | 오류 | `source` | 스키마 `avLst`가 프리셋 조정값의 앞부분만 줌 | 프리셋 기본값으로 나머지를 표준 순서대로 채움, 안전 | 아니요 |

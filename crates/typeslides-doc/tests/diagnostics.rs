@@ -302,6 +302,38 @@ fn enum_invalid_for_a_preset_named_without_adjust_values() {
 }
 
 #[test]
+fn enum_invalid_for_a_value_the_enumeration_of_its_attribute_lacks() {
+    for (props, prop, actual, takes) in [
+        (
+            r#"scene3d={{ camera: { prst: "orthographicFront" }, lightRig: { rig: "threePt", dir: "0deg" } }}"#,
+            "dir",
+            "0deg",
+            "t",
+        ),
+        (
+            r#"shape3d={{ prstMaterial: "metall" }}"#,
+            "prstMaterial",
+            "metall",
+            "metal",
+        ),
+        (
+            r#"spPr={{ ln: { w: "1pt", cap: "round" } }}"#,
+            "cap",
+            "round",
+            "rnd",
+        ),
+    ] {
+        let files = with_plan(&format!(
+            r#"      <SG.Shape key="x" {FRAME} geometry="rect" {props} />"#
+        ));
+        let d = one(&files, Code::EnumInvalid);
+        assert_eq!(d.prop.as_deref(), Some(prop), "{d:#?}");
+        assert_eq!(d.actual.as_deref(), Some(actual), "{d:#?}");
+        assert!(d.expected.contains(&takes.to_string()), "{d:#?}");
+    }
+}
+
+#[test]
 fn colour_invalid() {
     let files = with_plan(&format!(
         r##"      <SG.TextBox key="x" {FRAME} fill="#12345">x</SG.TextBox>"##

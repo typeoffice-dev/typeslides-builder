@@ -1,9 +1,9 @@
 //! The props of a complex type's component, one record per prop: what its props interface
 //! declares and what signature help shows inside a props object literal.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use typecore_ooxml::{FieldKind, TokenBinding, TypeBinding};
+use typecore_ooxml::{FieldKind, TypeBinding};
 
 use super::narrowed;
 use super::ts::{Ctx, props_ref, qualify, render};
@@ -37,15 +37,10 @@ pub struct Field {
 impl Registry {
     /// The props of `t`'s component in the order its props interface declares them, the
     /// types named as `ctx` names them.
-    pub(super) fn fields_in(
-        &self,
-        t: &TypeBinding,
-        tokens: &BTreeMap<&str, Vec<&TokenBinding>>,
-        ctx: Ctx,
-    ) -> Vec<Field> {
+    pub(super) fn fields_in(&self, t: &TypeBinding, ctx: Ctx) -> Vec<Field> {
         let module = t.ct.split(':').next().unwrap_or_default();
         let props_of = |ct: &str| props_ref(self, ct, ctx);
-        let value = |v: &str| qualify(&ts_value(v, module, tokens), ctx);
+        let value = |v: &str| qualify(&ts_value(self, v, module), ctx);
         let mut out = Vec::new();
         let names = prop_names(t);
         for (name, target) in names.iter() {
@@ -168,13 +163,7 @@ impl Registry {
 
     /// The props of complex type `ct`'s component, as an author names their types.
     pub fn fields_of(&self, ct: &str) -> Option<Vec<Field>> {
-        let t = self.type_of(ct)?;
-        let token_bindings = typeslides_model::schema::token_bindings();
-        let mut tokens: BTreeMap<&str, Vec<&TokenBinding>> = BTreeMap::new();
-        for b in &token_bindings {
-            tokens.entry(b.rust).or_default().push(b);
-        }
-        Some(self.fields_in(&t, &tokens, PLAIN))
+        Some(self.fields_in(&self.type_of(ct)?, PLAIN))
     }
 
     /// The props of the object literal reached from complex type `ct`'s props by `path`,
