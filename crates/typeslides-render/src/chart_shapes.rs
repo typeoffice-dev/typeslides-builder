@@ -68,6 +68,7 @@ pub(crate) fn placed_on<'d>(
         tree: canvas(&drawing.drawing, size),
         rels: &drawing.rels,
         chart: Some(chart),
+        whole: None,
     })
 }
 

@@ -19,6 +19,7 @@ use typeslides_model::element::presentation;
 use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
 
+use crate::diagram_whole::DiagramWhole;
 use crate::ink::CanvasInk;
 use crate::{canvas, chart_shapes, diagram_shapes};
 use typecore_render::resources::DrawingResources;
@@ -31,6 +32,9 @@ pub(crate) struct FrameShapes<'d> {
     /// The chart the shapes stand over, whose theme and colour map their words are drawn in;
     /// `None` for those a SmartArt or a locked canvas holds.
     pub chart: Option<&'d Chart>,
+    /// What a SmartArt states of itself as a whole; `None` where it states nothing, and for the
+    /// shapes of a chart or a locked canvas.
+    pub whole: Option<DiagramWhole<'d>>,
 }
 
 /// The namespace of `mc:AlternateContent` and its branches.
@@ -147,7 +151,7 @@ impl<'d> FrameDrawings<'d> {
             if !self.converts(drawing, "dsp:drawing") {
                 return Some(Shown::PastSlide);
             }
-            diagram_shapes::shapes_of(diagram, drawing)
+            diagram_shapes::shapes_of(diagram, drawing, scope, frame)
         } else {
             canvas::canvas_of(resources, rels, frame, &mut self.canvas_ink)
         };

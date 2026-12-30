@@ -164,6 +164,7 @@ pub(crate) fn canvas_of<'d>(
         },
         rels,
         chart: None,
+        whole: None,
     })
 }
 

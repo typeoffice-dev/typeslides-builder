@@ -14,7 +14,7 @@ use typecore_render::test_support::drawn::{filled, runs};
 
 /// A graphic frame at 96, 96 px, 420 by 160 px, showing the diagram whose data part its
 /// slide relates as `rId5`.
-const FRAME: &str = concat!(
+pub(super) const FRAME: &str = concat!(
     r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="4" name="Diagram 4"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>"#,
     r#"<p:xfrm><a:off x="914400" y="914400"/><a:ext cx="4000500" cy="1524000"/></p:xfrm>"#,
     r#"<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram">"#,

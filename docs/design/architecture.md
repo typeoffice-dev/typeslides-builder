@@ -618,6 +618,14 @@ SmartArt를 보여 주는 그래픽 프레임은 그림 캐시(`dsp:drawing`)를
 기준선 1652개로 확인했다(`testing/powerpoint-probes/smartart-lines`). 그림 캐시가 없는 SmartArt는 그리지 않은 요소로 보고한다. 차트
 안 도형과 SmartArt의 그림 캐시는 슬라이드를 그리기 전에 프레임별로 모아 둔다.
 
+SmartArt 전체에 지정한 장면, 배경, 윤곽선은 `diagram_whole.rs`에서 구한다. 빠른 스타일의 3차원 장면(`dgm:styleDef`의
+`dgm:scene3d`)이 기본값(`orthographicFront` 카메라, `t` 방향의 `threePt` 조명)이 아니면 그룹의 장면으로 적용한다. 모든
+도형과 연결선을 함께 둘러싼 상자의 중심을 기준으로 카메라를 돌리고 확대하며, 회전한 도형은 회전한 상태로 둘러싼 상자로
+계산하고 선 폭은 넣지 않는다. 이때 각 도형이 지정한 장면은 무시하고 도형의 `a:sp3d`는 그대로 쓴다. 기본값인 장면은 없는
+것으로 보고 각 도형의 장면을 쓴다. 배경(`dgm:bg`)은 프레임 크기의 사각형으로 도형 뒤에, 윤곽선(`dgm:whole`의 `a:ln`)은
+같은 사각형으로 도형 앞에 그리며 둘 다 장면의 영향을 받지 않는다. `dgm:whole`의 효과는 배경, 도형, 연결선, 윤곽선 전체에
+그룹의 효과로 적용하고, `dgm:bg`의 효과는 배경에만 적용한다(16.114, `smartart-scenes`).
+
 - `typecore-raster`는 `vello_cpu`로 화면과 PNG를 그린다. 같은 그리기 목록이 어느 기계에서나 같은
   픽셀이 되도록 `vello_cpu`는 네이티브에서는 스칼라 수준(SIMD 미사용)으로, wasm32에서는 simd128 수준으로
   실행한다. simd128 수준에서도 `testing/consistency`의 모든 덱이 스칼라 수준과 같은 픽셀로 그려지고, 웹 뷰어의

@@ -39,6 +39,7 @@ mod chart_shapes;
 mod column;
 mod deck_resources;
 mod diagram_shapes;
+mod diagram_whole;
 mod drawing;
 mod failure;
 mod frame_shapes;

@@ -3,6 +3,7 @@
 
 mod boxes;
 mod diagram;
+mod diagram_whole;
 mod files_of_parts;
 mod grouped_effects;
 mod letter_steps;

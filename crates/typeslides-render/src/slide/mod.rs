@@ -187,6 +187,14 @@ impl<'a> SlidePart<'a> {
         let part = part.read_through(Rc::new(words));
         SlidePart { part, scope }
     }
+
+    /// This part with its elements' pictures found through `rels`.
+    pub(crate) fn with_rels(&self, rels: &'a [Relationship]) -> Self {
+        SlidePart {
+            part: self.part.with_rels(rels),
+            scope: self.scope.clone(),
+        }
+    }
 }
 
 impl<'a> Deref for SlidePart<'a> {

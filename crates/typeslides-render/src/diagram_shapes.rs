@@ -5,8 +5,10 @@ use typecore_model::parts::Diagram;
 use typecore_model::relationship::{RelTarget, Relationship};
 use typecore_model::schema::dsp;
 use typeslides_model::canvas::text_only_properties;
+use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
 
+use crate::diagram_whole::{self, DiagramWhole};
 use crate::frame_shapes::FrameShapes;
 use typecore_render::diagram::diagram_rel;
 use typecore_render::resources::DrawingResources;
@@ -31,19 +33,24 @@ pub(crate) fn drawing_of<'d>(
 }
 
 /// The shapes of `drawing`, the drawing of `diagram`, as presentation shapes in the EMU space of
-/// the frame showing it, their pictures found through the drawing part's relationships.
+/// `frame`, which shows it, their pictures found through the drawing part's relationships, with
+/// what the diagram states of itself as a whole.
 pub(crate) fn shapes_of<'d>(
     diagram: &'d Diagram,
     drawing: &'d dsp::Drawing,
+    scope: &Scope<'d>,
+    frame: &p::GraphicalObjectFrame,
 ) -> Option<FrameShapes<'d>> {
     let tree = drawing.sp_tree.as_deref()?;
     Some(FrameShapes {
         tree: p::GroupShape {
+            grp_sp_pr: diagram_whole::effects_of(diagram),
             choice: children(tree),
             ..p::GroupShape::default()
         },
         rels: &diagram.drawing_rels,
         chart: None,
+        whole: DiagramWhole::of(diagram, tree, scope, frame),
     })
 }
 
