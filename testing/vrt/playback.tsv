@@ -659,150 +659,150 @@ playback-filters	s5-tr-t247.png	30206	10129	dissolve: PowerPoint's 54 x 42 cells
 playback-filters	s5-tr-t510.png	46008	18031	dissolve: PowerPoint's 54 x 42 cells (C runtime rand from 0, rows from the bottom, cosine fades over an eighth); inside the cells within 13 levels, every strong pixel on a one-pixel cell edge the movie's chroma subsampling blurs
 playback-filters	s5-tr-t742.png	34470	12464	dissolve: PowerPoint's 54 x 42 cells (C runtime rand from 0, rows from the bottom, cosine fades over an eighth); inside the cells within 13 levels, every strong pixel on a one-pixel cell edge the movie's chroma subsampling blurs
 playback-graphics	s1-k0-t495.png	0	0	bar-by-series: drawn within the movie's compression error
-playback-graphics	s1-k1-t512.png	23373	15455	bar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s1-k2-t512.png	26991	17880	bar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s1-k3-t512.png	27820	17445	bar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s1-k4-t478.png	28381	18208	bar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s1-k1-t512.png	23324	15436	bar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s1-k2-t512.png	26948	17861	bar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s1-k3-t512.png	27777	17426	bar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s1-k4-t478.png	28334	18183	bar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
 playback-graphics	s10-k0-t539.png	0	0	bubble-by-series-element: drawn within the movie's compression error
-playback-graphics	s10-k1-t512.png	21205	15285	bubble-by-series-element: the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s10-k2-t512.png	23199	16855	bubble-by-series-element: the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s10-k3-t512.png	26317	19462	bubble-by-series-element: the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s10-k4-t511.png	27688	20565	bubble-by-series-element: the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s10-k5-t544.png	30452	22801	bubble-by-series-element: the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s10-tr-t253.png	33317	18062	bubble-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
-playback-graphics	s10-tr-t516.png	27171	8076	bubble-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
-playback-graphics	s10-tr-t748.png	24263	0	bubble-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
+playback-graphics	s10-k1-t512.png	21199	15278	bubble-by-series-element: the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s10-k2-t512.png	23188	16844	bubble-by-series-element: the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s10-k3-t512.png	26303	19450	bubble-by-series-element: the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s10-k4-t511.png	27675	20555	bubble-by-series-element: the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s10-k5-t544.png	30443	22791	bubble-by-series-element: the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s10-tr-t253.png	33299	18062	bubble-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
+playback-graphics	s10-tr-t516.png	27124	8054	bubble-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
+playback-graphics	s10-tr-t748.png	24251	0	bubble-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
 playback-graphics	s11-k0-t506.png	0	0	radar-by-series: drawn within the movie's compression error
-playback-graphics	s11-k1-t577.png	24745	1560	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s11-k2-t512.png	29358	2780	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s11-k3-t512.png	31027	3267	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s11-k4-t512.png	32274	3829	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s11-tr-t253.png	29128	22192	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
-playback-graphics	s11-tr-t516.png	27132	7042	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
-playback-graphics	s11-tr-t748.png	24520	0	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
+playback-graphics	s11-k1-t577.png	24870	1564	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s11-k2-t512.png	29459	2776	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s11-k3-t512.png	31141	3259	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s11-k4-t512.png	32394	3819	radar-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s11-tr-t253.png	29120	22171	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
+playback-graphics	s11-tr-t516.png	27099	7040	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
+playback-graphics	s11-tr-t748.png	24503	0	radar-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its bubbles 4% less wide than PowerPoint's; its lines, words and edges up to 1 px apart
 playback-graphics	s12-k0-t523.png	0	0	stock-by-series: drawn within the movie's compression error
-playback-graphics	s12-k1-t512.png	23185	15788	stock-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s12-k2-t512.png	26303	17221	stock-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s12-k3-t512.png	26450	17333	stock-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s12-k4-t545.png	26596	17477	stock-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s12-tr-t236.png	31002	2869	stock-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s12-tr-t501.png	26631	480	stock-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s12-tr-t764.png	13658	0	stock-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s12-k1-t512.png	23183	15768	stock-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s12-k2-t512.png	26300	17199	stock-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s12-k3-t512.png	26441	17315	stock-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s12-k4-t545.png	26590	17459	stock-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s12-tr-t236.png	31065	2868	stock-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s12-tr-t501.png	26709	479	stock-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s12-tr-t764.png	13718	0	stock-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s13-k0-t524.png	0	0	stock-by-category: drawn within the movie's compression error
-playback-graphics	s13-k1-t578.png	20700	12270	stock-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s13-k2-t512.png	21849	13104	stock-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s13-k3-t512.png	22577	13167	stock-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s13-k4-t512.png	23718	13257	stock-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s13-k5-t545.png	24642	13415	stock-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s13-tr-t236.png	26773	17112	stock-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s13-tr-t501.png	23793	558	stock-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s13-tr-t764.png	19494	0	stock-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s13-k1-t578.png	20688	12274	stock-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s13-k2-t512.png	21835	13100	stock-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s13-k3-t512.png	22563	13163	stock-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s13-k4-t512.png	23705	13252	stock-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s13-k5-t545.png	24627	13412	stock-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s13-tr-t236.png	27475	17112	stock-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s13-tr-t501.png	23749	558	stock-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s13-tr-t764.png	19466	0	stock-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s14-k0-t539.png	0	0	doughnut-by-series: drawn within the movie's compression error
-playback-graphics	s14-k1-t511.png	2224	476	doughnut-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s14-k2-t511.png	8455	1998	doughnut-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s14-k3-t743.png	13192	3273	doughnut-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s14-tr-t253.png	23164	5385	doughnut-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s14-tr-t516.png	22673	260	doughnut-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s14-tr-t748.png	18784	0	doughnut-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s14-k1-t511.png	2228	469	doughnut-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s14-k2-t511.png	8408	1958	doughnut-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s14-k3-t743.png	13108	3225	doughnut-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s14-tr-t253.png	23111	5389	doughnut-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s14-tr-t516.png	22302	260	doughnut-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s14-tr-t748.png	18737	0	doughnut-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s15-k0-t506.png	0	0	doughnut-by-category: drawn within the movie's compression error
-playback-graphics	s15-k1-t512.png	2161	237	doughnut-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s15-k2-t577.png	5342	824	doughnut-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s15-k3-t610.png	7792	1470	doughnut-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s15-k4-t578.png	10674	2021	doughnut-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s15-k5-t578.png	13195	3016	doughnut-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s15-tr-t253.png	13451	2449	doughnut-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s15-tr-t516.png	12026	680	doughnut-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s15-tr-t748.png	6066	0	doughnut-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s15-k1-t512.png	2157	242	doughnut-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s15-k2-t577.png	5107	823	doughnut-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s15-k3-t610.png	7495	1457	doughnut-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s15-k4-t578.png	10400	2008	doughnut-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s15-k5-t578.png	13150	2990	doughnut-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s15-tr-t253.png	13290	2455	doughnut-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s15-tr-t516.png	11881	671	doughnut-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s15-tr-t748.png	6043	0	doughnut-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s16-k0-t556.png	0	0	combo-by-series: drawn within the movie's compression error
-playback-graphics	s16-k1-t478.png	22011	568	combo-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s16-k2-t512.png	26493	2961	combo-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s16-k3-t478.png	27237	3617	combo-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s16-k4-t543.png	30668	4983	combo-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s16-tr-t236.png	12936	2567	combo-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s16-tr-t499.png	12015	872	combo-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s16-tr-t764.png	6278	0	combo-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s16-k1-t478.png	21955	569	combo-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s16-k2-t512.png	26434	2963	combo-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s16-k3-t478.png	27180	3619	combo-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s16-k4-t543.png	30564	4954	combo-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s16-tr-t236.png	12881	2535	combo-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s16-tr-t499.png	11975	856	combo-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s16-tr-t764.png	6257	0	combo-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s17-k0-t523.png	0	0	combo-by-category: drawn within the movie's compression error
-playback-graphics	s17-k1-t512.png	22503	1447	combo-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s17-k2-t512.png	23437	1959	combo-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s17-k3-t512.png	25562	2928	combo-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s17-k4-t512.png	28142	4301	combo-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s17-k5-t512.png	31262	5923	combo-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s17-tr-t236.png	30513	3655	combo-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s17-tr-t501.png	28489	750	combo-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s17-tr-t764.png	22007	0	combo-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s17-k1-t512.png	22485	1450	combo-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s17-k2-t512.png	23388	1961	combo-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s17-k3-t512.png	25513	2941	combo-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s17-k4-t512.png	28072	4289	combo-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s17-k5-t512.png	30965	6102	combo-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s17-tr-t236.png	30432	3612	combo-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s17-tr-t501.png	28476	745	combo-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s17-tr-t764.png	21758	0	combo-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s18-k0-t540.png	0	0	end: drawn within the movie's compression error
-playback-graphics	s18-tr-t252.png	32704	3743	end: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s18-tr-t483.png	30746	1125	end: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s18-tr-t747.png	25411	0	end: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s18-tr-t252.png	32496	3911	end: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s18-tr-t483.png	30513	1105	end: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s18-tr-t747.png	25367	0	end: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s2-k0-t539.png	0	0	bar-by-category: drawn within the movie's compression error
-playback-graphics	s2-k1-t445.png	21756	11509	bar-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s2-k2-t413.png	23073	12856	bar-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s2-k3-t413.png	24312	13142	bar-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s2-k4-t412.png	25444	14111	bar-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s2-k5-t512.png	27012	15162	bar-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s2-tr-t253.png	28152	16819	bar-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s2-tr-t484.png	27968	1671	bar-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s2-tr-t748.png	22432	0	bar-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s2-k1-t445.png	21693	11486	bar-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s2-k2-t413.png	23013	12828	bar-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s2-k3-t413.png	24254	13114	bar-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s2-k4-t412.png	25409	14083	bar-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s2-k5-t512.png	26977	15134	bar-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s2-tr-t253.png	29537	16790	bar-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s2-tr-t484.png	27954	1671	bar-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s2-tr-t748.png	22406	0	bar-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s3-k0-t524.png	0	0	bar-by-series-element: drawn within the movie's compression error
-playback-graphics	s3-k1-t512.png	21768	15391	bar-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s3-k2-t512.png	22490	15871	bar-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s3-k3-t512.png	23217	15881	bar-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s3-k4-t512.png	23462	15405	bar-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s3-k5-t545.png	23881	15405	bar-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s3-tr-t236.png	26310	9007	bar-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s3-tr-t501.png	26352	950	bar-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s3-tr-t764.png	21750	0	bar-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s3-k1-t512.png	21759	15395	bar-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s3-k2-t512.png	22480	15874	bar-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s3-k3-t512.png	23207	15884	bar-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s3-k4-t512.png	23452	15408	bar-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s3-k5-t545.png	23871	15408	bar-by-series-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s3-tr-t236.png	26286	8994	bar-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s3-tr-t501.png	27779	950	bar-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s3-tr-t764.png	21741	0	bar-by-series-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s4-k0-t523.png	0	0	bar-by-category-element: drawn within the movie's compression error
-playback-graphics	s4-k1-t511.png	20330	14893	bar-by-category-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s4-k2-t511.png	21053	15369	bar-by-category-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s4-k3-t511.png	21298	14893	bar-by-category-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s4-k4-t512.png	22030	15137	bar-by-category-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s4-k5-t545.png	22464	15135	bar-by-category-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s4-tr-t237.png	22153	15110	bar-by-category-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s4-tr-t500.png	20152	699	bar-by-category-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s4-tr-t763.png	18228	0	bar-by-category-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s4-k1-t511.png	20333	14894	bar-by-category-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s4-k2-t511.png	21055	15370	bar-by-category-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s4-k3-t511.png	21300	14894	bar-by-category-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s4-k4-t512.png	22032	15138	bar-by-category-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s4-k5-t545.png	22464	15136	bar-by-category-element: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s4-tr-t237.png	23569	15127	bar-by-category-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s4-tr-t500.png	20163	699	bar-by-category-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s4-tr-t763.png	18220	0	bar-by-category-element: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s5-k0-t523.png	0	0	bar-series-by-index: drawn within the movie's compression error
-playback-graphics	s5-k1-t577.png	24596	15992	bar-series-by-index: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s5-k2-t512.png	28130	18050	bar-series-by-index: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s5-k3-t512.png	28950	17616	bar-series-by-index: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s5-k4-t544.png	29884	18375	bar-series-by-index: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s5-tr-t236.png	22263	8756	bar-series-by-index: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s5-tr-t499.png	20952	719	bar-series-by-index: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s5-tr-t764.png	18478	0	bar-series-by-index: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s5-k1-t577.png	24566	15980	bar-series-by-index: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s5-k2-t512.png	28101	18038	bar-series-by-index: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s5-k3-t512.png	28921	17604	bar-series-by-index: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s5-k4-t544.png	29854	18361	bar-series-by-index: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s5-tr-t236.png	23677	8768	bar-series-by-index: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s5-tr-t499.png	20941	719	bar-series-by-index: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s5-tr-t764.png	18468	0	bar-series-by-index: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s6-k0-t506.png	0	0	pie-by-category: drawn within the movie's compression error
-playback-graphics	s6-k1-t512.png	2460	678	pie-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s6-k2-t545.png	5175	1580	pie-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s6-k3-t512.png	6727	1713	pie-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s6-k4-t543.png	8520	2692	pie-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s6-k5-t512.png	9507	2936	pie-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s6-tr-t253.png	29929	17343	pie-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s6-tr-t516.png	27797	1075	pie-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s6-tr-t748.png	22290	0	pie-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s6-k1-t512.png	2454	677	pie-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s6-k2-t545.png	4738	1570	pie-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s6-k3-t512.png	6248	1709	pie-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s6-k4-t543.png	8021	2682	pie-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s6-k5-t512.png	9432	2920	pie-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s6-tr-t253.png	29913	17321	pie-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s6-tr-t516.png	27785	1075	pie-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s6-tr-t748.png	22272	0	pie-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s7-k0-t523.png	0	0	line-by-series: drawn within the movie's compression error
-playback-graphics	s7-k1-t512.png	21900	750	line-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s7-k2-t643.png	25771	957	line-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s7-k3-t545.png	29174	1657	line-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s7-k4-t643.png	32914	2045	line-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s7-tr-t236.png	12327	2536	line-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s7-tr-t501.png	11691	979	line-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s7-tr-t764.png	6078	0	line-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s7-k1-t512.png	21874	746	line-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s7-k2-t643.png	25753	954	line-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s7-k3-t545.png	29147	1625	line-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s7-k4-t643.png	32878	2012	line-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s7-tr-t236.png	12243	2560	line-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s7-tr-t501.png	11711	974	line-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s7-tr-t764.png	6031	0	line-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s8-k0-t524.png	0	0	line-by-category: drawn within the movie's compression error
-playback-graphics	s8-k1-t512.png	21648	1358	line-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s8-k2-t512.png	22003	1462	line-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s8-k3-t578.png	25084	2274	line-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s8-k4-t545.png	28839	2958	line-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s8-k5-t545.png	32661	3991	line-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s8-tr-t236.png	32781	1584	line-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s8-tr-t501.png	29011	47	line-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s8-tr-t764.png	19526	0	line-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s8-k1-t512.png	21622	1340	line-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s8-k2-t512.png	21954	1444	line-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s8-k3-t578.png	25044	2246	line-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s8-k4-t545.png	28792	2925	line-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s8-k5-t545.png	32572	3957	line-by-category: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s8-tr-t236.png	32730	1566	line-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s8-tr-t501.png	28962	47	line-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s8-tr-t764.png	19463	0	line-by-category: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-graphics	s9-k0-t523.png	0	0	scatter-by-series: drawn within the movie's compression error
-playback-graphics	s9-k1-t511.png	22771	15496	scatter-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s9-k2-t511.png	25941	16336	scatter-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s9-k3-t544.png	28686	17372	scatter-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s9-k4-t512.png	31782	18911	scatter-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
-playback-graphics	s9-tr-t237.png	32715	2629	scatter-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s9-tr-t500.png	30430	1212	scatter-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
-playback-graphics	s9-tr-t763.png	20586	0	scatter-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s9-k1-t511.png	24151	15480	scatter-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s9-k2-t511.png	27315	16315	scatter-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s9-k3-t544.png	30063	17342	scatter-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s9-k4-t512.png	33131	18868	scatter-by-series: the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart; the step shows the parts PowerPoint's frame shows
+playback-graphics	s9-tr-t237.png	32614	2601	scatter-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s9-tr-t500.png	30397	1200	scatter-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
+playback-graphics	s9-tr-t763.png	20558	0	scatter-by-series: fade transition between two charts, each the chart as the render lays it out at rest: its lines, words and edges up to 1 px apart
 playback-iterated	s1-k0-t495.png	12126	2244	still frame before the step; the words drawn in Carlito where PowerPoint draws Calibri (same advances, other outlines) and the Hangul in the app set's face where PowerPoint draws its own: the differing and strong pixels on the glyphs' edges
 playback-iterated	s1-k1-t1363.png	15955	6812	a motion path by word, each word eased by the effect's accel and decel over its own play; the words drawn in Carlito where PowerPoint draws Calibri (same advances, other outlines) and the Hangul in the app set's face where PowerPoint draws its own: the differing and strong pixels on the glyphs' edges
 playback-iterated	s1-k1-t2353.png	12066	2245	a motion path by word, each word eased by the effect's accel and decel over its own play; the words drawn in Carlito where PowerPoint draws Calibri (same advances, other outlines) and the Hangul in the app set's face where PowerPoint draws its own: the differing and strong pixels on the glyphs' edges
