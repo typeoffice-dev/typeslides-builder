@@ -19298,7 +19298,7 @@
   ],
   "sunset/powder/20,0": [
    145.0,
-   129.0,
+   128.0,
    123.0
   ],
   "sunset/powder/20,25": [
@@ -20322,20 +20322,24 @@
   },
   "powder": {
    "sides": {
-    "median": 7.35,
-    "worst": 14.44
+    "median": 0.96,
+    "worst": 5.15
    },
    "discs": {
-    "median": 7.39,
-    "worst": 15.2
+    "median": 1.27,
+    "worst": 2.76
    },
    "fronts": {
-    "median": 9.14,
-    "worst": 10.53
+    "median": 1.34,
+    "worst": 2.13
+   },
+   "faces": {
+    "median": 1.07,
+    "worst": 2.91
    },
    "rigrot3": {
-    "median": 7.92,
-    "worst": 11.01
+    "median": 1.88,
+    "worst": 2.49
    }
   },
   "translucentPowder": {
@@ -21164,25 +21168,25 @@
   "powder": {
    "half_vector": true,
    "row": [
-    0.885,
-    0.1065,
-    0.1446,
-    0.5,
-    76.4766,
-    10.0575
+    1.0005,
+    -0.0116,
+    73.8414,
+    9.8932,
+    5.1936,
+    33.0872
    ],
    "scores": {
     "zdepth": [
-     1.99,
-     9.32
+     0.98,
+     2.12
     ],
     "zdepth2": [
-     0.62,
-     1.25
+     1.04,
+     4.2
     ],
-    "sheets": [
-     2.91,
-     17.6
+    "lit-faces": [
+     1.02,
+     2.21
     ]
    }
   },
@@ -24242,5 +24246,1957 @@
    "disc": 9.6
   },
   "note": "mean level difference per channel over the 162 tbackflat views (one-sided where PowerPoint clipped at 255) and the disc's rms; no glance term reaches a view straight from behind, so the disc keeps its row's 9.6"
+ },
+ "lit_faces": {
+  "threePt/powder 808080 flat": [
+   179.01,
+   179.01,
+   179.01
+  ],
+  "threePt/powder 808080 bevel": [
+   245.01,
+   245.01,
+   245.01
+  ],
+  "threePt/powder 808080 depth": [
+   245.01,
+   245.01,
+   245.01
+  ],
+  "threePt/powder 808080 both": [
+   245.01,
+   245.01,
+   245.01
+  ],
+  "threePt/powder 808080 both, turned rig": [
+   245.01,
+   245.01,
+   245.01
+  ],
+  "threePt/powder 4472C4 flat": [
+   117.01,
+   164.01,
+   250.01
+  ],
+  "threePt/powder 4472C4 bevel": [
+   213.01,
+   237.01,
+   254.01
+  ],
+  "threePt/powder 4472C4 depth": [
+   213.01,
+   237.01,
+   254.01
+  ],
+  "threePt/powder 4472C4 both": [
+   213.01,
+   237.01,
+   254.01
+  ],
+  "threePt/powder 4472C4 both, turned rig": [
+   213.01,
+   237.01,
+   254.01
+  ],
+  "threePt/powder 964305 flat": [
+   202.01,
+   116.01,
+   51.01
+  ],
+  "threePt/powder 964305 bevel": [
+   254.01,
+   213.01,
+   181.01
+  ],
+  "threePt/powder 964305 depth": [
+   254.01,
+   213.01,
+   181.01
+  ],
+  "threePt/powder 964305 both": [
+   254.01,
+   213.01,
+   181.01
+  ],
+  "threePt/powder 964305 both, turned rig": [
+   254.01,
+   213.01,
+   181.01
+  ],
+  "threePt/translucentPowder 4472C4 flat": [
+   173.0,
+   206.0,
+   254.01
+  ],
+  "threePt/translucentPowder 4472C4 bevel": [
+   171.0,
+   205.01,
+   254.01
+  ],
+  "threePt/translucentPowder 4472C4 depth": [
+   171.0,
+   205.01,
+   254.01
+  ],
+  "threePt/translucentPowder 4472C4 both": [
+   171.0,
+   205.01,
+   254.01
+  ],
+  "threePt/translucentPowder 4472C4 both, turned rig": [
+   171.0,
+   205.01,
+   254.01
+  ],
+  "threePt/warmMatte 808080 flat": [
+   137.01,
+   137.01,
+   137.01
+  ],
+  "threePt/warmMatte 808080 bevel": [
+   137.01,
+   137.01,
+   137.01
+  ],
+  "threePt/warmMatte 808080 depth": [
+   137.01,
+   137.01,
+   137.01
+  ],
+  "threePt/warmMatte 808080 both": [
+   137.01,
+   137.01,
+   137.01
+  ],
+  "threePt/warmMatte 808080 both, turned rig": [
+   137.01,
+   137.01,
+   137.01
+  ],
+  "balanced/powder 808080 flat": [
+   164.01,
+   164.01,
+   164.01
+  ],
+  "balanced/powder 808080 bevel": [
+   223.01,
+   223.01,
+   223.01
+  ],
+  "balanced/powder 808080 depth": [
+   223.01,
+   223.01,
+   223.01
+  ],
+  "balanced/powder 808080 both": [
+   223.01,
+   223.01,
+   223.01
+  ],
+  "balanced/powder 808080 both, turned rig": [
+   223.01,
+   223.01,
+   223.01
+  ],
+  "balanced/powder 4472C4 flat": [
+   107.01,
+   151.01,
+   229.01
+  ],
+  "balanced/powder 4472C4 bevel": [
+   195.01,
+   217.01,
+   254.01
+  ],
+  "balanced/powder 4472C4 depth": [
+   195.01,
+   217.01,
+   254.01
+  ],
+  "balanced/powder 4472C4 both": [
+   195.01,
+   217.01,
+   254.01
+  ],
+  "balanced/powder 4472C4 both, turned rig": [
+   195.01,
+   217.01,
+   254.01
+  ],
+  "balanced/powder 964305 flat": [
+   185.01,
+   106.01,
+   47.01
+  ],
+  "balanced/powder 964305 bevel": [
+   233.01,
+   195.01,
+   166.01
+  ],
+  "balanced/powder 964305 depth": [
+   233.01,
+   195.01,
+   166.01
+  ],
+  "balanced/powder 964305 both": [
+   233.01,
+   195.01,
+   166.01
+  ],
+  "balanced/powder 964305 both, turned rig": [
+   233.01,
+   195.01,
+   166.01
+  ],
+  "balanced/translucentPowder 4472C4 flat": [
+   164.0,
+   195.0,
+   249.01
+  ],
+  "balanced/translucentPowder 4472C4 bevel": [
+   164.0,
+   195.0,
+   248.0
+  ],
+  "balanced/translucentPowder 4472C4 depth": [
+   164.0,
+   195.0,
+   248.0
+  ],
+  "balanced/translucentPowder 4472C4 both": [
+   164.0,
+   195.0,
+   248.0
+  ],
+  "balanced/translucentPowder 4472C4 both, turned rig": [
+   164.0,
+   195.0,
+   248.0
+  ],
+  "balanced/warmMatte 808080 flat": [
+   128.01,
+   128.01,
+   128.01
+  ],
+  "balanced/warmMatte 808080 bevel": [
+   128.01,
+   128.01,
+   128.01
+  ],
+  "balanced/warmMatte 808080 depth": [
+   128.01,
+   128.01,
+   128.01
+  ],
+  "balanced/warmMatte 808080 both": [
+   128.01,
+   128.01,
+   128.01
+  ],
+  "balanced/warmMatte 808080 both, turned rig": [
+   128.01,
+   128.01,
+   128.01
+  ],
+  "soft/powder 808080 flat": [
+   148.01,
+   148.01,
+   148.01
+  ],
+  "soft/powder 808080 bevel": [
+   209.01,
+   209.01,
+   209.01
+  ],
+  "soft/powder 808080 depth": [
+   209.01,
+   209.01,
+   209.01
+  ],
+  "soft/powder 808080 both": [
+   209.01,
+   209.01,
+   209.01
+  ],
+  "soft/powder 808080 both, turned rig": [
+   209.01,
+   209.01,
+   209.01
+  ],
+  "soft/powder 4472C4 flat": [
+   90.01,
+   134.01,
+   214.01
+  ],
+  "soft/powder 4472C4 bevel": [
+   179.01,
+   203.01,
+   243.01
+  ],
+  "soft/powder 4472C4 depth": [
+   179.01,
+   203.01,
+   243.01
+  ],
+  "soft/powder 4472C4 both": [
+   179.01,
+   203.01,
+   243.01
+  ],
+  "soft/powder 4472C4 both, turned rig": [
+   179.01,
+   203.01,
+   243.01
+  ],
+  "soft/powder 964305 flat": [
+   169.01,
+   89.01,
+   29.01
+  ],
+  "soft/powder 964305 bevel": [
+   219.01,
+   179.01,
+   150.01
+  ],
+  "soft/powder 964305 depth": [
+   219.01,
+   179.01,
+   150.01
+  ],
+  "soft/powder 964305 both": [
+   219.01,
+   179.01,
+   150.01
+  ],
+  "soft/powder 964305 both, turned rig": [
+   219.01,
+   179.01,
+   150.01
+  ],
+  "soft/translucentPowder 4472C4 flat": [
+   148.0,
+   178.0,
+   233.01
+  ],
+  "soft/translucentPowder 4472C4 bevel": [
+   148.0,
+   177.01,
+   232.0
+  ],
+  "soft/translucentPowder 4472C4 depth": [
+   148.0,
+   177.01,
+   232.0
+  ],
+  "soft/translucentPowder 4472C4 both": [
+   148.0,
+   177.01,
+   232.0
+  ],
+  "soft/translucentPowder 4472C4 both, turned rig": [
+   148.0,
+   177.01,
+   232.0
+  ],
+  "soft/warmMatte 808080 flat": [
+   125.01,
+   125.01,
+   125.01
+  ],
+  "soft/warmMatte 808080 bevel": [
+   125.01,
+   125.01,
+   125.01
+  ],
+  "soft/warmMatte 808080 depth": [
+   125.01,
+   125.01,
+   125.01
+  ],
+  "soft/warmMatte 808080 both": [
+   125.01,
+   125.01,
+   125.01
+  ],
+  "soft/warmMatte 808080 both, turned rig": [
+   125.01,
+   125.01,
+   125.01
+  ],
+  "harsh/powder 808080 flat": [
+   122.01,
+   122.01,
+   122.01
+  ],
+  "harsh/powder 808080 bevel": [
+   174.01,
+   174.01,
+   174.01
+  ],
+  "harsh/powder 808080 depth": [
+   174.01,
+   174.01,
+   174.01
+  ],
+  "harsh/powder 808080 both": [
+   174.01,
+   174.01,
+   174.01
+  ],
+  "harsh/powder 808080 both, turned rig": [
+   174.01,
+   174.01,
+   174.01
+  ],
+  "harsh/powder 4472C4 flat": [
+   72.01,
+   110.01,
+   179.01
+  ],
+  "harsh/powder 4472C4 bevel": [
+   150.01,
+   168.01,
+   204.01
+  ],
+  "harsh/powder 4472C4 depth": [
+   150.01,
+   168.01,
+   204.01
+  ],
+  "harsh/powder 4472C4 both": [
+   150.01,
+   168.01,
+   204.01
+  ],
+  "harsh/powder 4472C4 both, turned rig": [
+   150.01,
+   168.01,
+   204.01
+  ],
+  "harsh/powder 964305 flat": [
+   140.01,
+   71.01,
+   19.01
+  ],
+  "harsh/powder 964305 bevel": [
+   184.01,
+   148.01,
+   123.01
+  ],
+  "harsh/powder 964305 depth": [
+   184.01,
+   148.01,
+   123.01
+  ],
+  "harsh/powder 964305 both": [
+   184.01,
+   148.01,
+   123.01
+  ],
+  "harsh/powder 964305 both, turned rig": [
+   184.01,
+   148.01,
+   123.01
+  ],
+  "harsh/translucentPowder 4472C4 flat": [
+   132.0,
+   159.01,
+   207.01
+  ],
+  "harsh/translucentPowder 4472C4 bevel": [
+   132.0,
+   158.0,
+   206.0
+  ],
+  "harsh/translucentPowder 4472C4 depth": [
+   132.0,
+   158.0,
+   206.0
+  ],
+  "harsh/translucentPowder 4472C4 both": [
+   132.0,
+   158.0,
+   206.0
+  ],
+  "harsh/translucentPowder 4472C4 both, turned rig": [
+   132.0,
+   158.0,
+   206.0
+  ],
+  "harsh/warmMatte 808080 flat": [
+   106.01,
+   106.01,
+   106.01
+  ],
+  "harsh/warmMatte 808080 bevel": [
+   105.01,
+   105.01,
+   105.01
+  ],
+  "harsh/warmMatte 808080 depth": [
+   105.01,
+   105.01,
+   105.01
+  ],
+  "harsh/warmMatte 808080 both": [
+   105.01,
+   105.01,
+   105.01
+  ],
+  "harsh/warmMatte 808080 both, turned rig": [
+   105.01,
+   105.01,
+   105.01
+  ],
+  "flood/powder 808080 flat": [
+   131.01,
+   131.01,
+   131.01
+  ],
+  "flood/powder 808080 bevel": [
+   184.01,
+   184.01,
+   184.01
+  ],
+  "flood/powder 808080 depth": [
+   184.01,
+   184.01,
+   184.01
+  ],
+  "flood/powder 808080 both": [
+   184.01,
+   184.01,
+   184.01
+  ],
+  "flood/powder 808080 both, turned rig": [
+   184.01,
+   184.01,
+   184.01
+  ],
+  "flood/powder 4472C4 flat": [
+   79.01,
+   119.01,
+   189.01
+  ],
+  "flood/powder 4472C4 bevel": [
+   158.01,
+   178.01,
+   214.01
+  ],
+  "flood/powder 4472C4 depth": [
+   158.01,
+   178.01,
+   214.01
+  ],
+  "flood/powder 4472C4 both": [
+   158.01,
+   178.01,
+   214.01
+  ],
+  "flood/powder 4472C4 both, turned rig": [
+   158.01,
+   178.01,
+   214.01
+  ],
+  "flood/powder 964305 flat": [
+   150.01,
+   79.01,
+   25.01
+  ],
+  "flood/powder 964305 bevel": [
+   194.01,
+   158.01,
+   133.01
+  ],
+  "flood/powder 964305 depth": [
+   194.01,
+   158.01,
+   133.01
+  ],
+  "flood/powder 964305 both": [
+   194.01,
+   158.01,
+   133.01
+  ],
+  "flood/powder 964305 both, turned rig": [
+   194.01,
+   158.01,
+   133.01
+  ],
+  "flood/translucentPowder 4472C4 flat": [
+   139.0,
+   166.01,
+   214.01
+  ],
+  "flood/translucentPowder 4472C4 bevel": [
+   139.0,
+   166.01,
+   216.01
+  ],
+  "flood/translucentPowder 4472C4 depth": [
+   139.0,
+   166.01,
+   216.01
+  ],
+  "flood/translucentPowder 4472C4 both": [
+   139.0,
+   166.01,
+   216.01
+  ],
+  "flood/translucentPowder 4472C4 both, turned rig": [
+   139.0,
+   166.01,
+   216.01
+  ],
+  "flood/warmMatte 808080 flat": [
+   109.01,
+   109.01,
+   109.01
+  ],
+  "flood/warmMatte 808080 bevel": [
+   109.01,
+   109.01,
+   109.01
+  ],
+  "flood/warmMatte 808080 depth": [
+   109.01,
+   109.01,
+   109.01
+  ],
+  "flood/warmMatte 808080 both": [
+   109.01,
+   109.01,
+   109.01
+  ],
+  "flood/warmMatte 808080 both, turned rig": [
+   109.01,
+   109.01,
+   109.01
+  ],
+  "contrasting/powder 808080 flat": [
+   131.01,
+   131.01,
+   131.01
+  ],
+  "contrasting/powder 808080 bevel": [
+   194.01,
+   194.01,
+   194.01
+  ],
+  "contrasting/powder 808080 depth": [
+   194.01,
+   194.01,
+   194.01
+  ],
+  "contrasting/powder 808080 both": [
+   194.01,
+   194.01,
+   194.01
+  ],
+  "contrasting/powder 808080 both, turned rig": [
+   194.01,
+   194.01,
+   194.01
+  ],
+  "contrasting/powder 4472C4 flat": [
+   71.01,
+   117.01,
+   199.01
+  ],
+  "contrasting/powder 4472C4 bevel": [
+   164.01,
+   186.01,
+   228.01
+  ],
+  "contrasting/powder 4472C4 depth": [
+   164.01,
+   186.01,
+   228.01
+  ],
+  "contrasting/powder 4472C4 both": [
+   164.01,
+   186.01,
+   228.01
+  ],
+  "contrasting/powder 4472C4 both, turned rig": [
+   164.01,
+   186.01,
+   228.01
+  ],
+  "contrasting/powder 964305 flat": [
+   153.01,
+   70.01,
+   8.01
+  ],
+  "contrasting/powder 964305 bevel": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "contrasting/powder 964305 depth": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "contrasting/powder 964305 both": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "contrasting/powder 964305 both, turned rig": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "contrasting/translucentPowder 4472C4 flat": [
+   127.0,
+   159.01,
+   216.01
+  ],
+  "contrasting/translucentPowder 4472C4 bevel": [
+   127.0,
+   158.0,
+   215.0
+  ],
+  "contrasting/translucentPowder 4472C4 depth": [
+   127.0,
+   158.0,
+   215.0
+  ],
+  "contrasting/translucentPowder 4472C4 both": [
+   127.0,
+   158.0,
+   215.0
+  ],
+  "contrasting/translucentPowder 4472C4 both, turned rig": [
+   127.0,
+   158.0,
+   215.0
+  ],
+  "contrasting/warmMatte 808080 flat": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "contrasting/warmMatte 808080 bevel": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "contrasting/warmMatte 808080 depth": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "contrasting/warmMatte 808080 both": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "contrasting/warmMatte 808080 both, turned rig": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "morning/powder 808080 flat": [
+   115.01,
+   112.01,
+   100.01
+  ],
+  "morning/powder 808080 bevel": [
+   170.01,
+   164.01,
+   149.01
+  ],
+  "morning/powder 808080 depth": [
+   170.01,
+   164.01,
+   149.01
+  ],
+  "morning/powder 808080 both": [
+   170.01,
+   164.01,
+   149.01
+  ],
+  "morning/powder 808080 both, turned rig": [
+   170.01,
+   164.01,
+   149.01
+  ],
+  "morning/powder 4472C4 flat": [
+   62.01,
+   100.01,
+   152.01
+  ],
+  "morning/powder 4472C4 bevel": [
+   144.01,
+   158.01,
+   175.01
+  ],
+  "morning/powder 4472C4 depth": [
+   144.01,
+   158.01,
+   175.01
+  ],
+  "morning/powder 4472C4 both": [
+   144.01,
+   158.01,
+   175.01
+  ],
+  "morning/powder 4472C4 both, turned rig": [
+   144.01,
+   158.01,
+   175.01
+  ],
+  "morning/powder 964305 flat": [
+   134.01,
+   60.01,
+   6.01
+  ],
+  "morning/powder 964305 bevel": [
+   180.01,
+   138.01,
+   102.01
+  ],
+  "morning/powder 964305 depth": [
+   180.01,
+   138.01,
+   102.01
+  ],
+  "morning/powder 964305 both": [
+   180.01,
+   138.01,
+   102.01
+  ],
+  "morning/powder 964305 both, turned rig": [
+   180.01,
+   138.01,
+   102.01
+  ],
+  "morning/translucentPowder 4472C4 flat": [
+   121.0,
+   148.0,
+   183.0
+  ],
+  "morning/translucentPowder 4472C4 bevel": [
+   120.99,
+   148.0,
+   185.0
+  ],
+  "morning/translucentPowder 4472C4 depth": [
+   120.99,
+   148.0,
+   185.0
+  ],
+  "morning/translucentPowder 4472C4 both": [
+   120.99,
+   148.0,
+   185.0
+  ],
+  "morning/translucentPowder 4472C4 both, turned rig": [
+   120.99,
+   148.0,
+   185.0
+  ],
+  "morning/warmMatte 808080 flat": [
+   111.01,
+   108.01,
+   97.01
+  ],
+  "morning/warmMatte 808080 bevel": [
+   111.01,
+   107.01,
+   97.01
+  ],
+  "morning/warmMatte 808080 depth": [
+   111.01,
+   107.01,
+   97.01
+  ],
+  "morning/warmMatte 808080 both": [
+   111.01,
+   107.01,
+   97.01
+  ],
+  "morning/warmMatte 808080 both, turned rig": [
+   111.01,
+   107.01,
+   97.01
+  ],
+  "sunrise/powder 808080 flat": [
+   110.01,
+   103.01,
+   86.01
+  ],
+  "sunrise/powder 808080 bevel": [
+   163.01,
+   153.01,
+   128.01
+  ],
+  "sunrise/powder 808080 depth": [
+   163.01,
+   153.01,
+   128.01
+  ],
+  "sunrise/powder 808080 both": [
+   163.01,
+   153.01,
+   128.01
+  ],
+  "sunrise/powder 808080 both, turned rig": [
+   163.01,
+   153.01,
+   128.01
+  ],
+  "sunrise/powder 4472C4 flat": [
+   59.01,
+   92.01,
+   131.01
+  ],
+  "sunrise/powder 4472C4 bevel": [
+   137.01,
+   147.01,
+   150.01
+  ],
+  "sunrise/powder 4472C4 depth": [
+   137.01,
+   147.01,
+   150.01
+  ],
+  "sunrise/powder 4472C4 both": [
+   137.01,
+   147.01,
+   150.01
+  ],
+  "sunrise/powder 4472C4 both, turned rig": [
+   137.01,
+   147.01,
+   150.01
+  ],
+  "sunrise/powder 964305 flat": [
+   129.01,
+   55.01,
+   4.01
+  ],
+  "sunrise/powder 964305 bevel": [
+   173.01,
+   129.01,
+   87.01
+  ],
+  "sunrise/powder 964305 depth": [
+   173.01,
+   129.01,
+   87.01
+  ],
+  "sunrise/powder 964305 both": [
+   173.01,
+   129.01,
+   87.01
+  ],
+  "sunrise/powder 964305 both, turned rig": [
+   173.01,
+   129.01,
+   87.01
+  ],
+  "sunrise/translucentPowder 4472C4 flat": [
+   120.0,
+   141.0,
+   168.01
+  ],
+  "sunrise/translucentPowder 4472C4 bevel": [
+   120.0,
+   141.0,
+   168.01
+  ],
+  "sunrise/translucentPowder 4472C4 depth": [
+   120.0,
+   141.0,
+   168.01
+  ],
+  "sunrise/translucentPowder 4472C4 both": [
+   120.0,
+   141.0,
+   168.01
+  ],
+  "sunrise/translucentPowder 4472C4 both, turned rig": [
+   120.0,
+   141.0,
+   168.01
+  ],
+  "sunrise/warmMatte 808080 flat": [
+   107.01,
+   100.01,
+   84.01
+  ],
+  "sunrise/warmMatte 808080 bevel": [
+   107.01,
+   99.01,
+   85.01
+  ],
+  "sunrise/warmMatte 808080 depth": [
+   107.01,
+   99.01,
+   85.01
+  ],
+  "sunrise/warmMatte 808080 both": [
+   107.01,
+   99.01,
+   85.01
+  ],
+  "sunrise/warmMatte 808080 both, turned rig": [
+   107.01,
+   99.01,
+   85.01
+  ],
+  "sunset/powder 808080 flat": [
+   112.01,
+   88.01,
+   68.01
+  ],
+  "sunset/powder 808080 bevel": [
+   167.01,
+   130.01,
+   101.01
+  ],
+  "sunset/powder 808080 depth": [
+   167.01,
+   130.01,
+   101.01
+  ],
+  "sunset/powder 808080 both": [
+   167.01,
+   130.01,
+   101.01
+  ],
+  "sunset/powder 808080 both, turned rig": [
+   167.01,
+   130.01,
+   101.01
+  ],
+  "sunset/powder 4472C4 flat": [
+   60.01,
+   78.01,
+   105.01
+  ],
+  "sunset/powder 4472C4 bevel": [
+   141.01,
+   127.01,
+   121.01
+  ],
+  "sunset/powder 4472C4 depth": [
+   141.01,
+   127.01,
+   121.01
+  ],
+  "sunset/powder 4472C4 both": [
+   141.01,
+   127.01,
+   121.01
+  ],
+  "sunset/powder 4472C4 both, turned rig": [
+   141.01,
+   127.01,
+   121.01
+  ],
+  "sunset/powder 964305 flat": [
+   131.01,
+   46.01,
+   2.01
+  ],
+  "sunset/powder 964305 bevel": [
+   175.01,
+   111.01,
+   69.01
+  ],
+  "sunset/powder 964305 depth": [
+   175.01,
+   111.01,
+   69.01
+  ],
+  "sunset/powder 964305 both": [
+   175.01,
+   111.01,
+   69.01
+  ],
+  "sunset/powder 964305 both, turned rig": [
+   175.01,
+   111.01,
+   69.01
+  ],
+  "sunset/translucentPowder 4472C4 flat": [
+   120.99,
+   132.0,
+   150.0
+  ],
+  "sunset/translucentPowder 4472C4 bevel": [
+   120.0,
+   130.0,
+   150.0
+  ],
+  "sunset/translucentPowder 4472C4 depth": [
+   120.0,
+   130.0,
+   150.0
+  ],
+  "sunset/translucentPowder 4472C4 both": [
+   120.0,
+   130.0,
+   150.0
+  ],
+  "sunset/translucentPowder 4472C4 both, turned rig": [
+   120.0,
+   130.0,
+   150.0
+  ],
+  "sunset/warmMatte 808080 flat": [
+   109.01,
+   88.01,
+   68.01
+  ],
+  "sunset/warmMatte 808080 bevel": [
+   109.01,
+   87.01,
+   67.01
+  ],
+  "sunset/warmMatte 808080 depth": [
+   109.01,
+   87.01,
+   67.01
+  ],
+  "sunset/warmMatte 808080 both": [
+   109.01,
+   87.01,
+   67.01
+  ],
+  "sunset/warmMatte 808080 both, turned rig": [
+   109.01,
+   87.01,
+   67.01
+  ],
+  "chilly/powder 808080 flat": [
+   129.01,
+   128.01,
+   135.01
+  ],
+  "chilly/powder 808080 bevel": [
+   192.01,
+   190.01,
+   202.01
+  ],
+  "chilly/powder 808080 depth": [
+   192.01,
+   190.01,
+   202.01
+  ],
+  "chilly/powder 808080 both": [
+   192.01,
+   190.01,
+   202.01
+  ],
+  "chilly/powder 808080 both, turned rig": [
+   192.01,
+   190.01,
+   202.01
+  ],
+  "chilly/powder 4472C4 flat": [
+   69.01,
+   114.01,
+   206.01
+  ],
+  "chilly/powder 4472C4 bevel": [
+   162.01,
+   184.01,
+   238.01
+  ],
+  "chilly/powder 4472C4 depth": [
+   162.01,
+   184.01,
+   238.01
+  ],
+  "chilly/powder 4472C4 both": [
+   162.01,
+   184.01,
+   238.01
+  ],
+  "chilly/powder 4472C4 both, turned rig": [
+   162.01,
+   184.01,
+   238.01
+  ],
+  "chilly/powder 964305 flat": [
+   151.01,
+   67.01,
+   6.01
+  ],
+  "chilly/powder 964305 bevel": [
+   202.01,
+   160.01,
+   136.01
+  ],
+  "chilly/powder 964305 depth": [
+   202.01,
+   160.01,
+   136.01
+  ],
+  "chilly/powder 964305 both": [
+   202.01,
+   160.01,
+   136.01
+  ],
+  "chilly/powder 964305 both, turned rig": [
+   202.01,
+   160.01,
+   136.01
+  ],
+  "chilly/translucentPowder 4472C4 flat": [
+   125.0,
+   157.0,
+   220.0
+  ],
+  "chilly/translucentPowder 4472C4 bevel": [
+   125.0,
+   157.0,
+   221.01
+  ],
+  "chilly/translucentPowder 4472C4 depth": [
+   125.0,
+   157.0,
+   221.01
+  ],
+  "chilly/translucentPowder 4472C4 both": [
+   125.0,
+   157.0,
+   221.01
+  ],
+  "chilly/translucentPowder 4472C4 both, turned rig": [
+   125.0,
+   157.0,
+   221.01
+  ],
+  "chilly/warmMatte 808080 flat": [
+   127.01,
+   126.01,
+   133.01
+  ],
+  "chilly/warmMatte 808080 bevel": [
+   127.01,
+   127.01,
+   132.01
+  ],
+  "chilly/warmMatte 808080 depth": [
+   127.01,
+   127.01,
+   132.01
+  ],
+  "chilly/warmMatte 808080 both": [
+   127.01,
+   127.01,
+   132.01
+  ],
+  "chilly/warmMatte 808080 both, turned rig": [
+   127.01,
+   127.01,
+   132.01
+  ],
+  "freezing/powder 808080 flat": [
+   88.01,
+   99.01,
+   115.01
+  ],
+  "freezing/powder 808080 bevel": [
+   129.01,
+   146.01,
+   170.01
+  ],
+  "freezing/powder 808080 depth": [
+   129.01,
+   146.01,
+   170.01
+  ],
+  "freezing/powder 808080 both": [
+   129.01,
+   146.01,
+   170.01
+  ],
+  "freezing/powder 808080 both, turned rig": [
+   129.01,
+   146.01,
+   170.01
+  ],
+  "freezing/powder 4472C4 flat": [
+   48.01,
+   88.01,
+   174.01
+  ],
+  "freezing/powder 4472C4 bevel": [
+   110.01,
+   140.01,
+   200.01
+  ],
+  "freezing/powder 4472C4 depth": [
+   110.01,
+   140.01,
+   200.01
+  ],
+  "freezing/powder 4472C4 both": [
+   110.01,
+   140.01,
+   200.01
+  ],
+  "freezing/powder 4472C4 both, turned rig": [
+   110.01,
+   140.01,
+   200.01
+  ],
+  "freezing/powder 964305 flat": [
+   103.01,
+   53.01,
+   7.01
+  ],
+  "freezing/powder 964305 bevel": [
+   137.01,
+   123.01,
+   117.01
+  ],
+  "freezing/powder 964305 depth": [
+   137.01,
+   123.01,
+   117.01
+  ],
+  "freezing/powder 964305 both": [
+   137.01,
+   123.01,
+   117.01
+  ],
+  "freezing/powder 964305 both, turned rig": [
+   137.01,
+   123.01,
+   117.01
+  ],
+  "freezing/translucentPowder 4472C4 flat": [
+   111.99,
+   141.0,
+   199.0
+  ],
+  "freezing/translucentPowder 4472C4 bevel": [
+   111.99,
+   141.0,
+   200.01
+  ],
+  "freezing/translucentPowder 4472C4 depth": [
+   111.99,
+   141.0,
+   200.01
+  ],
+  "freezing/translucentPowder 4472C4 both": [
+   111.99,
+   141.0,
+   200.01
+  ],
+  "freezing/translucentPowder 4472C4 both, turned rig": [
+   111.99,
+   141.0,
+   200.01
+  ],
+  "freezing/warmMatte 808080 flat": [
+   85.01,
+   95.01,
+   111.01
+  ],
+  "freezing/warmMatte 808080 bevel": [
+   85.01,
+   95.01,
+   111.01
+  ],
+  "freezing/warmMatte 808080 depth": [
+   85.01,
+   95.01,
+   111.01
+  ],
+  "freezing/warmMatte 808080 both": [
+   85.01,
+   95.01,
+   111.01
+  ],
+  "freezing/warmMatte 808080 both, turned rig": [
+   85.01,
+   95.01,
+   111.01
+  ],
+  "flat/powder 808080 flat": [
+   154.01,
+   154.01,
+   154.01
+  ],
+  "flat/powder 808080 bevel": [
+   217.01,
+   217.01,
+   217.01
+  ],
+  "flat/powder 808080 depth": [
+   217.01,
+   217.01,
+   217.01
+  ],
+  "flat/powder 808080 both": [
+   217.01,
+   217.01,
+   217.01
+  ],
+  "flat/powder 808080 both, turned rig": [
+   217.01,
+   217.01,
+   217.01
+  ],
+  "flat/powder 4472C4 flat": [
+   94.01,
+   140.01,
+   222.01
+  ],
+  "flat/powder 4472C4 bevel": [
+   187.01,
+   209.01,
+   251.01
+  ],
+  "flat/powder 4472C4 depth": [
+   187.01,
+   209.01,
+   251.01
+  ],
+  "flat/powder 4472C4 both": [
+   187.01,
+   209.01,
+   251.01
+  ],
+  "flat/powder 4472C4 both, turned rig": [
+   187.01,
+   209.01,
+   251.01
+  ],
+  "flat/powder 964305 flat": [
+   176.01,
+   93.01,
+   31.01
+  ],
+  "flat/powder 964305 bevel": [
+   227.01,
+   185.01,
+   155.01
+  ],
+  "flat/powder 964305 depth": [
+   227.01,
+   185.01,
+   155.01
+  ],
+  "flat/powder 964305 both": [
+   227.01,
+   185.01,
+   155.01
+  ],
+  "flat/powder 964305 both, turned rig": [
+   227.01,
+   185.01,
+   155.01
+  ],
+  "flat/translucentPowder 4472C4 flat": [
+   150.0,
+   182.01,
+   239.01
+  ],
+  "flat/translucentPowder 4472C4 bevel": [
+   150.0,
+   181.0,
+   238.0
+  ],
+  "flat/translucentPowder 4472C4 depth": [
+   150.0,
+   181.0,
+   238.0
+  ],
+  "flat/translucentPowder 4472C4 both": [
+   150.0,
+   181.0,
+   238.0
+  ],
+  "flat/translucentPowder 4472C4 both, turned rig": [
+   150.0,
+   181.0,
+   238.0
+  ],
+  "flat/warmMatte 808080 flat": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "flat/warmMatte 808080 bevel": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "flat/warmMatte 808080 depth": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "flat/warmMatte 808080 both": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "flat/warmMatte 808080 both, turned rig": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "twoPt/powder 808080 flat": [
+   160.01,
+   160.01,
+   160.01
+  ],
+  "twoPt/powder 808080 bevel": [
+   221.01,
+   221.01,
+   221.01
+  ],
+  "twoPt/powder 808080 depth": [
+   221.01,
+   221.01,
+   221.01
+  ],
+  "twoPt/powder 808080 both": [
+   221.01,
+   221.01,
+   221.01
+  ],
+  "twoPt/powder 808080 both, turned rig": [
+   221.01,
+   221.01,
+   221.01
+  ],
+  "twoPt/powder 4472C4 flat": [
+   101.01,
+   146.01,
+   227.01
+  ],
+  "twoPt/powder 4472C4 bevel": [
+   193.01,
+   215.01,
+   254.01
+  ],
+  "twoPt/powder 4472C4 depth": [
+   193.01,
+   215.01,
+   254.01
+  ],
+  "twoPt/powder 4472C4 both": [
+   193.01,
+   215.01,
+   254.01
+  ],
+  "twoPt/powder 4472C4 both, turned rig": [
+   193.01,
+   215.01,
+   254.01
+  ],
+  "twoPt/powder 964305 flat": [
+   182.01,
+   100.01,
+   39.01
+  ],
+  "twoPt/powder 964305 bevel": [
+   233.01,
+   191.01,
+   161.01
+  ],
+  "twoPt/powder 964305 depth": [
+   233.01,
+   191.01,
+   161.01
+  ],
+  "twoPt/powder 964305 both": [
+   233.01,
+   191.01,
+   161.01
+  ],
+  "twoPt/powder 964305 both, turned rig": [
+   233.01,
+   191.01,
+   161.01
+  ],
+  "twoPt/translucentPowder 4472C4 flat": [
+   158.0,
+   189.01,
+   246.01
+  ],
+  "twoPt/translucentPowder 4472C4 bevel": [
+   157.0,
+   189.01,
+   244.01
+  ],
+  "twoPt/translucentPowder 4472C4 depth": [
+   157.0,
+   189.01,
+   244.01
+  ],
+  "twoPt/translucentPowder 4472C4 both": [
+   157.0,
+   189.01,
+   244.01
+  ],
+  "twoPt/translucentPowder 4472C4 both, turned rig": [
+   157.0,
+   189.01,
+   244.01
+  ],
+  "twoPt/warmMatte 808080 flat": [
+   131.01,
+   131.01,
+   131.01
+  ],
+  "twoPt/warmMatte 808080 bevel": [
+   131.01,
+   131.01,
+   131.01
+  ],
+  "twoPt/warmMatte 808080 depth": [
+   131.01,
+   131.01,
+   131.01
+  ],
+  "twoPt/warmMatte 808080 both": [
+   131.01,
+   131.01,
+   131.01
+  ],
+  "twoPt/warmMatte 808080 both, turned rig": [
+   131.01,
+   131.01,
+   131.01
+  ],
+  "glow/powder 808080 flat": [
+   131.01,
+   131.01,
+   131.01
+  ],
+  "glow/powder 808080 bevel": [
+   194.01,
+   194.01,
+   194.01
+  ],
+  "glow/powder 808080 depth": [
+   194.01,
+   194.01,
+   194.01
+  ],
+  "glow/powder 808080 both": [
+   194.01,
+   194.01,
+   194.01
+  ],
+  "glow/powder 808080 both, turned rig": [
+   194.01,
+   194.01,
+   194.01
+  ],
+  "glow/powder 4472C4 flat": [
+   71.01,
+   117.01,
+   199.01
+  ],
+  "glow/powder 4472C4 bevel": [
+   164.01,
+   186.01,
+   228.01
+  ],
+  "glow/powder 4472C4 depth": [
+   164.01,
+   186.01,
+   228.01
+  ],
+  "glow/powder 4472C4 both": [
+   164.01,
+   186.01,
+   228.01
+  ],
+  "glow/powder 4472C4 both, turned rig": [
+   164.01,
+   186.01,
+   228.01
+  ],
+  "glow/powder 964305 flat": [
+   153.01,
+   70.01,
+   8.01
+  ],
+  "glow/powder 964305 bevel": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "glow/powder 964305 depth": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "glow/powder 964305 both": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "glow/powder 964305 both, turned rig": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "glow/translucentPowder 4472C4 flat": [
+   127.0,
+   159.01,
+   216.01
+  ],
+  "glow/translucentPowder 4472C4 bevel": [
+   127.0,
+   158.0,
+   215.0
+  ],
+  "glow/translucentPowder 4472C4 depth": [
+   127.0,
+   158.0,
+   215.0
+  ],
+  "glow/translucentPowder 4472C4 both": [
+   127.0,
+   158.0,
+   215.0
+  ],
+  "glow/translucentPowder 4472C4 both, turned rig": [
+   127.0,
+   158.0,
+   215.0
+  ],
+  "glow/warmMatte 808080 flat": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "glow/warmMatte 808080 bevel": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "glow/warmMatte 808080 depth": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "glow/warmMatte 808080 both": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "glow/warmMatte 808080 both, turned rig": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "brightRoom/powder 808080 flat": [
+   147.01,
+   147.01,
+   147.01
+  ],
+  "brightRoom/powder 808080 bevel": [
+   210.01,
+   210.01,
+   210.01
+  ],
+  "brightRoom/powder 808080 depth": [
+   210.01,
+   210.01,
+   210.01
+  ],
+  "brightRoom/powder 808080 both": [
+   210.01,
+   210.01,
+   210.01
+  ],
+  "brightRoom/powder 808080 both, turned rig": [
+   210.01,
+   210.01,
+   210.01
+  ],
+  "brightRoom/powder 4472C4 flat": [
+   87.01,
+   133.01,
+   215.01
+  ],
+  "brightRoom/powder 4472C4 bevel": [
+   180.01,
+   202.01,
+   244.01
+  ],
+  "brightRoom/powder 4472C4 depth": [
+   180.01,
+   202.01,
+   244.01
+  ],
+  "brightRoom/powder 4472C4 both": [
+   180.01,
+   202.01,
+   244.01
+  ],
+  "brightRoom/powder 4472C4 both, turned rig": [
+   180.01,
+   202.01,
+   244.01
+  ],
+  "brightRoom/powder 964305 flat": [
+   169.01,
+   86.01,
+   24.01
+  ],
+  "brightRoom/powder 964305 bevel": [
+   220.01,
+   178.01,
+   148.01
+  ],
+  "brightRoom/powder 964305 depth": [
+   220.01,
+   178.01,
+   148.01
+  ],
+  "brightRoom/powder 964305 both": [
+   220.01,
+   178.01,
+   148.01
+  ],
+  "brightRoom/powder 964305 both, turned rig": [
+   220.01,
+   178.01,
+   148.01
+  ],
+  "brightRoom/translucentPowder 4472C4 flat": [
+   143.01,
+   175.01,
+   232.0
+  ],
+  "brightRoom/translucentPowder 4472C4 bevel": [
+   143.0,
+   174.0,
+   231.0
+  ],
+  "brightRoom/translucentPowder 4472C4 depth": [
+   143.0,
+   174.0,
+   231.0
+  ],
+  "brightRoom/translucentPowder 4472C4 both": [
+   143.0,
+   174.0,
+   231.0
+  ],
+  "brightRoom/translucentPowder 4472C4 both, turned rig": [
+   143.0,
+   174.0,
+   231.0
+  ],
+  "brightRoom/warmMatte 808080 flat": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "brightRoom/warmMatte 808080 bevel": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "brightRoom/warmMatte 808080 depth": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "brightRoom/warmMatte 808080 both": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "brightRoom/warmMatte 808080 both, turned rig": [
+   127.01,
+   127.01,
+   127.01
+  ],
+  "one at a time/own": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/own, no style": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/camera with a field of view": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/camera with a turn of nothing": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/camera with both": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/effect style": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/effect style and fill style": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/gradient of the fill style": [
+   164.01,
+   100.01,
+   70.23
+  ],
+  "one at a time/gradient, own": [
+   164.01,
+   100.01,
+   70.23
+  ],
+  "one at a time/own under an effect style": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/rounded, effect style": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/deeper": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/wider bevel": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/from the left": [
+   204.01,
+   162.01,
+   132.01
+  ],
+  "one at a time/a contour": [
+   204.01,
+   162.01,
+   132.01
+  ]
  }
 }

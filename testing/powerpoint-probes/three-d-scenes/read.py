@@ -1,13 +1,15 @@
 """Reads PowerPoint's renders of the 3D probe decks into readings.json and, with --rows <dir>,
-writes the fitted rows as Rust text for typeslides-render's three_d tables.
+writes the fitted rows as Rust text for typecore-render's three_d tables.
 
 PowerPoint embeds each 3D shape in its PDF as a 300 ppi image with a soft mask; the readings
 take those images (pdfimages), never a page raster. Identical images share one PDF object, which
 is the identity test. A colour is the image over white, as the page shows a translucent
 material.
 
-Usage: python3 -I read.py <work-dir> <readings.json> [--rows <dir>] [--jobs N]
-<work-dir> holds <deck>/<deck>-NN.pptx and their renders <deck>/out/<deck>-NN/deck.pdf.
+Usage: python3 -I read.py <work-dir> <readings.json> [--rows <dir>] [--jobs N] [--materials <material>,...]
+<work-dir> holds <deck>/<deck>-NN.pptx and their renders <deck>/out/<deck>-NN/deck.pdf, and
+lit-faces.pptx (make_lit_decks.py) with its render out/lit-faces/deck.pdf. With --materials the
+rows of the materials named alone are fitted, from decks that hold no other.
 """
 
 import glob
@@ -18,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from multiprocessing import Pool
 
 import numpy as np
@@ -26,7 +29,11 @@ from scipy.ndimage import map_coordinates
 from scipy.optimize import least_squares
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TABLE = os.path.join(HERE, "../../../crates/typeslides-render/src/three_d/table")
+sys.path.insert(0, os.path.join(HERE, "../.."))
+
+from typecore_checkout import path as typecore  # noqa: E402  the renderer's tables stand in TypeCORE
+
+TABLE = typecore("crates/typecore-render/src/three_d/table")
 FRONT = np.array([0.0, 0.0, 1.0])
 GREY, BLUE = [0x80] * 3, [0x44, 0x72, 0xC4]
 
@@ -614,8 +621,8 @@ RIG = re.compile(r"rig\(L::(\w+), (grey\([-\d.]+\)|\[[^\]]*\]), \[(.*?)\]\),", r
 LIGHT = re.compile(r"(light|soft)\((grey\([-\d.]+\)|WHITE|\[[^\]]*\]), \[([^\]]*)\], (true|false)(?:, (true|false))?\)|OFF")
 FAMILY = re.compile(r"const (\w+): Family = Family \{\s*ambient: ([-\d.]+),\s*key: ([-\d.]+),\s*fill: ([-\d.]+),\s*soft_fill: (true|false),?\s*\};")
 LEGACY = re.compile(r"legacy\(L::(\w+), (\w+), \[([^\]]*)\], \[([^\]]*)\]\)")
-MATERIAL = re.compile(r"material\(M::(\w+), ([-\d.]+), ([-\d.]+), \[l\(([^)]*)\), l\(([^)]*)\)\], (true|false), "
-                      r"edge\(([^)]*)\)\)")
+MATERIAL = re.compile(r"(?:material|translucent)\(M::(\w+), ([-\d.]+), ([-\d.]+), \[l\(([^)]*)\), l\(([^)]*)\)\], "
+                      r"(true|false), edge\(([^)]*)\)[^()]*\)(?:, ([\d.]+)\),)?")
 
 
 def _colour(text):
@@ -653,11 +660,12 @@ def rig_table():
 
 
 def material_table():
-    """{Material: (half vector, [kd, ka, s1, e1, s2, e2, base, rise, power, toward])}."""
+    """{Material: (half vector, [kd, ka, s1, e1, s2, e2, base, rise, power, toward, white])}."""
     out = {}
-    for m in MATERIAL.finditer(table("materials.rs")):
+    for m in MATERIAL.finditer(table("materials.rs").split("static SHEETS")[0]):
         l1, l2, e = ([float(v) for v in m.group(k).split(",")] for k in (4, 5, 7))
-        out[m.group(1)] = (m.group(6) == "true", [float(m.group(2)), float(m.group(3))] + l1 + l2 + e)
+        out[m.group(1)] = (m.group(6) == "true",
+                           [float(m.group(2)), float(m.group(3))] + l1 + l2 + e + [float(m.group(8) or 0)])
     return out
 
 
@@ -690,8 +698,8 @@ class Surfaces:
 
 
 def surface_colour(q, half, s, fill):
-    kd, ka, s1, e1, s2, e2, base, rise, power, toward = q
-    lit = np.asarray(fill, float)[None, :] * (kd * s.diffuse + ka)
+    kd, ka, s1, e1, s2, e2, base, rise, power, toward, white = q
+    lit = (np.asarray(fill, float) * (1 - white) + 255 * white)[None, :] * (kd * s.diffuse + ka)
     for colour, phong, blinn in s.specular:
         t = blinn if half else phong
         lit = lit + colour[None, :] * (s1 * t ** e1 + s2 * t ** e2)[:, None]
@@ -699,24 +707,25 @@ def surface_colour(q, half, s, fill):
     return np.clip((1 - mix) * lit + mix * toward, 0, 255)
 
 
-# Each material's form: whether its lobes take the half vector, and the edge terms it holds
-# (base, rise, power, toward by index into the row).
-PLAIN = {6: 0.0, 7: 0.0, 8: 1.0, 9: 0.0}
-EDGE_FROM_GRAZING = {6: 0.0}
+# Each material's form: whether its lobes take the half vector, and the edge terms and the share
+# of white it holds (base, rise, power, toward and white by index into the row).
+PLAIN = {6: 0.0, 7: 0.0, 8: 1.0, 9: 0.0, 10: 0.0}
+EDGE_FROM_GRAZING = {6: 0.0, 10: 0.0}
 MATERIAL_FORMS = {
     "matte": (False, PLAIN), "warmMatte": (False, PLAIN), "plastic": (False, PLAIN),
     "softmetal": (False, PLAIN), "legacyPlastic": (True, PLAIN), "legacyMetal": (True, PLAIN),
     "metal": (False, EDGE_FROM_GRAZING), "flat": (False, EDGE_FROM_GRAZING),
     "dkEdge": (False, EDGE_FROM_GRAZING), "softEdge": (False, EDGE_FROM_GRAZING),
-    "clear": (False, {}), "powder": (True, {}), "translucentPowder": (False, {}),
+    "clear": (False, {10: 0.0}), "powder": (True, {4: 0.0, 5: 500.0, 6: 0.0}), "translucentPowder": (False, {10: 0.0}),
 }
-MAT_LO = [0, -1, 0, 0.5, 0, 0.5, -1, -2, 0.2, -50]
-MAT_HI = [3, 2, 3000, 500, 3000, 500, 1, 3, 20, 300]
+MAT_LO = [0, -1, 0, 0.5, 0, 0.5, -1, -2, 0.2, -50, 0]
+MAT_HI = [3, 2, 3000, 500, 3000, 500, 1, 3, 20, 300, 1]
 
 
-def material_instruments(mat, sides, discs, fronts, rigs):
+def material_instruments(mat, sides, discs, fronts, faces, rigs):
     """(instrument, rig, surfaces, fill, seen, weight) for one material: the cylinder sides,
-    the discs seen straight on (every third sample) and the fronts squares."""
+    the discs seen straight on (every third sample), the fronts squares and the lit faces with a
+    depth."""
     out = []
     for rig in rigs:
         for phi, view, fill, seen in sides.get((rig, mat), []):
@@ -731,20 +740,62 @@ def material_instruments(mat, sides, discs, fronts, rigs):
         lat, lon = map(float, view.split(","))
         out.append(("fronts", rig, Surfaces(rig, FRONT[None, :], rotation(lat, lon, 0)[2], rigs),
                     np.array(BLUE, float), np.array([colour], float), 3.0))
+    for rig, m, fill, form, colour in lit_cases(faces):
+        if m == mat and form != "flat":
+            frame = rotation(0, 0, LIT_TURN).T if form.endswith("turned rig") else np.eye(3)
+            out.append(("faces", rig, Surfaces(rig, FRONT[None, :], FRONT, rigs, frame), fill, colour[None, :], 3.0))
     return out
+
+
+# How far the `lit-faces` deck turns the rig of its last column.
+LIT_TURN = 25
+
+
+def lit_faces(work):
+    """{rig/shape: [r, g, b]}: the mean over the middle of every square of the `lit-faces` deck, from
+    its pages at 96 dpi; the squares of the last slide stand under `one at a time`."""
+    deck = f"{work}/lit-faces"
+    pages = f"{deck}/pages"
+    os.makedirs(pages, exist_ok=True)
+    subprocess.run(["pdftoppm", "-r", "96", "-png", f"{deck}/out/lit-faces/deck.pdf", f"{pages}/p"], check=True)
+    drawn = sorted(glob.glob(f"{pages}/p-*.png"))
+    out = {}
+    with zipfile.ZipFile(f"{deck}/lit-faces.pptx") as parts:
+        for number, page in enumerate(drawn, 1):
+            slide = parts.read(f"ppt/slides/slide{number}.xml").decode()
+            picture = np.asarray(Image.open(page).convert("RGB"), float)
+            rig = "one at a time" if number == len(drawn) else re.search(r'rig="(\w+)"', slide).group(1)
+            for name, *box in LIT_SHAPE.findall(slide):
+                x, y, w, h = (float(v) / 9525 for v in box)
+                cx, cy = int(x + w / 2), int(y + h / 2)
+                out[f"{rig}/{name}"] = [round(float(v), 2) for v in picture[cy - 6:cy + 7, cx - 6:cx + 7].reshape(-1, 3).mean(0)]
+    return out
+
+
+LIT_SHAPE = re.compile(r'<p:cNvPr id="\d+" name="([^"]+)"/><p:cNvSpPr/>.*?<a:off x="(\d+)" y="(\d+)"/><a:ext cx="(\d+)" cy="(\d+)"/>', re.S)
+
+
+def lit_cases(faces):
+    """(rig, material, fill, form, colour) of the squares of the `lit-faces` slides of one rig each."""
+    for name, colour in faces.items():
+        rig, shape = name.split("/")
+        if rig == "one at a time":
+            continue
+        material, fill, form = shape.split(" ", 2)
+        yield (rig, material, np.array([int(fill[i:i + 2], 16) for i in (0, 2, 4)], float), form, np.array(colour))
 
 
 def fit_material(job):
     """A material's row fitted on every rig at once, from the row the table holds and six
     random starts; per instrument and rig the root mean square per channel, and on the held-out
     turned discs."""
-    mat, sides, discs, fronts, turned, rigs, start = job
+    mat, sides, discs, fronts, faces, turned, rigs, start = job
     half, fixed = MATERIAL_FORMS[mat]
-    data = material_instruments(mat, sides, discs, fronts, rigs)
-    free = [i for i in range(10) if i not in fixed]
+    data = material_instruments(mat, sides, discs, fronts, faces, rigs)
+    free = [i for i in range(11) if i not in fixed]
 
     def full(x):
-        q = np.zeros(10)
+        q = np.zeros(11)
         q[free] = x
         for i, v in fixed.items():
             q[i] = v
@@ -754,7 +805,7 @@ def fit_material(job):
     rng = np.random.default_rng(4)
     starts = [np.array(start)[free]] + [np.array([rng.uniform(0.6, 1.2), rng.uniform(-0.05, 0.1), rng.uniform(0, 300), rng.uniform(1, 60),
                                                   rng.uniform(0, 300), rng.uniform(1, 60), 0, rng.uniform(0, 1.5), rng.uniform(0.5, 6),
-                                                  rng.uniform(0, 255)])[free] for _ in range(6)]
+                                                  rng.uniform(0, 255), rng.uniform(0, 1)])[free] for _ in range(6)]
     best = None
     for x0 in starts:
         r = least_squares(res, np.clip(x0, lo + 1e-6, hi - 1e-6), bounds=(lo, hi), x_scale="jac", max_nfev=400)
@@ -773,9 +824,10 @@ def fit_material(job):
 
 
 def rust_material(mat, half, q):
-    kd, ka, s1, e1, s2, e2, base, rise, power, toward = q
-    return (f"    material(M::{ename(mat)}, {kd:.4f}, {ka:.4f}, [l({s1:.2f}, {e1:.2f}), l({s2:.2f}, {e2:.2f})], "
-            f"{'true' if half else 'false'}, edge({base:.4f}, {rise:.4f}, {power:.3f}, {toward:.1f})),")
+    kd, ka, s1, e1, s2, e2, base, rise, power, toward, white = q
+    row = (f"material(M::{ename(mat)}, {kd:.4f}, {ka:.4f}, [l({s1:.2f}, {e1:.2f}), l({s2:.2f}, {e2:.2f})], "
+           f"{'true' if half else 'false'}, edge({base:.4f}, {rise:.4f}, {power:.3f}, {toward:.1f}))")
+    return f"    whitened({row}, {white:.4f})," if white else f"    {row},"
 
 
 def table_matte(sides, discs, rigs):
@@ -822,10 +874,10 @@ def disc_cases(work, deck, stride):
     return out
 
 
-def main_t14h(work, readings, rows_dir, jobs):
-    """The rig table checked on the matte sides and discs, and every material's row fitted on
-    the `cylinder` sides, the `discs` deck and the `fronts` squares (from readings.json), the
-    `rigrot3` discs held out."""
+def main_t14h(work, readings, rows_dir, jobs, chosen):
+    """The rig table checked on the matte sides and discs, and the row of every material (or of
+    those `chosen`) fitted on the `cylinder` sides, the `discs` deck, the `fronts` squares and the
+    `lit-faces` squares (both from readings.json), the `rigrot3` discs held out."""
     rigs = {k[0].lower() + k[1:]: v for k, v in rig_table().items()}
     materials = material_table()
     sides = side_data(work)
@@ -833,12 +885,15 @@ def main_t14h(work, readings, rows_dir, jobs):
     turned = {}
     for (r, m), v in disc_cases(work, "rigrot3", 12).items():
         turned.setdefault(m, []).extend((r, f, n, seen, frame) for f, n, seen, frame in v if not np.allclose(frame, np.eye(3)))
-    readings["rig_table_matte"] = table_matte(sides, discs, rigs)
+    if chosen is None or "matte" in chosen:
+        readings["rig_table_matte"] = table_matte(sides, discs, rigs)
     with Pool(jobs) as pool:
         fitted = staged(work, "materials", lambda: pool.map(fit_material, [
-            (m, sides, discs, readings["front_squares"], turned, rigs, materials[ename(m)][1]) for m in MATERIAL_FORMS]))
-    readings["material_rows"] = {mat: {k: dict(median=float(np.median(list(v.values()))), worst=max(v.values()))
-                                       for k, v in per.items()} for mat, half, q, per in fitted}
+            (m, sides, discs, readings["front_squares"], readings.get("lit_faces", {}), turned, rigs, materials[ename(m)][1])
+            for m in chosen or MATERIAL_FORMS]))
+    readings.setdefault("material_rows", {}).update({
+        mat: {k: dict(median=float(np.median(list(v.values()))), worst=max(v.values())) for k, v in per.items()}
+        for mat, half, q, per in fitted})
     readings["turned_squares_front"] = turned_fronts(readings["turned_squares"], rigs, materials)
     if rows_dir:
         os.makedirs(rows_dir, exist_ok=True)
@@ -1072,8 +1127,9 @@ def sheet_colour(q, half, s, fill, law):
 
 def fit_sheet(job):
     """A material's row for a face of no depth, on the zdepth, zdepth2 and (translucent) sheets
-    squares, premultiplied; per deck the mean and largest level difference per case."""
-    work, m, rigs = job
+    squares, premultiplied, and an opaque one's flat `lit-faces` squares; per deck the mean and
+    largest level difference per case."""
+    work, m, rigs, faces = job
     law = {"clear": (1.001, -0.903), "translucentPowder": (-0.004, 0.703)}.get(m)
     data = []
     decks = ("zdepth", "zdepth2") + (("sheets",) if m in TRANSLUCENT + ("powder",) and os.path.isdir(f"{work}/sheets") else ())
@@ -1085,6 +1141,9 @@ def fit_sheet(job):
             fill = [int(case["fill"][i:i + 2], 16) for i in (0, 2, 4)]
             data.append((deck, Surfaces(ename(case["rig"]), FRONT[None, :], v, rigs), fill,
                          np.array(seen[1:]), seen[0] / 255))
+    if law is None:
+        data += [("lit-faces", Surfaces(ename(rig), FRONT[None, :], FRONT, rigs), fill, colour, 1.0)
+                 for rig, material, fill, form, colour in lit_cases(faces) if material == m and form == "flat"]
     lo, hi = [0, -1, 0, 0.5, 0, 0.5], [3, 2, 3000, 500, 3000, 500]
     best = None
     for half in (False, True):
@@ -1122,16 +1181,25 @@ def fit_back_translucent(job):
                 row=[float(v) for v in row], tint=tint, glance=g["glance"])
 
 
-def main_t14l(work, readings, rows_dir, jobs):
-    """The T14l decks: which materials a depth switches and their rows with none, the opacity of
-    a translucent back, and the translucent back rows refitted under it."""
-    rigs = rig_table()
-    readings["depth_pairs"] = depth_pairs(work)
-    readings["back_coverage"] = back_coverage(work)
+def fit_sheets(work, readings, rows_dir, jobs, chosen):
+    """Which materials a depth switches, and the rows of those (or of the ones `chosen` among them)
+    with none."""
+    readings.setdefault("depth_pairs", {}).update(depth_pairs(work))
     with Pool(jobs) as pool:
-        sheets = pool.map(fit_sheet, [(work, m, rigs) for m in SHEET_MATERIALS])
-    readings["sheet_rows"] = {m: dict(half_vector=half, row=[round(v, 4) for v in q], scores=per)
-                              for m, half, q, per in sheets}
+        sheets = pool.map(fit_sheet, [(work, m, rig_table(), readings.get("lit_faces", {}))
+                                      for m in SHEET_MATERIALS if chosen is None or m in chosen])
+    readings.setdefault("sheet_rows", {}).update({m: dict(half_vector=half, row=[round(v, 4) for v in q], scores=per)
+                                                  for m, half, q, per in sheets})
+    if rows_dir:
+        with open(f"{rows_dir}/sheets.txt", "w") as f:
+            for m, half, q, _ in sheets:
+                f.write(rust_material(m, half, [*q, 0, 0, 1, 0, 0]) + "\n")
+
+
+def main_t14l(work, readings, rows_dir, jobs):
+    """The `tback` and `tbackall` decks: the opacity of a translucent back, and the translucent back
+    rows refitted under it."""
+    readings["back_coverage"] = back_coverage(work)
     back = {**rows(table("back_lights.rs")), **rows(table("legacy_back.rs"))}
     tint = {**tints(table("tints.rs")), **tints(table("legacy_back.rs"))}
     glance = {**glance_rows(table("glances.rs")), **glance_rows(table("back_glances.rs"))}
@@ -1152,11 +1220,6 @@ def main_t14l(work, readings, rows_dir, jobs):
     readings["translucent_back_rows"] = [{k: v for k, v in r.items() if k in ("rig", "material", "disc", "views", "kept_row")}
                                          for r in refit]
     if rows_dir:
-        with open(f"{rows_dir}/sheets.txt", "w") as f:
-            for m, half, q, _ in sheets:
-                kd, ka, s1, e1, s2, e2 = q
-                f.write(f"    material(M::{ename(m)}, {kd:.4f}, {ka:.4f}, [l({s1:.2f}, {e1:.2f}), l({s2:.2f}, {e2:.2f})], "
-                        f"{'true' if half else 'false'}, edge(0.0000, 0.0000, 1.000, 0.0)),\n")
         with open(f"{rows_dir}/translucent_back.txt", "w") as f:
             for r in refit:
                 if r["views"][0] - r["views"][1] < 0.5 and r["disc"][0] - r["disc"][1] < 1:
@@ -1169,7 +1232,7 @@ def main_t14l(work, readings, rows_dir, jobs):
                     f.write(rust_glance(r["rig"], r["material"], r["glance"]) + "\n")
 
 
-def main_t14g(work, out_path, decks, rows_dir, jobs):
+def main_t14g(work, out_path, decks, rows_dir, jobs, chosen):
     """Readings of the T14g and T14h decks, merged into readings.json beside the earlier ones."""
     readings = json.load(open(out_path)) if os.path.exists(out_path) else {}
     if "wire3" in decks:
@@ -1179,7 +1242,9 @@ def main_t14g(work, out_path, decks, rows_dir, jobs):
     if "harsh1" in decks:
         readings["harsh1_squares"] = square_centres(work, "harsh1", "legacyHarsh1/")
     if "fronts" in decks:
-        readings["front_squares"] = square_centres(work, "fronts", "")
+        readings.setdefault("front_squares", {}).update(square_centres(work, "fronts", ""))
+    if "lit-faces" in decks:
+        readings["lit_faces"] = lit_faces(work)
     if rows_dir:
         os.makedirs(rows_dir, exist_ok=True)
     if "harsh1" in decks:
@@ -1190,10 +1255,12 @@ def main_t14g(work, out_path, decks, rows_dir, jobs):
                 f.write(rust_light_row("legacyHarsh1", "metal", fitted["row"]) + "\n"
                         + rust_glance("legacyHarsh1", "metal", fitted["glance"]) + "\n")
     if {"cylinder", "discs", "rigrot3"} <= set(decks):
-        main_t14h(work, readings, rows_dir, jobs)
+        main_t14h(work, readings, rows_dir, jobs, chosen)
     if {"translucent", "tdiscs", "depths"} <= set(decks):
         main_t14i(work, readings, rows_dir, jobs)
-    if {"zdepth", "zdepth2", "tback", "tbackall"} <= set(decks):
+    if {"zdepth", "zdepth2"} <= set(decks):
+        fit_sheets(work, readings, rows_dir, jobs, chosen)
+    if {"tback", "tbackall"} <= set(decks):
         main_t14l(work, readings, rows_dir, jobs)
     with open(out_path, "w") as f:
         json.dump(readings, f, indent=1)
@@ -1203,8 +1270,9 @@ def main():
     work, out_path = sys.argv[1], sys.argv[2]
     rows_dir = sys.argv[sys.argv.index("--rows") + 1] if "--rows" in sys.argv else None
     jobs = int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else 3
+    chosen = sys.argv[sys.argv.index("--materials") + 1].split(",") if "--materials" in sys.argv else None
     if "--decks" in sys.argv:
-        main_t14g(work, out_path, sys.argv[sys.argv.index("--decks") + 1].split(","), rows_dir, jobs)
+        main_t14g(work, out_path, sys.argv[sys.argv.index("--decks") + 1].split(","), rows_dir, jobs, chosen)
         return
     back_rows = rows(table("back_lights.rs"))
     tint_text = table("tints.rs")

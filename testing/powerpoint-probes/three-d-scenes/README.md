@@ -4,11 +4,13 @@ Settles how PowerPoint for macOS draws the legacy cameras, the light rigs and ma
 rig turned by its own `a:rot`, a back face seen from a turned camera, and `legacyWireframe`.
 
 ```bash
-./run.sh ~/Library/Containers/com.microsoft.Powerpoint/Data/tmp/<work-dir> [--decks <deck>,...] [--rows <dir>]
+./run.sh ~/Library/Containers/com.microsoft.Powerpoint/Data/tmp/<work-dir> \
+  [--decks <deck>,...] [--materials <material>,...] [--rows <dir>]
 ```
 
-With `--decks`, only the named decks are written and drawn, and `read.py` reads the decks of the
-table below from `sides` to `discs`, and `translucent`, `tdiscs` and `depths` read together, into
+With `--materials`, the decks hold only the cases of the named materials, and only their rows are
+fitted. With `--decks`, only the named decks are written and drawn, and `read.py` reads the decks of
+the table below from `sides` to `discs`, `lit-faces`, and `translucent`, `tdiscs` and `depths` read together, into
 `readings.json` beside the readings already there; with
 `--rows` it writes `harsh1.txt`; when `cylinder`, `discs` and `rigrot3` are read together,
 `materials.txt` (the opaque material rows, fitted from the rows `table/materials.rs` holds when
@@ -24,8 +26,8 @@ PowerPoint shows a window on screen that the reference tool could not cancel
 100 slides, since a longer part sometimes stopped at an empty dialog in `testing/reference
 render`. `run.sh` has PowerPoint draw every part through that tool, one part per lock hold, and
 `read.py` (numpy, scipy, Pillow, poppler's `pdfimages`) writes `readings.json`; with `--rows` it
-also writes the fitted rows as Rust text for the tables under
-`crates/typeslides-render/src/three_d/table`. Set `TYPESLIDES_REFERENCE` to a built `reference` binary to
+also writes the fitted rows as Rust text for the tables under TypeCORE's
+`crates/typecore-render/src/three_d/table`. Set `TYPESLIDES_REFERENCE` to a built `reference` binary to
 skip `cargo run`. The fits take about an hour on four processes; `read.py` keeps each stage in
 `<work-dir>/stage-*.json` and resumes from it.
 
@@ -63,6 +65,7 @@ and a colour is read over white, as the page shows a translucent material.
 | `tbackflat` | `flat` / `translucentPowder` from behind on a #4472C4 and a #808080 2 in square with a 6 pt extrusion from 81 views (`lat` -60 to 60, `lon` 120 to 240, 15 degrees apart), and the `backdisc` disc in both |
 | `tbevdepth` | a matte #808080 2 in square with an 18 pt extrusion, a 20 pt top or bottom bevel, both or neither, from (0, 45), (0, 225) and (35, 0) |
 | `tbevcams` | the `tbevdepth` square through `obliqueTopLeft`, `obliqueBottomRight`, `legacyObliqueTopRight`, `legacyPerspectiveTopLeft` and `legacyPerspectiveBottomRight` |
+| `lit-faces` (`make_lit_decks.py`) | under every current rig, squares in `powder` on #808080, #4472C4 and #964305, in `translucentPowder` and in `warmMatte`, each flat, with a bevel, with a depth, with both and with both under a turned rig; under `contrasting`, the `powder` square with one thing changed at a time (a deeper solid, a wider bevel, a contour, the 3D format of an effect style) |
 | `tclip` | a #4472C4 3 by 2 in rectangle with a 20 pt bevel in `clear` and `translucentPowder` under a perspective camera turned by (20, 30), and with the bevel at its bottom seen from (15, 200) |
 
 A disc is a 3 in ellipse carrying a 0.6 in circle bevel, whose profile gives a known normal at
@@ -98,7 +101,7 @@ PowerPoint 16.114 (build 16.114.26101123), macOS 26.1, `pdfimages` 25.12.0.
   front of it, past the shape's edge on each side the preset names: the eye stood
   3106, 2989, 2996, 3002 and 2989 px (300 ppi) in front and 424, 406, 405, 411 and 406 px past
   the top edge across the `legacyPerspectiveTop` cases (the 0.25 in case reads least surely),
-  which `typeslides-render` takes as 10 in and 1250000 EMU (34.72 mm). The face is shaded as
+  which `typecore-render` takes as 10 in and 1250000 EMU (34.72 mm). The face is shaded as
   seen from that eye point by point.
 - Legacy rigs are uncoloured (no spread between channels on a grey disc) and turn with
   `dir` as a current rig does: `r` and `b` drew the `t` disc turned, within
@@ -127,7 +130,7 @@ PowerPoint 16.114 (build 16.114.26101123), macOS 26.1, `pdfimages` 25.12.0.
 | `flat` | 0.7 | 1.4 | 0.9 | 2.1 |
 | `dkEdge` | 0.6 | 1.9 | 2.3 | 4.5 |
 | `softEdge` | 0.9 | 1.5 | 0.8 | 2.6 |
-| `powder` | 7.3 | 7.4 | 9.1 | 7.9 |
+| `powder` | 1.0 | 1.3 | 1.3 | 1.9 |
 | `legacyPlastic` | 0.7 | 1.0 | - | - |
 | `legacyMetal` | 0.7 | 3.7 | - | - |
 
@@ -136,6 +139,12 @@ PowerPoint 16.114 (build 16.114.26101123), macOS 26.1, `pdfimages` 25.12.0.
   peak halfway between the light and the eye (`legacyPlastic` on the sides, worst rig: 22.1 levels
   off with a lobe on the light's reflection, 1.1 with the half vector); the current materials'
   peak where the reflection meets the eye (`metal`, worst rig: 8.2 against 31.3).
+- `powder` with a depth is lit as a paler fill: 49 % white is mixed into the fill before any light
+  falls on it, and as the surface turns from the eye the result is mixed toward white. Without a
+  depth the fill is lit as it is. #808080 straight on under `threePt` draws 179 without a depth and
+  245 with one. A bevel, a depth, both, a deeper solid, a wider bevel, a contour, a turned rig and
+  the 3D format of an effect style all draw the same front face (`lit_faces`); the two rows are 1.1
+  levels off on these squares on average and 2.9 at worst.
 - `clear` and `translucentPowder` are translucent: PowerPoint's picture of them carries an
   opacity (its soft mask) that depends on the surface's turn from the eye alone, the same under
   every rig and at every depth: `1.001 - 0.903 |n . v|` for `clear` and `0.703 |n . v| - 0.004`
@@ -160,8 +169,8 @@ PowerPoint 16.114 (build 16.114.26101123), macOS 26.1, `pdfimages` 25.12.0.
   and `zdepth2` cases, premultiplied): `powder` (119), `metal` (73), `legacyMetal` (69),
   `translucentPowder` (16) and `softEdge` (12); every other material, `clear` included, draws
   within 2.6. Such a face takes no mix toward a grey as it turns from the eye, and its lobes
-  change: a row of six terms per material with no edge (`sheet_rows`) draws `powder` 2.0 levels
-  off on average (9.3 at worst, `sunset`), `translucentPowder` 1.1, `softEdge` 0.6, `metal` 1.7
+  change: a row of six terms per material with no edge (`sheet_rows`) draws `powder` 1.0 level
+  off on average (4.2 at worst), `translucentPowder` 1.1, `softEdge` 0.6, `metal` 1.7
   (4.0 on the steep views) and `legacyMetal` 1.6 (4.3).
 - A turned solid's top bevel rises from the outline, as far behind the face as the bevel is
   high, to the face; the sides run from there as deep as the extrusion and a bottom bevel closes
@@ -233,7 +242,7 @@ PowerPoint 16.114 (build 16.114.26101123), macOS 26.1, `pdfimages` 25.12.0.
   on the bottom-bevelled disc and the 50 views together draw the views 1.2 off (the disc fit alone,
   12.7), the disc 22.1 off against 14.8.
 
-`typeslides-render` pins these in `three_d/tests` (`a_legacy_perspective_camera_keeps_the_face_and_draws_the_depth_toward_its_eye`,
+`typecore-render` pins these in `three_d/tests` (`a_legacy_perspective_camera_keeps_the_face_and_draws_the_depth_toward_its_eye`,
 `an_oblique_camera_lights_the_face_as_seen_down_its_shear`,
 `a_legacy_rig_or_material_lights_the_face_as_powerpoint_did`,
 `a_back_face_seen_from_a_turned_camera_takes_powerpoints_colour`,
@@ -256,5 +265,6 @@ PowerPoint 16.114 (build 16.114.26101123), macOS 26.1, `pdfimages` 25.12.0.
 `a_legacy_rigs_planar_fill_wraps_round_the_sides`, `a_metal_side_whitens_toward_a_grazing_view`,
 `a_legacy_materials_lobe_peaks_halfway_between_the_light_and_the_eye`,
 `a_back_face_under_a_turned_rig_takes_powerpoints_colour`,
-`a_legacy_harsh_metal_back_face_takes_powerpoints_colour`) and `three_d/table/tests.rs`
+`a_legacy_harsh_metal_back_face_takes_powerpoints_colour`,
+`a_powder_face_with_a_depth_is_lit_as_a_paler_one_without`) and `three_d/table/tests.rs`
 (`the_legacy_rigs_are_ms_oi29500_2_1_1324s`).

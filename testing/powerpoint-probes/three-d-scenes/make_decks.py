@@ -32,7 +32,9 @@ One shape per slide on a 10 x 7.5 in slide, every shape on white:
   seen from behind, and translucent bevels under perspective and from behind (each function says
   what it holds).
 
-Usage: python3 -I make_decks.py <out-dir> [--decks <deck>,<deck>...]
+Usage: python3 -I make_decks.py <out-dir> [--decks <deck>,<deck>...] [--materials <material>,...]
+
+With --materials a deck holds only the cases of the materials named.
 """
 
 import json
@@ -716,9 +718,10 @@ def write(path, cases):
 def main():
     out = sys.argv[1]
     chosen = sys.argv[sys.argv.index("--decks") + 1].split(",") if "--decks" in sys.argv else list(DECKS)
+    materials = sys.argv[sys.argv.index("--materials") + 1].split(",") if "--materials" in sys.argv else None
     for deck in chosen:
         make = DECKS[deck]
-        cases = make()
+        cases = [case for case in make() if materials is None or case["material"] in materials]
         os.makedirs(f"{out}/{deck}", exist_ok=True)
         for k in range(0, len(cases), PART):
             write(f"{out}/{deck}/{deck}-{k // PART:02d}.pptx", cases[k:k + PART])

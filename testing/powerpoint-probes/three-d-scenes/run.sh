@@ -1,5 +1,6 @@
 #!/bin/bash
-# Usage: ./run.sh <work-dir> [--decks <deck>,<deck>...] [--rows <dir>]. <work-dir> is inside PowerPoint's container
+# Usage: ./run.sh <work-dir> [--decks <deck>,<deck>...] [--materials <material>,...] [--rows <dir>].
+# <work-dir> is inside PowerPoint's container
 # (~/Library/Containers/com.microsoft.Powerpoint/Data/tmp/...). Writes the decks, has PowerPoint
 # draw every part through testing/reference render (which takes the PowerPoint lock itself, one
 # part per hold; do not wrap this in lockf), retrying a part once, and reads the renders into
@@ -17,12 +18,26 @@ screen="$repo/target/probes/screen-windows"
   swiftc -O -o "$screen" "$repo/testing/powerpoint-probes/screen-windows.swift" || exit 1; }
 decks=()
 [[ "${1:-}" == --decks ]] && { decks=(--decks "$2"); shift 2; }
+materials=()
+[[ "${1:-}" == --materials ]] && { materials=(--materials "$2"); shift 2; }
 mkdir -p "$dir"
-python3 -I "$here/make_decks.py" "$dir" ${decks[@]+"${decks[@]}"} || exit 1
 parts=()
 if (( ${#decks[@]} )); then
-  for deck in ${decks[1]//,/ }; do parts+=("$dir/$deck"/"$deck"-[0-9][0-9].pptx); done
+  made=""
+  for deck in ${decks[1]//,/ }; do
+    if [[ "$deck" == lit-faces ]]; then
+      python3 -I "$here/make_lit_decks.py" "$dir/$deck" || exit 1
+      parts+=("$dir/$deck/$deck.pptx")
+    else
+      made+="${made:+,}$deck"
+    fi
+  done
+  if [[ -n "$made" ]]; then
+    python3 -I "$here/make_decks.py" "$dir" --decks "$made" ${materials[@]+"${materials[@]}"} || exit 1
+    for deck in ${made//,/ }; do parts+=("$dir/$deck"/"$deck"-[0-9][0-9].pptx); done
+  fi
 else
+  python3 -I "$here/make_decks.py" "$dir" ${materials[@]+"${materials[@]}"} || exit 1
   parts=("$dir"/*/*-[0-9][0-9].pptx)
 fi
 start=$(date +%s)
@@ -43,4 +58,4 @@ for part in "${parts[@]}"; do
   done
 done
 echo "three-d-scenes: $(( $(date +%s) - start )) s in PowerPoint"
-python3 -I "$here/read.py" "$dir" "$here/readings.json" ${decks[@]+"${decks[@]}"} "$@"
+python3 -I "$here/read.py" "$dir" "$here/readings.json" ${decks[@]+"${decks[@]}"} ${materials[@]+"${materials[@]}"} "$@"
