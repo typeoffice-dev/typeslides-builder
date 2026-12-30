@@ -11,6 +11,7 @@
 use std::collections::BTreeMap;
 
 use typecore_registry::{Child, Node, Prop};
+use typeslides_registry::placeholders::is_placeholder_component;
 use typeslides_registry::restructure::{Rewrite, SPREAD, reference, referenced};
 
 use super::report::ImportReport;
@@ -53,8 +54,8 @@ fn kind(component: &str) -> Option<(Kind, &'static [&'static str])> {
     Some(match component {
         "R" | "Field" => (Kind::Run, RUN),
         "P" => (Kind::Paragraph, PARAGRAPH),
-        "Shape" | "Picture" | "Connector" | "TextBox" | "Title" | "CenteredTitle" | "Subtitle"
-        | "Placeholder" | "Footer" | "SlideNumber" | "DateTime" => (Kind::Look, LOOK),
+        "Shape" | "Picture" | "Connector" | "TextBox" => (Kind::Look, LOOK),
+        name if is_placeholder_component(name) => (Kind::Look, LOOK),
         _ => return None,
     })
 }

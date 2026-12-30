@@ -928,25 +928,33 @@ pub fn build_beside(
     fonts: Option<&Arc<AppFonts>>,
     faces: &mut DocumentFaces,
 ) -> Result<Built, DocError> {
-    let rules = deck_config(files).unwrap_or_default().profiles.rules();
     let mut written = BTreeSet::new();
     written_in(&evaluated.root, &mut written);
-    let modules: Vec<(&str, FileBytes<'_>)> = written
-        .into_iter()
-        .filter_map(|path| Some((path, files.read(path).ok()?)))
-        .collect();
-    let profiles = Profiles::new(
-        modules
-            .iter()
-            .filter_map(|(path, bytes)| Some((*path, std::str::from_utf8(bytes).ok()?))),
-        &rules,
-    );
+    let profiles = module_profiles(files, written);
     let built = build_deck_with(Registry::shared(), &evaluated.root, files, &profiles)
         .map_err(DocError::Model)?;
     if built.diagnostics.iter().any(Diagnostic::is_error) {
         return Err(DocError::Model(built.diagnostics));
     }
     lay_out_with(built, files, fonts, faces, None)
+}
+
+/// The lint profile of each of the modules `paths` of the deck of `files`, as its build takes it
+/// (`docs/design/agent-authoring.md`, 「린트 프로필」). No other module is read, and one the deck
+/// does not have is authored.
+pub fn module_profiles<'p>(
+    files: &dyn DocumentFiles,
+    paths: impl IntoIterator<Item = &'p str>,
+) -> Profiles {
+    let rules = deck_config(files).unwrap_or_default().profiles.rules();
+    let modules: Vec<(&str, FileBytes<'_>)> = paths
+        .into_iter()
+        .filter_map(|path| Some((path, files.read(path).ok()?)))
+        .collect();
+    let texts = modules
+        .iter()
+        .filter_map(|(path, bytes)| Some((*path, std::str::from_utf8(bytes).ok()?)));
+    Profiles::new(texts, &rules)
 }
 
 /// Adds the modules the nodes of `node`'s subtree were written in to `out`.

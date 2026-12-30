@@ -8,12 +8,10 @@ use typecore_model::held::Held;
 use typecore_model::parts::ExtendedChart;
 use typecore_model::schema::{cs, cx};
 use typecore_ooxml::Bound;
+use typeslides_model::graphic_data;
 
 use super::{Builder, FRAME_PROPS};
 use typecore_registry::node::{Node, Prop, object};
-
-/// The URI of the graphic data that shows an extended chart.
-const CHARTEX_URI: &str = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 
 impl Builder<'_> {
     pub(super) fn extended_chart(&mut self, node: &Node) -> Node {
@@ -53,6 +51,12 @@ impl Builder<'_> {
             rels,
         }));
         let target = object([("rId", Prop::String(format!("chartex:{index}")))]);
-        self.graphic_frame(node, frame_props, CHARTEX_URI, "cx:chart", target)
+        self.graphic_frame(
+            node,
+            frame_props,
+            graphic_data::EXTENDED_CHART,
+            "cx:chart",
+            target,
+        )
     }
 }

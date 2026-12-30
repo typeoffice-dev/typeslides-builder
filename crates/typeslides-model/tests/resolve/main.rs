@@ -4,6 +4,7 @@
 use crate::common;
 mod frames;
 mod page_masters;
+mod pairs;
 mod tables_and_fonts;
 
 use common::*;

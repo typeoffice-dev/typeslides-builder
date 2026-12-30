@@ -14,63 +14,25 @@ use serde::Serialize;
 
 use super::subject::{PlaceholderNeeds, SampleRole, Subject};
 use crate::contract::{ComponentContract, DesignMeta, RoleKind};
+use crate::placeholders::{PlaceholderForm, StatedPlaceholder};
 use typecore_registry::layout::BOX;
 use typecore_registry::node::{Child, Node, Prop};
 
-/// The placeholder type an element fills, where it fills one.
+/// The placeholder an element of a design fills, where it fills one: a placeholder component
+/// states its type, any other element names its placeholder in the `placeholder` prop. One in the
+/// schema's own form fills none: no design writes it.
+pub fn filled_placeholder(node: &Node) -> Option<StatedPlaceholder<'_>> {
+    StatedPlaceholder::of(node).filter(|stated| stated.form != PlaceholderForm::Schema)
+}
+
+/// The type of the placeholder an element fills.
 fn fills(node: &Node) -> Option<String> {
-    filled_placeholder(node).map(|(ty, _)| ty)
+    filled_placeholder(node).map(|stated| stated.type_name().to_string())
 }
 
-/// The `(type, idx)` of the placeholder an element fills, where it fills one: a placeholder
-/// component states its type (and its `idx`), any other element names its placeholder in the
-/// `placeholder` prop. `idx` is `None` where the element states none.
-pub fn filled_placeholder(node: &Node) -> Option<(String, Option<u32>)> {
-    let typed = |name: &str| Some((name.to_string(), None));
-    let idx_of = |props: &BTreeMap<String, Prop>| match props.get("idx") {
-        Some(Prop::Number(n)) => Some(*n as u32),
-        _ => None,
-    };
-    match node.component.as_str() {
-        "Title" => typed("title"),
-        "CenteredTitle" => typed("ctrTitle"),
-        "Subtitle" => typed("subTitle"),
-        "Footer" => typed("ftr"),
-        "SlideNumber" => typed("sldNum"),
-        "DateTime" => typed("dt"),
-        "Placeholder" => match node.props.get("type") {
-            Some(Prop::String(t)) => Some((t.clone(), idx_of(&node.props))),
-            _ => None,
-        },
-        _ => match node.props.get("placeholder") {
-            Some(Prop::Object(p)) => match p.get("type") {
-                Some(Prop::String(t)) => Some((t.clone(), idx_of(p))),
-                _ => Some(("obj".to_string(), idx_of(p))),
-            },
-            _ => None,
-        },
-    }
-}
-
-/// The type of the placeholder an element is, written either way an element can name it: as
-/// [`filled_placeholder`] reads it, or in a shape's `nvSpPr.nvPr.ph` as a file states it.
+/// The type of the placeholder an element is, in any form it can name it.
 pub fn written_placeholder(node: &Node) -> Option<String> {
-    let stated = || {
-        let Some(Prop::Object(nv)) = node.props.get("nvSpPr") else {
-            return None;
-        };
-        let Some(Prop::Object(pr)) = nv.get("nvPr") else {
-            return None;
-        };
-        match pr.get("ph") {
-            Some(Prop::Object(ph)) => match ph.get("type") {
-                Some(Prop::String(kind)) => Some(kind.clone()),
-                _ => Some("obj".to_string()),
-            },
-            _ => None,
-        }
-    };
-    fills(node).or_else(stated)
+    StatedPlaceholder::of(node).map(|stated| stated.type_name().to_string())
 }
 
 /// The `(type, idx)` of a `Box`'s `area`.

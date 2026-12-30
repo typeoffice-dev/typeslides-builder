@@ -21,7 +21,9 @@ use typecore_model::assets::DocumentFiles;
 use typecore_ooxml::Value as _;
 use typecore_registry::{Child, Node};
 use typeslides_doc::DeckModel;
+use typeslides_model::placeholders::{LayoutSlots, Sought, index};
 use typeslides_model::resolve::Scope;
+use typeslides_model::schema::p::PlaceholderType;
 use typeslides_registry::Registry;
 use typeslides_registry::contract::RoleKind;
 
@@ -50,15 +52,6 @@ fn family(kind: &str) -> &str {
 /// footer or the slide number.
 fn fillable(kind: &str) -> bool {
     !matches!(kind, "dt" | "ftr" | "sldNum")
-}
-
-/// The placeholders of a layout the patterns fill.
-fn filled(layout: &LayoutInfo) -> Vec<&PlaceholderInfo> {
-    layout
-        .placeholders
-        .iter()
-        .filter(|p| fillable(&p.kind))
-        .collect()
 }
 
 /// The types in `needed` that `layout` does not hold, counting each as often as it is
@@ -342,74 +335,29 @@ fn patterns_called<'p>(node: &Node, patterns: &'p [PatternView], out: &mut Vec<&
     }
 }
 
-/// What a placeholder of the type `kind` holds, for pairing: the title family takes titles, the
-/// text family (`body`, `subTitle`) takes text, a content placeholder (`obj`) takes anything
-/// but a title, and any other type takes its own.
-#[derive(PartialEq, Eq)]
-enum Takes<'k> {
-    Title,
-    Text,
-    Anything,
-    Only(&'k str),
-}
-
-fn takes(kind: &str) -> Takes<'_> {
-    match kind {
-        "title" | "ctrTitle" => Takes::Title,
-        "body" | "subTitle" => Takes::Text,
-        "obj" => Takes::Anything,
-        other => Takes::Only(other),
-    }
-}
-
-/// Whether a placeholder of the layout of the type `layout` is one the design's placeholder of
-/// the type `design` pairs with: they take the same content, or one is a content placeholder.
-fn pairs_with(design: &str, layout: &str) -> bool {
-    match (takes(design), takes(layout)) {
-        (Takes::Anything, Takes::Title) | (Takes::Title, Takes::Anything) => false,
-        (Takes::Anything, _) | (_, Takes::Anything) => true,
-        (a, b) => a == b,
-    }
-}
-
-/// How well a placeholder of the layout suits the design's: the same `type` and `idx`, then the
-/// same `idx`, then the same `type`, then any that takes the same content (the order a slide's
-/// placeholder finds its layout's).
-fn rank(design: &DesignPlaceholder, layout: &PlaceholderInfo) -> u8 {
-    match (design.idx == layout.idx, design.kind == layout.kind) {
-        (true, true) => 0,
-        (true, false) => 1,
-        (false, true) => 2,
-        (false, false) => 3,
-    }
-}
-
-/// The placeholders of `layout` the placeholders of a design pair with, each with its label
-/// (`title`, `body`, `body#2`): the design's placeholders in the order its roles first fill them
-/// each take the free placeholder of the layout that suits it best, the first among equals.
+/// The placeholders of `layout` the placeholders of a design go with, as the build pairs those a
+/// slide draws ([`LayoutSlots::assign`]), each with its label (`title`, `body`, `body#2`), in the
+/// order the design's roles first fill them.
 fn paired_on<'l>(
     layout: &'l LayoutInfo,
     pairs: &RolePlaceholders,
 ) -> Vec<(DesignPlaceholder, &'l PlaceholderInfo, String)> {
-    let held = filled(layout);
-    let mut free = vec![true; held.len()];
+    let typed = |kind: &str| PlaceholderType::parse(kind).unwrap_or(PlaceholderType::Obj);
+    let held = &layout.placeholders;
+    let slots: LayoutSlots = held.iter().map(|p| (typed(&p.kind), p.idx)).collect();
+    let wanted = pairs.placeholders();
+    let sought: Vec<Sought> = wanted
+        .iter()
+        .map(|want| Sought::shape(typed(&want.kind), want.idx))
+        .collect();
     let mut out = Vec::new();
-    for want in pairs.placeholders() {
-        let best = held
-            .iter()
-            .enumerate()
-            .filter(|(i, p)| free[*i] && pairs_with(&want.kind, &p.kind))
-            .min_by_key(|(_, p)| rank(want, p))
-            .map(|(i, _)| i);
-        let Some(i) = best else { continue };
-        free[i] = false;
-        let placeholder = held[i];
+    for (want, slot) in wanted.into_iter().zip(slots.assign(&sought)) {
+        let place = slot.and_then(|slot| held.iter().position(|p| index(p.idx) == slot.idx));
+        let Some(i) = place else { continue };
+        let placeholder = &held[i];
         let label = if family(&placeholder.kind) == "body" {
-            let ordinal = held[..i]
-                .iter()
-                .filter(|p| family(&p.kind) == "body")
-                .count();
-            match ordinal {
+            let before = held[..i].iter().filter(|p| family(&p.kind) == "body");
+            match before.count() {
                 0 => "body".to_string(),
                 n => format!("body#{}", n + 1),
             }
@@ -597,14 +545,14 @@ mod tests {
         assert_eq!((free.placeholder, free.items), (None, 9));
     }
 
-    /// A design placeholder without a layout counterpart of its `idx` takes the first free one of
-    /// its type, and two placeholders never take the same one.
+    /// A design placeholder without a layout counterpart of its `idx` takes the first free one
+    /// that takes what it holds, and two placeholders never take the same one.
     #[test]
     fn two_design_placeholders_never_share_a_layout_placeholder() {
         let on = layout(vec![
             placeholder("title", None, 2),
-            placeholder("obj", None, 4),
-            placeholder("obj", None, 5),
+            placeholder("obj", Some(13), 4),
+            placeholder("obj", Some(14), 5),
         ]);
         let pairs = RolePlaceholders::new(&[("a", "body", Some(7)), ("b", "body", Some(8))]);
         let a = slot_on(Some(&on), &list("a"), &pairs);

@@ -19,6 +19,7 @@
 use std::sync::Arc;
 
 use crate::deck::Deck;
+use crate::graphic_data;
 use crate::resolve::default_text;
 use crate::schema::p;
 use typecore_model::language::{Catalog, Language};
@@ -31,11 +32,6 @@ static CATALOG: Catalog = Catalog::new(
 
 /// The words of the preset geometries named in the resources, by `ST_ShapeType` token.
 const PRESET_PREFIX: &str = "shape-";
-
-const TABLE_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/table";
-const CHART_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
-const CHARTEX_URI: &str = "http://schemas.microsoft.com/office/drawing/2014/chartex";
-const DIAGRAM_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 
 /// The key of the word of a text placeholder.
 const BODY: &str = "name-placeholder-body";
@@ -319,9 +315,9 @@ fn word(child: &p::GroupShapeChoiceChoice) -> Word {
                 .and_then(|g| g.graphic_data.as_deref())
                 .and_then(|d| d.uri.as_deref());
             Word::Kind(match uri {
-                Some(TABLE_URI) => "name-table",
-                Some(CHART_URI | CHARTEX_URI) => "name-chart",
-                Some(DIAGRAM_URI) => "name-diagram",
+                Some(graphic_data::TABLE) => "name-table",
+                Some(graphic_data::CHART | graphic_data::EXTENDED_CHART) => "name-chart",
+                Some(graphic_data::DIAGRAM) => "name-diagram",
                 _ => "name-object",
             })
         }

@@ -1,23 +1,23 @@
 title -> obj
-  CenteredTitle[0] ctrTitle -> unpaired: keep 25.4x4.06+4.23+5.9, move title, notes 1
+  CenteredTitle[0] ctrTitle -> title
   Subtitle[1] subTitle 1 -> body 1
 title -> twoObj
-  CenteredTitle[0] ctrTitle -> unpaired: keep 25.4x4.06+4.23+5.9, move title, notes 1
+  CenteredTitle[0] ctrTitle -> title
   Subtitle[1] subTitle 1 -> body 1
 title -> secHead
-  CenteredTitle[0] ctrTitle -> unpaired: keep 25.4x4.06+4.23+5.9, move title, notes 1
+  CenteredTitle[0] ctrTitle -> title
   Subtitle[1] subTitle 1 -> body 1
 title -> titleOnly
-  CenteredTitle[0] ctrTitle -> unpaired: keep 25.4x4.06+4.23+5.9, move title, notes 1
+  CenteredTitle[0] ctrTitle -> title
   Subtitle[1] subTitle 1 -> unpaired: keep 25.4x2.8+4.23+10.3, notes 1
 title -> blank
   CenteredTitle[0] ctrTitle -> unpaired: keep 25.4x4.06+4.23+5.9, notes 1
   Subtitle[1] subTitle 1 -> unpaired: keep 25.4x2.8+4.23+10.3, notes 1
 title -> picTx
-  CenteredTitle[0] ctrTitle -> unpaired: keep 25.4x4.06+4.23+5.9, move title, notes 1
+  CenteredTitle[0] ctrTitle -> title
   Subtitle[1] subTitle 1 -> unpaired: keep 25.4x2.8+4.23+10.3, notes 1
 obj -> title
-  Title[0] title -> unpaired: keep 31.33x3.18+1.27+0.76, move ctrTitle, notes 1
+  Title[0] title -> ctrTitle
   Placeholder["body"] body 1 -> subTitle 1
   DateTime["date"] dt 10 -> unpaired: keep 7.62x1.01+1.27+17.66
   Footer["footer"] ftr 11 -> unpaired: keep 11.43x1.01+11.22+17.66
@@ -53,7 +53,7 @@ obj -> picTx
   Footer["footer"] ftr 11 -> unpaired: keep 11.43x1.01+11.22+17.66
   SlideNumber["number"] sldNum 12 -> unpaired: keep 7.62x1.01+24.98+17.66
 twoObj -> title
-  Title[0] title -> unpaired: keep 31.33x3.18+1.27+0.76, move ctrTitle, notes 1
+  Title[0] title -> ctrTitle
   Placeholder["left"] body 1 -> subTitle 1
   Placeholder["right"] body 2 -> unpaired: keep 15.4x12.6+17.2+4.45, notes 1
 twoObj -> obj
@@ -77,7 +77,7 @@ twoObj -> picTx
   Placeholder["left"] body 1 -> unpaired: keep 15.4x12.6+1.27+4.45, notes 1
   Placeholder["right"] body 2 -> unpaired: keep 15.4x12.6+17.2+4.45, notes 1
 secHead -> title
-  Title[0] title -> unpaired: keep 29.2x7.9+2.3+4.75, move ctrTitle, notes 1
+  Title[0] title -> ctrTitle
   Placeholder["body"] body 1 -> subTitle 1
 secHead -> obj
   Title[0] title -> title
@@ -95,7 +95,7 @@ secHead -> picTx
   Title[0] title -> title
   Placeholder["body"] body 1 -> unpaired: keep 29.2x4.2+2.3+12.7, notes 1
 titleOnly -> title
-  Title[0] title -> unpaired: keep 31.33x3.18+1.27+0.76, move ctrTitle, notes 1
+  Title[0] title -> ctrTitle
 titleOnly -> obj
   Title[0] title -> title
 titleOnly -> twoObj
@@ -113,7 +113,7 @@ blank -> secHead
 blank -> titleOnly
 blank -> picTx
 picTx -> title
-  Title[0] title -> unpaired: keep 15.4x12.6+17.2+4.45, move ctrTitle, notes 1
+  Title[0] title -> ctrTitle
   Picture["picture"] pic 1 -> unpaired: keep 15.4x12.6+1.27+4.45
 picTx -> obj
   Title[0] title -> title

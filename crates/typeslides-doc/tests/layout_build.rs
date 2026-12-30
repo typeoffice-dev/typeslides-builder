@@ -324,27 +324,25 @@ fn a_picture_keeps_its_files_proportions() {
 
 #[test]
 fn a_master_is_laid_out_before_the_slide_that_inherits_from_it() {
+    let title = || {
+        Node::new("Shape")
+            .keyed("title")
+            .prop("nvSpPr", placeholder("title", None))
+    };
     let master = Node::new("Master")
         .prop("id", "m".into())
         .child(theme())
         .child(
-            Node::new("Shape")
-                .keyed("title")
-                .prop("nvSpPr", placeholder("title", None))
+            title()
                 .prop("position", "absolute".into())
                 .prop("inset", "1cm auto auto 2cm".into())
                 .prop("width", "20cm".into())
                 .prop("height", "3cm".into()),
         )
-        .child(Node::new("Layout").prop("id", "l".into()));
+        .child(Node::new("Layout").prop("id", "l".into()).child(title()));
     let deck = presentation(
         master,
-        slide().child(
-            Node::new("Shape")
-                .keyed("title")
-                .prop("nvSpPr", placeholder("title", None))
-                .child(Node::new("P").child(Child::Text("Inherits".into()))),
-        ),
+        slide().child(title().child(Node::new("P").child(Child::Text("Inherits".into())))),
     );
     let built = laid(&deck, &BTreeMap::new());
     let deck_model = DeckModel::of(&built);

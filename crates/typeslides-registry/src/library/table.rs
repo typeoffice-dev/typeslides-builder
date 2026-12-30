@@ -6,10 +6,10 @@ use std::collections::BTreeMap;
 use super::{Call, Expanded, deep_merge, js, node, num, obj, text, val};
 use crate::convenience;
 use typecore_registry::node::Prop;
+use typeslides_model::graphic_data;
 
 /// PowerPoint's default table style, Medium Style 2 - Accent 1.
 const MEDIUM_STYLE_2_ACCENT_1: &str = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
-const TABLE_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/table";
 const ROW_ID_URI: &str = "{0D108BD9-81ED-4DB2-BD59-A6C34878D82A}";
 const COLUMN_ID_URI: &str = "{9D8B030D-6E8A-4147-A177-3AD203B41FA5}";
 
@@ -393,7 +393,10 @@ pub(super) fn data_table(mut call: Call<'_>) -> Expanded {
     );
     props.insert(
         "graphic".to_string(),
-        obj([("graphicData", obj([("uri", text(TABLE_URI)), ("tbl", tbl)]))]),
+        obj([(
+            "graphicData",
+            obj([("uri", text(graphic_data::TABLE)), ("tbl", tbl)]),
+        )]),
     );
     Ok(node("GraphicFrame", props, Vec::new()))
 }

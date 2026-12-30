@@ -13,6 +13,7 @@
 //! title or a body whose style says little nothing of either. A style the deck leaves out is
 //! PowerPoint's built-in one ([`builtin`]) (`testing/powerpoint-probes/text-styles`).
 
+use super::pairs::master_text_style;
 use super::{Framed, MasterTextStyle, Placed, Scope, Source, builtin, stage};
 use crate::schema::p;
 use typecore_model::resolve::{DefaultRule, Stage, TextChain};
@@ -34,7 +35,7 @@ impl<'a> Scope<'a> {
         let node = Placed::Shape(shape);
         let ph = node.placeholder();
         let pairs = ph.map(|ph| self.pairs(ph)).unwrap_or_default();
-        let ty = ph.map(|ph| pairs.ty.unwrap_or_else(|| super::placeholder_type(ph)));
+        let ty = pairs.ty;
 
         let mut stages = Vec::with_capacity(9);
         let mut push_node = |node: Placed<'a>, list: Source<'a>, font_ref: Source<'a>| {
@@ -64,7 +65,7 @@ impl<'a> Scope<'a> {
         if let Some((key, site)) = pairs.master {
             push_node(site.node, stage::master(key), stage::master(key));
         }
-        match super::master_text_style(ty).filter(|_| self.master.states_text_styles()) {
+        match master_text_style(ty).filter(|_| self.master.states_text_styles()) {
             Some(style) => stages.push(self.master_style(style)),
             None => stages.push(self.default_text_style()),
         }

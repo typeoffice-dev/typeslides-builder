@@ -217,10 +217,11 @@ COMMANDS
     edit <deck-folder> --element <slide-path> --layout <id> [--plan]
          [--choices <file.json | ->] [--json]
                Change the slide's layout through the same check. Each placeholder
-               pairs with the new layout's by idx, then type; one left without a pair
-               that takes its content keeps its position as a frame unless --choices
-               gives it another treatment (a move, or its text to the notes). --plan
-               prints the pairs and treatments and edits nothing
+               pairs with the new layout's of its idx that takes its content, else with
+               one of its type, else with one that takes its content; one left without
+               a pair keeps its position as a frame unless --choices gives it another
+               treatment (a move, or its text to the notes). --plan prints the pairs
+               and treatments and edits nothing
     check-designs <package-folder> [--json]
                Read a library package (contract and design files, screen text) the way
                the generate step of packages/library does and report each check it

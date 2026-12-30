@@ -10,10 +10,11 @@ use typecore_font::AppFonts;
 use typecore_layout::NodeKind;
 use typecore_registry::layout::PlanNode;
 use typecore_registry::{Code, Diagnostic};
+use typeslides_model::graphic_data;
 use typeslides_registry::plan::{PlanFile, Rhythm};
 
 use super::found::Found;
-use super::inventory::{self, CHART_URI, CHARTEX_URI, Kind, Slide, TABLE_URI};
+use super::inventory::{self, Kind, Slide};
 use crate::config::DeckPolicy;
 use typecore_doc::DocumentFaces;
 use typecore_doc::Files;
@@ -90,8 +91,8 @@ fn composition_of(slide: &Slide<'_>) -> Composition {
             Kind::Connector => out.connectors += 1,
             Kind::Picture => out.pictures += 1,
             Kind::Frame => match item.graphic {
-                Some(CHART_URI | CHARTEX_URI) => out.charts += 1,
-                Some(TABLE_URI) => out.tables += 1,
+                Some(graphic_data::CHART | graphic_data::EXTENDED_CHART) => out.charts += 1,
+                Some(graphic_data::TABLE) => out.tables += 1,
                 _ => {}
             },
             _ => {}

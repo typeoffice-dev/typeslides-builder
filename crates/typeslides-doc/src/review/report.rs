@@ -11,12 +11,13 @@ use typecore_doc::Built;
 use typecore_font::{AppFonts, FontSubstitution};
 use typecore_registry::Code;
 use typecore_registry::sites::ShapeSite;
+use typeslides_model::graphic_data;
 use typeslides_registry::plan::PlanFile;
 
 use super::access::Checks;
 use super::capacity::Autofit;
 use super::findings;
-use super::inventory::{self, CHART_URI, CHARTEX_URI, DIAGRAM_URI, Item, Kind, Slide};
+use super::inventory::{self, Item, Kind, Slide};
 use super::kept;
 use super::layout::{Excuse, overlapping, past_edges};
 use super::rhythm::{Composition, Fingerprint, fingerprint_of};
@@ -300,8 +301,8 @@ fn reasons(slide: &Slide<'_>, at: usize, kept: bool) -> Vec<RenderReason> {
     let item = &slide.items[at];
     let mut out = Vec::new();
     match item.graphic {
-        Some(CHART_URI | CHARTEX_URI) => out.push(RenderReason::Chart),
-        Some(DIAGRAM_URI) => out.push(RenderReason::Smartart),
+        Some(graphic_data::CHART | graphic_data::EXTENDED_CHART) => out.push(RenderReason::Chart),
+        Some(graphic_data::DIAGRAM) => out.push(RenderReason::Smartart),
         _ => {}
     }
     if item.picture_effect {

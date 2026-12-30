@@ -259,6 +259,32 @@ fn a_masters_build_plays_on_the_slide_and_the_effect_before_it_stays_before_it()
     assert_eq!(shown.comes("13"), (0, 0));
 }
 
+/// The two pair by their index whatever their types, so an effect of a layout's placeholder plays on
+/// the slide's of its index and on none of another, one of its type neither.
+#[test]
+fn a_layouts_effect_plays_on_the_slides_placeholder_of_its_index_alone() {
+    let click = |id: u32, spid: u32| {
+        let attrs = format!(r#"id="{id}" grpId="0""#);
+        vec![entrance(CLICK, 0, &attrs, &shown(spid, ""))]
+    };
+    let effects = timing(&[click(30, 3), click(31, 2)]);
+    let comes = |ph: &str, layout: &str, master: &str| {
+        let tree = placeholder(4, ph, &[0], true) + &placeholder(13, TITLE, &[0], false);
+        let shown = played(slide_xml(&tree, "308080", "", ""), layout, master);
+        assert_eq!(shown.comes("13"), (1, 0), "{ph}");
+        shown.comes("4")
+    };
+    for (ph, step) in [
+        (BODY, 2),
+        (r#"type="subTitle" idx="1""#, 2),
+        (r#"idx="1""#, 2),
+        (r#"type="body" idx="5""#, 0),
+    ] {
+        assert_eq!(comes(ph, &effects, "").0, step, "{ph} on the layout's");
+        assert_eq!(comes(ph, "", &effects).0, step, "{ph} on the master's");
+    }
+}
+
 #[test]
 fn an_effect_put_on_an_empty_placeholder_is_no_step_until_the_placeholder_is_filled() {
     let own = |marked: &str| {

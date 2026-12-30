@@ -53,12 +53,6 @@ use super::runs::{paint_of, runs};
 /// A point in px.
 const PT_PER_PX: f64 = 0.75;
 
-/// The graphic data URIs of what a graphic frame shows.
-pub(super) const CHART_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
-pub(super) const CHARTEX_URI: &str = "http://schemas.microsoft.com/office/drawing/2014/chartex";
-pub(super) const TABLE_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/table";
-pub(super) const DIAGRAM_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Kind {
     Shape,

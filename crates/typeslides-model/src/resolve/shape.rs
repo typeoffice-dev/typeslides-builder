@@ -12,9 +12,10 @@
 //! style gives. A fill of `a:grpFill` is the fill of the group the node is in
 //! ([`Scope::group_fill`]).
 
+use super::above::Site;
 use super::{
     Applied, AppliedLine, AppliedShape, DefaultRule, DrawingDefaults, Effects, Fill, LineJoin,
-    Placed, Scope, Site, Source, Themed, stage,
+    Placed, Scope, Source, Themed, stage,
 };
 use crate::schema::p;
 use typecore_model::schema::a;
@@ -257,20 +258,11 @@ impl<'a> Scope<'a> {
     }
 
     /// What `node` takes its shape properties from: itself, then its paired placeholders.
-    ///
-    /// A slide placeholder whose layout holds no placeholder to pair with takes no shape
-    /// properties from the master's: PowerPoint 16.113.4 for Mac drew a slide title stating
-    /// no geometry under a layout holding no title as its words alone, though the master's
-    /// title was an ellipse (`testing/powerpoint-probes/ppt-findings`,
-    /// `placeholder-master-ellipse`).
     pub(super) fn properties_chain(&self, node: Placed<'a>) -> Vec<Stated<'a>> {
-        let mut pairs = node
+        let pairs = node
             .placeholder()
             .map(|ph| self.pairs(ph))
             .unwrap_or_default();
-        if self.slide.is_some() && self.layout.is_some() && pairs.layout.is_none() {
-            pairs.master = None;
-        }
         let paired = |(source, site): (Source<'a>, Site<'a>)| Stated::of(source, site.node);
         let layout = pairs.layout.map(|(key, site)| (stage::layout(key), site));
         let master = pairs.master.map(|(key, site)| (stage::master(key), site));

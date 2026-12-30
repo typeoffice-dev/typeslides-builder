@@ -24,7 +24,7 @@ use crate::ast::config_json::pins_of;
 use crate::describe::placeholder_type;
 use crate::designs::{Drawn, swap_design_edits};
 use crate::drawn_calls::brought;
-use crate::layout_change::{LayoutChangePlan, PlaceholderChange, layout_change_plan};
+use crate::layout_change::{LayoutChangePlan, PlaceholderChange, SlidePlaceholders};
 use crate::previews::SampleDeck;
 use typecore_lang::QueryError;
 use typecore_lang::opened;
@@ -57,7 +57,7 @@ pub struct KitSlide {
     /// Whether the new slide layout has the slide's placeholder set; otherwise it is the one
     /// that pairs the most placeholders.
     pub exact: bool,
-    /// The slide's placeholders and their pairs ([`layout_change_plan`]).
+    /// The slide's placeholders and their pairs ([`SlidePlaceholders::plan`]).
     pub placeholders: Vec<PlaceholderChange>,
 }
 
@@ -195,6 +195,7 @@ fn placeholder_set(built: &Built, master: usize, layout: usize) -> Vec<(String, 
 /// slide's placeholders, the same layout type first among equals.
 fn layout_for(
     built: &Built,
+    files: &Files,
     tree: &Node,
     slide: &SlideAt,
     to: usize,
@@ -212,6 +213,7 @@ fn layout_for(
     let kind = &deck.masters[slide.master].layouts[from].layout.type_;
     let layouts = &deck.masters[to].layouts;
     let same_kind = |i: usize| layouts[i].layout.type_ == *kind;
+    let placeholders = SlidePlaceholders::of(built, files, tree, &slide.element)?;
     let exact: Vec<usize> = (0..layouts.len())
         .filter(|i| placeholder_set(built, to, *i) == set)
         .collect();
@@ -222,12 +224,12 @@ fn layout_for(
         .or(exact.first().copied())
     {
         let key = layouts[i].key.clone();
-        let plan = layout_change_plan(built, tree, &slide.element, &key)?;
+        let plan = placeholders.plan(&key)?;
         return Ok((key, true, plan));
     }
     let mut best: Option<(usize, bool, String, LayoutChangePlan)> = None;
     for (i, layout) in layouts.iter().enumerate() {
-        let plan = layout_change_plan(built, tree, &slide.element, &layout.key)?;
+        let plan = placeholders.plan(&layout.key)?;
         let paired = plan
             .placeholders
             .iter()
@@ -430,7 +432,8 @@ pub fn kit_apply_plan(
         if !moves {
             continue;
         }
-        let (layout, exact, plan) = layout_for(&scratch_built, &scratch_tree, &slide, to)?;
+        let (layout, exact, plan) =
+            layout_for(&scratch_built, &scratch, &scratch_tree, &slide, to)?;
         slides.push(KitSlide {
             slide: slide.element.clone(),
             from: slide.layout.clone(),

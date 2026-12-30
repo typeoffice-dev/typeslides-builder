@@ -3,6 +3,10 @@
 use std::collections::BTreeMap;
 
 use super::{Call, Expanded, js, node, num, obj, text};
+use crate::placeholders::{
+    CENTERED_TITLE, DATE_TIME, FOOTER, PLACEHOLDER, PlaceholderComponent, SLIDE_NUMBER, SUBTITLE,
+    TITLE,
+};
 use typecore_registry::node::{Child, Node, Prop};
 
 /// The paragraphs of a text body: text and runs become one paragraph, paragraphs stay.
@@ -105,36 +109,42 @@ pub(super) fn placeholder(mut call: Call<'_>) -> Expanded {
     Ok(node("Shape", props, children))
 }
 
-/// `call` with `defaults` under its own props, as a placeholder of that kind.
-fn placeholder_of(mut call: Call<'_>, defaults: &[(&str, Prop)]) -> Expanded {
-    for (k, v) in defaults {
-        if call.props.get(*k).is_none_or(|p| *p == Prop::Null) {
-            call.props.insert((*k).to_string(), v.clone());
+/// `call`, a call of `component`, with the type that writes and its index where the call gives none.
+fn typed(call: &mut Call<'_>, component: PlaceholderComponent) {
+    let idx = (component.idx != 0).then(|| ("idx", num(component.idx as f64)));
+    for (name, value) in [("type", text(component.kind))].into_iter().chain(idx) {
+        if call.props.get(name).is_none_or(|p| *p == Prop::Null) {
+            call.props.insert(name.to_string(), value);
         }
     }
+}
+
+/// `call`, a call of `component`, as the placeholder that writes.
+fn placeholder_of(mut call: Call<'_>, component: PlaceholderComponent) -> Expanded {
+    typed(&mut call, component);
     let children = call.children;
-    placeholder(call.handed_to("Placeholder", children))
+    placeholder(call.handed_to(PLACEHOLDER, children))
 }
 
 pub(super) fn title(call: Call<'_>) -> Expanded {
-    placeholder_of(call, &[("type", text("title"))])
+    placeholder_of(call, TITLE)
 }
 
 pub(super) fn centered_title(call: Call<'_>) -> Expanded {
-    placeholder_of(call, &[("type", text("ctrTitle"))])
+    placeholder_of(call, CENTERED_TITLE)
 }
 
 pub(super) fn subtitle(call: Call<'_>) -> Expanded {
-    placeholder_of(call, &[("type", text("subTitle")), ("idx", num(1.0))])
+    placeholder_of(call, SUBTITLE)
 }
 
 pub(super) fn footer(call: Call<'_>) -> Expanded {
-    placeholder_of(call, &[("type", text("ftr")), ("idx", num(11.0))])
+    placeholder_of(call, FOOTER)
 }
 
-/// A placeholder holding the call's children, its paragraphs or text and runs that become
-/// one paragraph, or one paragraph of `field` when it has none.
-fn field_placeholder(mut call: Call<'_>, defaults: &[(&str, Prop)], field: Node) -> Expanded {
+/// The placeholder `component` writes, holding the call's children, its paragraphs or text and
+/// runs that become one paragraph, or one paragraph of `field` when it has none.
+fn field_placeholder(mut call: Call<'_>, component: PlaceholderComponent, field: Node) -> Expanded {
     let children = if call.children.is_empty() {
         vec![Child::from(node(
             "P",
@@ -144,18 +154,14 @@ fn field_placeholder(mut call: Call<'_>, defaults: &[(&str, Prop)], field: Node)
     } else {
         paragraphs(call.children)?
     };
-    for (k, v) in defaults {
-        if call.props.get(*k).is_none_or(|p| *p == Prop::Null) {
-            call.props.insert((*k).to_string(), v.clone());
-        }
-    }
-    placeholder(call.handed_to("Placeholder", &children))
+    typed(&mut call, component);
+    placeholder(call.handed_to(PLACEHOLDER, &children))
 }
 
 /// The slide number, in the slide number placeholder.
 pub(super) fn slide_number(call: Call<'_>) -> Expanded {
     let field = field("slidenum", "‹#›");
-    field_placeholder(call, &[("type", text("sldNum")), ("idx", num(12.0))], field)
+    field_placeholder(call, SLIDE_NUMBER, field)
 }
 
 /// The date, in the date placeholder: a date field of `format` that PowerPoint keeps
@@ -166,7 +172,7 @@ pub(super) fn date_time(mut call: Call<'_>) -> Expanded {
         None => "datetime1".to_string(),
     };
     let field = field(&format, "");
-    field_placeholder(call, &[("type", text("dt")), ("idx", num(10.0))], field)
+    field_placeholder(call, DATE_TIME, field)
 }
 
 fn field(kind: &str, shown: &str) -> Node {

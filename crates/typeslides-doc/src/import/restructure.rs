@@ -11,6 +11,7 @@
 use std::collections::BTreeMap;
 
 use typecore_registry::{Child, Diagnostic, Node, Prop};
+use typeslides_registry::placeholders::is_placeholder_component;
 use typeslides_registry::restructure::{
     Keeps, LIFTED_COMPONENTS, LiftedForms, PART_COMPONENTS, Rewrite, SHAPE_COMPONENTS,
     ShapeTreeProof,
@@ -31,16 +32,7 @@ const SOUNDS_PROVED: usize = 2 << 20;
 /// The library components each library rewrite writes.
 fn writes(rewrite: Rewrite, component: &str) -> bool {
     match rewrite {
-        Rewrite::Placeholders => matches!(
-            component,
-            "Title"
-                | "CenteredTitle"
-                | "Subtitle"
-                | "Placeholder"
-                | "Footer"
-                | "SlideNumber"
-                | "DateTime"
-        ),
+        Rewrite::Placeholders => is_placeholder_component(component),
         Rewrite::BulletList => component == "BulletList",
         Rewrite::DataTable => component == "DataTable",
         Rewrite::Charts => component.ends_with("Chart"),

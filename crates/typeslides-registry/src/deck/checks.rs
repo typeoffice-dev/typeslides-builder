@@ -400,34 +400,6 @@ fn placeholder_node<'n>(slide: &'n Node, ph: &p::Placeholder) -> Option<&'n Node
 /// Whether a node states the placeholder of `ty` (`None`: no `type`, which is `obj`) and
 /// `idx`.
 fn states(node: &Node, ty: Option<&str>, idx: Option<i64>) -> bool {
-    let stated = node.props.get("placeholder").or_else(|| {
-        ["nvSpPr", "nvPicPr", "nvGraphicFramePr", "nvCxnSpPr"]
-            .iter()
-            .find_map(|nv| match node.props.get(*nv) {
-                Some(Prop::Object(o)) => match o.get("nvPr") {
-                    Some(Prop::Object(nv_pr)) => nv_pr.get("ph"),
-                    _ => None,
-                },
-                _ => None,
-            })
-    });
-    let Some(stated) = stated else {
-        return false;
-    };
-    let (stated_type, stated_idx) = match stated {
-        Prop::Object(o) => (
-            match o.get("type") {
-                Some(Prop::String(t)) => Some(t.as_str()),
-                _ => None,
-            },
-            match o.get("idx") {
-                Some(Prop::Number(n)) => Some(*n as i64),
-                Some(Prop::String(s)) => s.parse().ok(),
-                _ => None,
-            },
-        ),
-        Prop::Bool(true) => (None, None),
-        _ => return false,
-    };
-    stated_type.unwrap_or("obj") == ty.unwrap_or("obj") && stated_idx == idx
+    StatedPlaceholder::of(node)
+        .is_some_and(|stated| stated.type_name() == ty.unwrap_or("obj") && stated.idx == idx)
 }

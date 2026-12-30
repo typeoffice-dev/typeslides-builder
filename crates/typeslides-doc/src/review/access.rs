@@ -16,6 +16,7 @@ use typecore_layout::taffy::{Display, FlexDirection, GridPlacement, Style};
 use typecore_model::schema::a;
 use typecore_registry::layout::PlanNode;
 use typecore_registry::{Code, Diagnostic};
+use typeslides_model::graphic_data;
 use typeslides_model::schema::p;
 use typeslides_registry::Registry;
 use typeslides_registry::plan::{PatternIntent, PlanFile};
@@ -23,7 +24,7 @@ use typeslides_registry::plan::{PatternIntent, PlanFile};
 use super::calls::SlideCalls;
 use super::composition;
 use super::found::Found;
-use super::inventory::{Item, Kind, Rect, Slide, TABLE_URI};
+use super::inventory::{Item, Kind, Rect, Slide};
 use crate::DeckModel;
 use crate::config::DeckConfig;
 
@@ -39,7 +40,7 @@ pub(super) struct TableFacts {
 /// The facts of a graphic frame that shows a table.
 pub(super) fn table_facts(frame: &p::GraphicalObjectFrame) -> Option<TableFacts> {
     let data = frame.graphic.as_deref()?.graphic_data.as_deref()?;
-    if data.uri.as_deref() != Some(TABLE_URI) {
+    if data.uri.as_deref() != Some(graphic_data::TABLE) {
         return None;
     }
     let table = data.content.iter().find_map(|c| match c {
@@ -297,9 +298,9 @@ fn needs_alt_text(item: &Item<'_>) -> Option<&'static str> {
     match item.kind {
         Kind::Picture => Some("picture"),
         Kind::Frame => Some(match item.graphic {
-            Some(super::inventory::CHART_URI | super::inventory::CHARTEX_URI) => "chart",
-            Some(super::inventory::DIAGRAM_URI) => "diagram",
-            Some(TABLE_URI) => "table",
+            Some(graphic_data::CHART | graphic_data::EXTENDED_CHART) => "chart",
+            Some(graphic_data::DIAGRAM) => "diagram",
+            Some(graphic_data::TABLE) => "table",
             _ => "graphic frame",
         }),
         Kind::Shape if item.placeholder.is_none() && !item.has_text() => Some("shape"),

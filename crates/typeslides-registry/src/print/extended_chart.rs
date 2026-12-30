@@ -6,9 +6,6 @@ use typecore_model::parts::ExtendedChart;
 use super::Printer;
 use typecore_registry::node::{Child, Node, Prop};
 
-/// The URI of the graphic data that shows an extended chart.
-pub(super) const CHARTEX_URI: &str = "http://schemas.microsoft.com/office/drawing/2014/chartex";
-
 impl Printer<'_> {
     pub(super) fn extended_chart(&mut self, frame: Node, chart: &ExtendedChart) -> Node {
         let xml = typecore_ooxml::write_fragment(&chart.chart, "cx:chartSpace");

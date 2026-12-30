@@ -21,6 +21,7 @@ use quick_xml::events::Event;
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 use typecore_ooxml::attribute_value;
+use typeslides_model::graphic_data;
 
 use crate::assemble::content_type;
 use crate::disassemble::{RawRel, parse_rels, rels_name};
@@ -52,14 +53,14 @@ const REQUIRED: [(&str, &str); 11] = [
 /// drawings, diagrams, locked canvases, pictures, tables, the presentation drawing and the
 /// embedded object of a slide.
 const FRAME_URIS: [&str; 10] = [
-    "http://schemas.openxmlformats.org/drawingml/2006/chart",
+    graphic_data::CHART,
     "http://schemas.openxmlformats.org/drawingml/2006/3/chartdr",
     "http://schemas.openxmlformats.org/drawingml/2006/chartDrawing",
-    "http://schemas.openxmlformats.org/drawingml/2006/diagram",
+    graphic_data::DIAGRAM,
     "http://schemas.openxmlformats.org/drawingml/2006/lockedCanvas",
     "http://schemas.openxmlformats.org/drawingml/2006/picture",
     "http://schemas.openxmlformats.org/drawingml/2006/presentationDrawing",
-    "http://schemas.openxmlformats.org/drawingml/2006/table",
+    graphic_data::TABLE,
     "http://schemas.openxmlformats.org/drawingml/2006/compatibility",
     "http://schemas.openxmlformats.org/presentationml/2006/ole",
 ];

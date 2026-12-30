@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use typeslides_model::placeholders::LayoutSlots;
 use typeslides_model::timing::{lost_bookmark, repaired_by_powerpoint};
 
 use super::narration::Narrated;
@@ -179,7 +180,7 @@ impl Builder<'_> {
         }
         let id = layout_id(master_key, &key);
         let shapes = self.laid_out(part, &id, node, &root, children);
-        if self.layout_roots.contains_key(&key) {
+        if self.layouts.contains_key(&key) {
             self.writer.report(
                 Diagnostic::new(
                     Code::KeyDuplicate,
@@ -190,14 +191,16 @@ impl Builder<'_> {
                 .at(node),
             );
         }
-        self.layout_roots.insert(key.clone(), root);
         let tree = self.with_shape_tree("p:CT_SlideLayout", node, props, shapes);
-        let (layout, rels) = self.part(
+        let (layout, rels): (p::SlideLayout, _) = self.part(
             "p:CT_SlideLayout",
             "p:sldLayout",
             &tree,
             &format!("layout:{key}"),
         );
+        let slots = Arc::new(LayoutSlots::of(&layout));
+        self.layouts
+            .insert(key.clone(), LayoutGives { root, slots });
         Layout {
             key,
             layout,
@@ -302,8 +305,10 @@ impl Builder<'_> {
             timing = Some(written);
             timing_prop = true;
         }
-        let mut root = self.layout_roots.get(&layout).cloned().unwrap_or_default();
+        let LayoutGives { mut root, slots } =
+            self.layouts.get(&layout).cloned().unwrap_or_default();
         root.extend(take_root_props(&mut props));
+        self.pair_with_layout(node, &slots, &mut shapes);
         let id = PartId::new(SLIDE, &key);
         let shapes = self.laid_out(PartRef::Slide(index), &id, node, &root, shapes);
         let mut tree = self.with_shape_tree("p:CT_Slide", node, props, shapes.clone());

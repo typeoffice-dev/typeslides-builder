@@ -23,12 +23,13 @@ use typecore_package::limits::ReadLimits;
 use typecore_package::package_parts;
 use typeslides_model::canvas;
 use typeslides_model::deck::{Deck, Layout, Master, SLIDE_RELATIONSHIP, Slide};
+use typeslides_model::graphic_data;
 use typeslides_model::resolve::{Scope, Taken};
 use typeslides_model::schema::p;
 
 use super::{
-    ClipError, DECLARATION, DRAWING, DRAWING_REL, Entries, LOCKED_CANVAS, TABLE, TABLE_DATA,
-    escape, placed, relationships, rels_of, zip_entries,
+    ClipError, DECLARATION, DRAWING, DRAWING_REL, Entries, LOCKED_CANVAS, TABLE, escape, placed,
+    relationships, rels_of, zip_entries,
 };
 use crate::assemble::{AssembleError, assemble_with, content_type, rel};
 use crate::disassemble::{RawRel, numbered_jumps, rels_name};
@@ -318,7 +319,7 @@ fn drawing(mut elements: Vec<p::GroupShapeChoiceChoice>) -> (&'static str, a::Gr
         && graphic
             .graphic_data
             .as_deref()
-            .is_some_and(|data| data.uri.as_deref() == Some(TABLE_DATA))
+            .is_some_and(|data| data.uri.as_deref() == Some(graphic_data::TABLE))
     {
         return (TABLE, graphic.clone());
     }

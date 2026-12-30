@@ -8,10 +8,10 @@ use std::ops::{Bound, Range};
 
 use typecore_draw::{Point, Rect};
 use typecore_model::schema::a;
-use typecore_ooxml::value::Value;
 use typecore_text::units::{TextUnit, paragraph_chars, units};
 use typeslides_model::deck::{Deck, Slide};
-use typeslides_model::resolve::{Placed, Scope};
+use typeslides_model::names::c_nv_pr;
+use typeslides_model::resolve::{Placed, Scope, each_placeholder};
 use typeslides_model::schema::p;
 use typeslides_render::{GraphicPartBox, TextRangeBox, TextUnitPlace};
 use typeslides_text::applied::shape_text_body;
@@ -615,20 +615,7 @@ fn shape_text(scope: &Scope<'_>, shape: &p::Shape) -> Option<ShapeText> {
 
 /// The `p:cNvPr@id` of a shape tree's child.
 fn id_of(child: &p::GroupShapeChoiceChoice) -> Option<i64> {
-    let c_nv_pr = match child {
-        p::GroupShapeChoiceChoice::Sp(s) => s.nv_sp_pr.as_deref()?.c_nv_pr.as_deref()?,
-        p::GroupShapeChoiceChoice::Pic(s) => s.nv_pic_pr.as_deref()?.c_nv_pr.as_deref()?,
-        p::GroupShapeChoiceChoice::GraphicFrame(s) => {
-            s.nv_graphic_frame_pr.as_deref()?.c_nv_pr.as_deref()?
-        }
-        p::GroupShapeChoiceChoice::CxnSp(s) => s.nv_cxn_sp_pr.as_deref()?.c_nv_pr.as_deref()?,
-        p::GroupShapeChoiceChoice::GrpSp(g) => g.nv_grp_sp_pr.as_deref()?.c_nv_pr.as_deref()?,
-        p::GroupShapeChoiceChoice::ContentPart(c) => {
-            c.nv_content_part_pr.as_deref()?.c_nv_pr.as_deref()?
-        }
-        p::GroupShapeChoiceChoice::ContentPart14(_) => return None,
-    };
-    c_nv_pr.id
+    c_nv_pr(child)?.id
 }
 
 /// The id of the piece `n`, from 1, a target `id` of several lines has besides its first.
@@ -715,50 +702,38 @@ pub(crate) struct Inherited {
     pub master: BTreeMap<String, String>,
 }
 
-/// The `p:ph` of a shape tree's child, and its `p:cNvPr@id`.
-fn placeholder_of(child: &p::GroupShapeChoiceChoice) -> Option<(i64, &p::Placeholder)> {
-    let nv_pr = match child {
-        p::GroupShapeChoiceChoice::Sp(s) => s.nv_sp_pr.as_deref()?.nv_pr.as_deref()?,
-        p::GroupShapeChoiceChoice::Pic(s) => s.nv_pic_pr.as_deref()?.nv_pr.as_deref()?,
-        p::GroupShapeChoiceChoice::GraphicFrame(s) => {
-            s.nv_graphic_frame_pr.as_deref()?.nv_pr.as_deref()?
-        }
-        _ => return None,
-    };
-    Some((id_of(child)?, nv_pr.ph.as_deref()?))
+/// The `p:cNvPr@id` of a placeholder.
+fn id_of_placeholder(node: Placed<'_>) -> Option<String> {
+    Some(node.c_nv_pr()?.id?.to_string())
 }
 
-/// The placeholders of a slide by what those of its layout and master are matched with: the first
-/// one of each index and the first one of each type.
+/// The slide's placeholder that takes after each one of its layout and of its master, by their
+/// ids: the first in document order where several do.
+#[derive(Default)]
 struct Filled {
-    by_index: BTreeMap<i64, i64>,
-    by_type: BTreeMap<String, i64>,
+    layout: BTreeMap<String, String>,
+    master: BTreeMap<String, String>,
 }
 
 impl Filled {
-    fn of(slide: &p::GroupShape) -> Self {
-        let mut out = Self {
-            by_index: BTreeMap::new(),
-            by_type: BTreeMap::new(),
-        };
-        for (id, own) in slide.choice.iter().filter_map(placeholder_of) {
-            if let Some(index) = own.idx {
-                out.by_index.entry(index).or_insert(id);
+    /// Those of the slide of `scope`, whose shapes are `slide`.
+    fn of(scope: &Scope<'_>, slide: &p::GroupShape) -> Self {
+        let mut out = Self::default();
+        each_placeholder(slide, &mut |_, node| {
+            let Some(own) = id_of_placeholder(node) else {
+                return;
+            };
+            let above = scope.placeholders_above(node);
+            for (filled, above) in [
+                (&mut out.layout, above.layout),
+                (&mut out.master, above.master),
+            ] {
+                if let Some(above) = above.and_then(id_of_placeholder) {
+                    filled.entry(above).or_insert_with(|| own.clone());
+                }
             }
-            if let Some(kind) = &own.type_ {
-                out.by_type.entry(kind.format()).or_insert(id);
-            }
-        }
+        });
         out
-    }
-
-    /// The id of the slide's placeholder standing for `ph`: the one of the same index, else the one
-    /// of the same type.
-    fn standing_for(&self, ph: &p::Placeholder) -> Option<i64> {
-        ph.idx
-            .and_then(|index| self.by_index.get(&index))
-            .or_else(|| self.by_type.get(&ph.type_.as_ref()?.format()))
-            .copied()
     }
 }
 
@@ -779,8 +754,17 @@ pub(crate) fn inherited(deck: &Deck, index: usize) -> Option<Inherited> {
     let own_tree = own_tree.unwrap_or(&empty);
     let shows_master = slide.slide.show_master_sp.unwrap_or(true);
     let placeholders_animate = slide.slide.show_master_ph_anim.unwrap_or(true);
-    let filled = Filled::of(own_tree);
-    let mut out = Inherited::default();
+    let filled = if placeholders_animate {
+        Filled::of(&own, own_tree)
+    } else {
+        Filled::default()
+    };
+    // A placeholder's effects play on the slide's that takes after it.
+    let mut out = Inherited {
+        targets: BTreeMap::new(),
+        layout: filled.layout,
+        master: filled.master,
+    };
     let parts = [
         (
             LAYOUT,
@@ -816,20 +800,13 @@ pub(crate) fn inherited(deck: &Deck, index: usize) -> Option<Inherited> {
         } else {
             &mut out.master
         };
-        let placeholders: BTreeMap<String, &p::Placeholder> = tree
-            .choice
-            .iter()
-            .filter_map(placeholder_of)
-            .map(|(id, ph)| (id.to_string(), ph))
-            .collect();
-        for (id, ph) in &placeholders {
-            if placeholders_animate && let Some(own) = filled.standing_for(ph) {
-                map.insert(id.clone(), own.to_string());
-            }
-        }
+        let mut placeholders = BTreeSet::new();
+        each_placeholder(tree, &mut |_, node| {
+            placeholders.extend(id_of_placeholder(node));
+        });
         // A placeholder of a layout or a master is a template, never drawn on the slide.
         for (id, target) in drawn {
-            if placeholders.contains_key(&id) {
+            if placeholders.contains(&id) {
                 continue;
             }
             let named = format!("{name}:{id}");

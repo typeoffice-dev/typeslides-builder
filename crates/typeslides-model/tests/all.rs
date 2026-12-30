@@ -14,6 +14,7 @@ mod chartex;
 mod chartex_readings;
 mod extension_bindings;
 mod geometry;
+mod placeholders;
 mod presentation_extensions;
 mod renamed_keys;
 #[path = "resolve/main.rs"]

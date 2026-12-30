@@ -21,6 +21,7 @@ use typecore_model::relationship::{ProductTarget, RelKind, RelTarget, Relationsh
 use typecore_model::schema::a;
 use typecore_ooxml::{Bound, Element, FieldKind};
 use typeslides_model::deck::{Deck, DocumentFile, PackageKind};
+use typeslides_model::graphic_data;
 use typeslides_model::schema::{p, p188};
 
 use sha2::{Digest, Sha256};
@@ -43,9 +44,6 @@ pub use modules::{ModuleName, TSX_MODULES, TsxModule};
 
 /// The list of preserved files, their hashes and where each was read.
 pub(crate) const MANIFEST: &str = "preserved/manifest.json";
-
-const CHART_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
-const DIAGRAM_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 
 /// The component tree of a deck, and what no component could carry.
 #[derive(Debug, Clone, PartialEq)]
@@ -375,7 +373,7 @@ impl Printer<'_> {
                 _ => Vec::new(),
             })
             .collect();
-        if uri == CHART_URI {
+        if uri == graphic_data::CHART {
             let chart_ref = objects.iter().find_map(|o| o.get("rId"));
             let Some(i) = index_of(chart_ref, "chart:") else {
                 return node;
@@ -387,7 +385,7 @@ impl Printer<'_> {
             };
             return self.chart(node, chart);
         }
-        if uri == extended_chart::CHARTEX_URI {
+        if uri == graphic_data::EXTENDED_CHART {
             let chart_ref = objects.iter().find_map(|o| o.get("rId"));
             let Some(i) = index_of(chart_ref, "chartex:") else {
                 return node;
@@ -400,7 +398,7 @@ impl Printer<'_> {
             };
             return self.extended_chart(node, chart);
         }
-        if uri == DIAGRAM_URI {
+        if uri == graphic_data::DIAGRAM {
             let ids = objects
                 .iter()
                 .find(|o| o.contains_key("rDm"))

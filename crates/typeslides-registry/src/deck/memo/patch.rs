@@ -174,9 +174,9 @@ pub async fn patch_deck_stepping(
     for (at, node) in rebuilt {
         let held = memo.masters.get(at)?.as_ref()?;
         let mut builder = memo.builder(registry, root, profiles, &numbers, held.out.from);
-        for (key, root) in memo.masters[..at].iter().flatten().flat_map(|m| &m.roots) {
-            builder.layout_roots.insert(key.clone(), root.clone());
-        }
+        let before = memo.masters[..at].iter().flatten();
+        let layouts = before.flat_map(|m| m.layouts.iter().cloned());
+        builder.layouts.extend(layouts);
         let measured = builder.lengths();
         let master = builder.master(&node, at);
         builder.record_roots(&node, &master);
@@ -209,10 +209,9 @@ pub async fn patch_deck_stepping(
         let held = memo.slides.get(at)?.as_ref()?;
         let mut builder = memo.builder(registry, root, profiles, &numbers, held.out.from);
         if let Some(Prop::String(layout)) = node.props.get("layout") {
-            let mut roots = memo.masters.iter().flatten().flat_map(|m| &m.roots);
-            if let Some((key, root)) = roots.find(|(key, _)| key == layout) {
-                builder.layout_roots.insert(key.clone(), root.clone());
-            }
+            let mut layouts = memo.masters.iter().flatten().flat_map(|m| &m.layouts);
+            let gives = layouts.find(|(key, _)| key == layout);
+            builder.layouts.extend(gives.cloned());
         }
         let mut one = Slides::one(&mut work, at, held.clone(), comment_index, tally);
         builder.slide_memoized(node, at, &mut one);
@@ -564,8 +563,8 @@ impl SlideMemo {
 
 impl KeptMaster {
     /// Whether this master, built again, stands where `held`, the one the last build kept, stood
-    /// with every other part of the deck as it is: the same theme, color map, slide layouts,
-    /// layout roots and named files, and a shape run where `held` has one. Neither has a plan of
+    /// with every other part of the deck as it is: the same theme, color map, slide layouts, what
+    /// they give their slides and named files, and a shape run where `held` has one. Neither has a plan of
     /// its own or adds a chart, a diagram or a tag list.
     fn stands_for(&self, held: &KeptMaster) -> bool {
         let alone = |out: &Output| {
@@ -584,7 +583,7 @@ impl KeptMaster {
             && self.master.theme_rels == held.master.theme_rels
             && self.master.master.clr_map == held.master.master.clr_map
             && self.master.layouts == held.master.layouts
-            && self.roots == held.roots
+            && self.layouts == held.layouts
     }
 }
 

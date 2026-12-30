@@ -26,7 +26,7 @@ impl Builder<'_> {
                     Child::Node(n)
                 }
                 Child::Node(mut n) if n.component == shape => {
-                    let placeholder = states_placeholder(&n);
+                    let placeholder = StatedPlaceholder::of(&n).is_some();
                     let has_body = ["txBody", "body", "listStyle"]
                         .iter()
                         .any(|k| n.props.contains_key(*k))
@@ -63,7 +63,7 @@ impl Builder<'_> {
                 .iter()
                 .any(|c| matches!(c, Child::Node(c) if c.component == properties));
             if n.component == shape
-                && states_placeholder(n)
+                && StatedPlaceholder::of(n).is_some()
                 && !given_as_child
                 && self.writer.profile(n.source.as_ref()) == Some(Profile::Authored)
             {

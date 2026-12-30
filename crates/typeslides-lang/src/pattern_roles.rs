@@ -338,16 +338,14 @@ fn pair(
 /// The strings an element holds, as each placeholder element in `node` (in document order)
 /// holds them.
 fn held_by_placeholders(node: &Node, out: &mut Vec<(DesignPlaceholder, Vec<String>)>) {
-    if let Some((kind, idx)) = filled_placeholder(node) {
+    if let Some(stated) = filled_placeholder(node) {
         let mut strings = Vec::new();
         node_atoms(node, &mut strings);
-        out.push((
-            DesignPlaceholder {
-                kind,
-                idx: idx.map(i64::from),
-            },
-            strings,
-        ));
+        let placeholder = DesignPlaceholder {
+            kind: stated.type_name().to_string(),
+            idx: stated.idx,
+        };
+        out.push((placeholder, strings));
     }
     for c in &node.children {
         if let Child::Node(n) = c {
@@ -410,7 +408,10 @@ mod tests {
         assert_eq!(fills(&two, "right"), Some(("body".into(), Some(2))));
         let cover = pairs_of("Cover", "centered");
         assert_eq!(fills(&cover, "title"), Some(("ctrTitle".into(), None)));
-        assert_eq!(fills(&cover, "subtitle"), Some(("subTitle".into(), None)));
+        assert_eq!(
+            fills(&cover, "subtitle"),
+            Some(("subTitle".into(), Some(1)))
+        );
         // A text role the design writes into a content placeholder, and a picture role the
         // design writes into a picture placeholder (the role `picture` has no heuristic name).
         let section = pairs_of("SectionBreak", "heading");

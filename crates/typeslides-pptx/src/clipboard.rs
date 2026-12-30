@@ -32,6 +32,7 @@ use typecore_model::schema::a;
 use typecore_ooxml::attribute_value;
 use typecore_ooxml::value::Emu;
 use typeslides_model::canvas;
+use typeslides_model::graphic_data;
 use typeslides_model::names::unname_copied;
 use typeslides_model::read_part;
 use typeslides_model::schema::p;
@@ -61,8 +62,6 @@ const DRAWING_REL: &str =
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing";
 /// The `a:graphicData` URI of a locked canvas.
 const LOCKED_CANVAS: &str = "http://schemas.openxmlformats.org/drawingml/2006/lockedCanvas";
-/// The `a:graphicData` URI of a table.
-const TABLE_DATA: &str = "http://schemas.openxmlformats.org/drawingml/2006/table";
 
 /// What a clip holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -229,7 +228,7 @@ fn drawing_clip(
                 .ok_or_else(|| part_error(drawing, "the canvas data holds no canvas".into()))?;
             (ClipKind::Shapes, canvas::elements(canvas))
         }
-        Some(TABLE_DATA) => (ClipKind::Table, vec![table_frame(graphic.clone())]),
+        Some(graphic_data::TABLE) => (ClipKind::Table, vec![table_frame(graphic.clone())]),
         other => {
             return Err(ClipError::NotAClip(format!(
                 "the drawing shows {}, neither a canvas nor a table",

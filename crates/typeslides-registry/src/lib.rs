@@ -23,6 +23,7 @@ use std::sync::{LazyLock, OnceLock};
 use typecore_model::relationship::Relationship;
 use typecore_ooxml::ExtensionSet;
 use typecore_registry::{Diagnostic, Node, ProductComponents, TextSlotSpec};
+use typeslides_model::graphic_data;
 
 pub mod anew;
 mod basis;
@@ -52,6 +53,7 @@ mod morph;
 pub mod narration;
 #[cfg(feature = "package")]
 pub mod package;
+pub mod placeholders;
 pub mod plan;
 mod presentation;
 mod print;
@@ -246,7 +248,7 @@ pub(crate) const WRAP_PROPS: &[(&str, &str, &str, &str)] = &[(
     "a:CT_GraphicalObjectData",
     "Table",
     "uri",
-    "http://schemas.openxmlformats.org/drawingml/2006/table",
+    graphic_data::TABLE,
 )];
 
 /// Where text written as a child goes, for types with no text of their own.

@@ -218,14 +218,15 @@ fn every_swap_builds_as_the_full_build_and_writes_its_slide_alone() {
     let built = build(&files, ENTRY, None).expect("the deck builds");
     let root = tree(&files);
     let slide = path_of(&root, "Slide", "summary");
-    let plan = layout_change_plan(&built, &root, &slide, "title-content").expect("the plan");
+    let plan =
+        layout_change_plan(&built, &files, &root, &slide, "title-content").expect("the plan");
     assert!(
         plan.placeholders.iter().all(|p| p.paired.is_some()),
         "{plan:#?}"
     );
     let edits = layout_change_edits(&root, &plan, &[]).expect("the edits");
     assert!(edits.is_empty(), "{edits:#?}");
-    assert!(layout_change_plan(&built, &root, &slide, "no-such-layout").is_err());
+    assert!(layout_change_plan(&built, &files, &root, &slide, "no-such-layout").is_err());
 }
 
 #[test]
@@ -245,8 +246,8 @@ fn a_layout_change_builds_as_the_full_build_and_writes_its_slide_alone() {
         .expect("the deck builds");
     let built = build(&files, ENTRY, None).expect("the deck builds");
     let root = tree(&files);
-    let plan = layout_change_plan(&built, &root, &path_of(&root, "Slide", "two"), "obj")
-        .expect("the plan");
+    let slide = path_of(&root, "Slide", "two");
+    let plan = layout_change_plan(&built, &files, &root, &slide, "obj").expect("the plan");
     let edits = layout_change_edits(&root, &plan, &[]).expect("the edits");
     through_memo(&mut memo, &mut files, &edits, 1);
 }

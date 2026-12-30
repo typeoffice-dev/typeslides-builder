@@ -1,25 +1,32 @@
 //! Changing a slide's layout (`docs/design/component-model.md`, 「슬라이드 레이아웃」): the
-//! `layout` prop is the swap, and each placeholder on the slide pairs with the new layout's
-//! by `idx`, then by type. A pair only inherits position and format; it moves no content,
-//! so a placeholder holding content that pairs with nothing, or with a placeholder that takes
-//! another content, needs a treatment: kept where it stands now with its applied position
-//! written as `frame` (the default), moved to another free placeholder of the new layout
-//! that takes its content, or, for text, appended to the speaker notes.
+//! `layout` prop is the swap, and each placeholder on the slide goes with the one of the new
+//! layout the build gives it ([`LayoutSlots::assign`]). A pair only inherits position and format;
+//! it moves no content, so a placeholder the new layout has none of its index or its type for
+//! needs a treatment: kept where it stands now with its applied position written as `frame` (the
+//! default), moved to a free placeholder of the new layout that takes its content, or, for text,
+//! appended to the speaker notes.
 
-use std::ptr;
+mod edits;
+
+pub use edits::layout_change_edits;
+
+use std::collections::BTreeSet;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use typecore_doc::Built;
-use typecore_registry::{Child, Node};
-use typeslides_doc::{DeckModel, body_text};
-use typeslides_model::resolve::{LayoutPlaceholders, Placed, Scope};
+use typecore_lang::ast::node_at;
+use typecore_lang::{AuthoringUnit, QueryError, Rect, authoring_unit};
+use typecore_ooxml::Value as _;
+use typecore_registry::{Node, Profile, Source};
+use typeslides_doc::{DeckModel, DocumentFiles, body_text, module_profiles};
+use typeslides_model::deck::{Deck, Layout};
+use typeslides_model::placeholders::{self, LayoutSlot, LayoutSlots, Sought, index};
+use typeslides_model::resolve::{Placed, Scope, each_placeholder, placeholder_type};
 use typeslides_model::schema::p;
+use typeslides_registry::placeholders::{PlaceholderForm, StatedPlaceholder};
 
-use crate::describe::{frame_of, placed, placeholder_type};
-use typecore_lang::QueryError;
-use typecore_lang::ast::{AstEdit, Target, node_at};
-use typecore_lang::{Rect, authoring_unit};
+use crate::describe::frame_of;
 
 /// What a placeholder holds, or what a layout placeholder takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -41,13 +48,47 @@ pub enum PlaceholderContent {
     Other,
 }
 
-/// A placeholder by its `type` (`obj` when absent) and `idx`.
+impl From<placeholders::PlaceholderContent> for PlaceholderContent {
+    fn from(content: placeholders::PlaceholderContent) -> Self {
+        use placeholders::PlaceholderContent as C;
+        match content {
+            C::Title => Self::Title,
+            C::Text => Self::Text,
+            C::Picture => Self::Picture,
+            C::Chart => Self::Chart,
+            C::Table => Self::Table,
+            C::Diagram => Self::Diagram,
+            C::Date => Self::Date,
+            C::Footer => Self::Footer,
+            C::SlideNumber => Self::SlideNumber,
+            C::Header => Self::Header,
+            C::Other => Self::Other,
+        }
+    }
+}
+
+/// A placeholder by its `type` (`obj` when absent) and its `idx`, none for the schema's default 0.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct PlaceholderRef {
     #[serde(rename = "type")]
     pub type_: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub idx: Option<i64>,
+}
+
+impl PlaceholderRef {
+    fn new(ty: &p::PlaceholderType, idx: i64) -> Self {
+        PlaceholderRef {
+            type_: ty.format(),
+            idx: (idx != 0).then_some(idx),
+        }
+    }
+}
+
+impl From<&LayoutSlot> for PlaceholderRef {
+    fn from(slot: &LayoutSlot) -> Self {
+        PlaceholderRef::new(&slot.ty, slot.idx)
+    }
 }
 
 /// What becomes of a placeholder the new layout does not pair with one that takes its
@@ -70,13 +111,20 @@ pub enum Treatment {
 pub struct PlaceholderChange {
     /// The element that writes the placeholder.
     pub element: String,
+    /// The placeholder as the element states it, or as a component it calls draws it.
     pub placeholder: PlaceholderRef,
     pub holds: PlaceholderContent,
     /// Whether it is a shape with no text: there is no content to find a place for.
     pub empty: bool,
-    /// The new layout's placeholder it pairs with, where that one takes its content.
+    /// The new layout's placeholder it goes with.
     pub paired: Option<PlaceholderRef>,
-    /// What can become of it when it is not paired, the default first; none when paired.
+    /// Whether the change writes the index of `paired` on the element: a module marked imported
+    /// keeps the index it states, by which PowerPoint pairs the two, and the build gives an
+    /// authored one its own.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub writes_index: bool,
+    /// What can become of it when it is not paired, the default first; none when paired, and none
+    /// for one no edit of the slide reaches alone: a component draws it.
     pub treatments: Vec<Treatment>,
 }
 
@@ -98,45 +146,6 @@ pub struct LayoutChoice {
     pub treatment: Treatment,
 }
 
-/// The content a placeholder of `type_` is for: what a layout placeholder takes, and what a
-/// slide placeholder of that type holds when it is a shape.
-fn content_of(type_: &str) -> PlaceholderContent {
-    use PlaceholderContent as C;
-    match type_ {
-        "title" | "ctrTitle" => C::Title,
-        "pic" | "clipArt" => C::Picture,
-        "chart" => C::Chart,
-        "tbl" => C::Table,
-        "dgm" => C::Diagram,
-        "dt" => C::Date,
-        "ftr" => C::Footer,
-        "sldNum" => C::SlideNumber,
-        "hdr" => C::Header,
-        "media" | "sldImg" => C::Other,
-        _ => C::Text,
-    }
-}
-
-/// Whether a layout placeholder takes what a slide placeholder holds: its own content, or,
-/// for an `obj` placeholder, any content of the slide's body.
-fn accepts(ph: &p::Placeholder, holds: PlaceholderContent) -> bool {
-    use PlaceholderContent as C;
-    match placeholder_type(ph).as_str() {
-        "obj" => matches!(
-            holds,
-            C::Text | C::Picture | C::Chart | C::Table | C::Diagram | C::Other
-        ),
-        other => content_of(other) == holds,
-    }
-}
-
-/// The URI of the graphic data that shows a chart.
-const CHART_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
-/// The URI of the graphic data that shows a table.
-const TABLE_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/table";
-/// The URI of the graphic data that shows a diagram.
-const DIAGRAM_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-
 /// Whether `picture` is what a sound or a video is drawn as.
 fn carries_media(picture: &p::Picture) -> bool {
     let properties = picture
@@ -146,367 +155,267 @@ fn carries_media(picture: &p::Picture) -> bool {
     properties.is_some_and(|properties| properties.choice.is_some())
 }
 
-/// What a slide placeholder `ph` on `node` holds: a shape what its type is for, a picture
-/// or graphic frame what it shows.
-fn holds(node: Placed<'_>, ph: &p::Placeholder) -> PlaceholderContent {
+/// What a slide's placeholder of the type `ty` drawn as `node` holds: a shape what its type is
+/// for, a picture or graphic frame what it shows.
+fn holds(node: Placed<'_>, ty: &p::PlaceholderType) -> placeholders::PlaceholderContent {
+    use placeholders::PlaceholderContent as C;
     match node {
-        Placed::Shape(_) => content_of(&placeholder_type(ph)),
-        Placed::Picture(picture) if carries_media(picture) => PlaceholderContent::Other,
-        Placed::Picture(_) => PlaceholderContent::Picture,
+        Placed::Shape(_) => C::of(ty),
+        Placed::Picture(picture) if carries_media(picture) => C::Other,
+        Placed::Picture(_) => C::Picture,
         Placed::Frame(f) => {
-            let uri = f
-                .graphic
-                .as_deref()
-                .and_then(|g| g.graphic_data.as_deref())
-                .and_then(|d| d.uri.as_deref());
-            match uri {
-                Some(CHART_URI) => PlaceholderContent::Chart,
-                Some(TABLE_URI) => PlaceholderContent::Table,
-                Some(DIAGRAM_URI) => PlaceholderContent::Diagram,
-                _ => PlaceholderContent::Other,
-            }
+            let graphic = f.graphic.as_deref();
+            let data = graphic.and_then(|g| g.graphic_data.as_deref());
+            C::of_graphic(data.and_then(|d| d.uri.as_deref()))
         }
-        Placed::Connector(_) => PlaceholderContent::Other,
+        Placed::Connector(_) => C::Other,
     }
 }
 
-fn reference(ph: &p::Placeholder) -> PlaceholderRef {
-    PlaceholderRef {
-        type_: placeholder_type(ph),
-        idx: ph.idx,
+/// A placeholder of the slide, as it is drawn and as its element states it.
+struct Found<'a> {
+    node: Placed<'a>,
+    ty: p::PlaceholderType,
+    /// The index it is drawn with.
+    drawn: i64,
+    /// The index it is written with: the one its element states, or the drawn one where a
+    /// component draws it.
+    written: i64,
+    element: String,
+    holds: placeholders::PlaceholderContent,
+    /// The form its element states it in, where an edit of the element reaches it alone.
+    own: Option<PlaceholderForm>,
+    /// Whether the build gives it the index of the placeholder it goes with.
+    paired_by_build: bool,
+}
+
+impl Found<'_> {
+    /// Whether an edit can write another placeholder on its element.
+    fn rewritable(&self) -> bool {
+        self.own.is_some_and(|form| form != PlaceholderForm::Schema)
+    }
+
+    /// It, as it looks for the placeholder of a new layout. One that finds none is kept where it
+    /// stands with a `frame` of its own, so it looks as one that has a box; one no edit reaches
+    /// looks as the build finds it.
+    fn sought(&self) -> Sought {
+        Sought {
+            ty: self.ty.clone(),
+            idx: Some(self.written),
+            holds: Some(self.holds),
+            placed: self.own.is_some() || self.node.xfrm().is_some(),
+            stated: !self.paired_by_build && !self.rewritable(),
+        }
+    }
+
+    /// What can become of it where it has no pair, `free` the placeholders of the layout that are
+    /// none's pair and `text` the words it holds.
+    fn treatments(
+        &self,
+        scope: &Scope<'_>,
+        unit: AuthoringUnit,
+        free: &[&LayoutSlot],
+        text: Option<String>,
+    ) -> Vec<Treatment> {
+        use placeholders::PlaceholderContent as C;
+        let mut out = Vec::new();
+        if self.own.is_none() {
+            return out;
+        }
+        out.extend(scope.transform(self.node).map(|applied| Treatment::Keep {
+            frame: frame_of(applied.value, unit),
+        }));
+        if self.rewritable() {
+            let takes = free.iter().filter(|slot| self.holds.goes_into(&slot.ty));
+            out.extend(takes.map(|slot| Treatment::Move { to: (*slot).into() }));
+        }
+        if let (C::Title | C::Text, Some(text)) = (self.holds, text) {
+            out.push(Treatment::Notes {
+                paragraphs: text.split('\n').map(str::to_string).collect(),
+            });
+        }
+        out
+    }
+
+    /// The text of a shape; none for a picture and a frame.
+    fn text(&self) -> Option<String> {
+        match self.node {
+            Placed::Shape(shape) => {
+                Some(shape.tx_body.as_deref().map(body_text).unwrap_or_default())
+            }
+            Placed::Picture(_) | Placed::Frame(_) | Placed::Connector(_) => None,
+        }
     }
 }
 
-/// What changing the slide `slide` (its `Slide` element) to the layout `layout` does to each
-/// placeholder it writes: its pair, and for one without a pair that takes its content, the
-/// treatments it can have. On the layout the slide follows already the plan tells the
-/// placeholders that layout lacks and what can be done about each.
+/// Whether the element written at `inner` stands inside the one written at `outer`.
+fn stands_in(inner: &Source, outer: &Source) -> bool {
+    inner.file == outer.file
+        && (outer.line, outer.column) <= (inner.line, inner.column)
+        && (inner.end_line, inner.end_column) <= (outer.end_line, outer.end_column)
+}
+
+/// The slide layout keyed `key`.
+fn layout_keyed<'d>(deck: &'d Deck, key: &str) -> Result<&'d Layout, QueryError> {
+    let layouts = || deck.masters.iter().flat_map(|m| &m.layouts);
+    layouts().find(|l| l.key == key).ok_or_else(|| {
+        let keys: Vec<&str> = layouts().map(|l| l.key.as_str()).collect();
+        QueryError::edit(format!(
+            "no master has layout {key:?}: the layouts are {}",
+            keys.join(", ")
+        ))
+    })
+}
+
+/// The placeholders of one slide, read once for the plans of as many layouts as are asked about.
+pub struct SlidePlaceholders<'a> {
+    deck: &'a Deck,
+    /// The slide's place in the deck and its `Slide` element.
+    at: usize,
+    slide: String,
+    unit: AuthoringUnit,
+    /// Its placeholders in document order.
+    found: Vec<Found<'a>>,
+}
+
+impl<'a> SlidePlaceholders<'a> {
+    /// Those of the slide the `Slide` element `slide` of `tree` writes, in the deck of `files`
+    /// built as `built`. The modules read of `files` are those the slide's elements stand in.
+    pub fn of(
+        built: &'a Built,
+        files: &dyn DocumentFiles,
+        tree: &Node,
+        slide: &str,
+    ) -> Result<Self, QueryError> {
+        let mut units = built.sites.units.iter();
+        let at = units.position(|site| {
+            let element = site.element.as_ref();
+            element.is_some_and(|e| e.path.to_string() == slide)
+        });
+        let at = at.ok_or_else(|| QueryError::NoElement {
+            element: slide.to_string(),
+        })?;
+        let deck = &DeckModel::of(built).deck;
+        let mut read = SlidePlaceholders {
+            deck,
+            at,
+            slide: slide.to_string(),
+            unit: authoring_unit(tree),
+            found: Vec::new(),
+        };
+        let c_sld = deck.slides[at].slide.c_sld.as_deref();
+        if let Some(shapes) = c_sld.and_then(|c| c.sp_tree.as_deref()) {
+            read.found = found_among(built, files, node_at(tree, slide), at, shapes);
+        }
+        Ok(read)
+    }
+
+    /// What changing the slide to the layout `layout` does to each placeholder: its pair, and for
+    /// one without a pair the treatments it can have. On the layout the slide follows already the
+    /// plan tells the placeholders that layout lacks and what can be done about each.
+    pub fn plan(&self, layout: &str) -> Result<LayoutChangePlan, QueryError> {
+        let from = &self.deck.slides[self.at].layout;
+        let stays = from == layout;
+        let slots = LayoutSlots::of(&layout_keyed(self.deck, layout)?.layout);
+        let mut pairs: Vec<Option<&LayoutSlot>> = if stays {
+            let drawn = self.found.iter().map(|f| slots.pair(Some(f.drawn)));
+            drawn.collect()
+        } else {
+            let sought: Vec<Sought> = self.found.iter().map(Found::sought).collect();
+            slots.assign(&sought)
+        };
+        // Placeholders that go with one placeholder of the layout draw over each other: the first
+        // of them keeps it, and the others are treated as unpaired.
+        let mut taken = BTreeSet::new();
+        for pair in &mut pairs {
+            *pair = pair.filter(|slot| taken.insert(slot.idx));
+        }
+        let free: Vec<&LayoutSlot> = slots.iter().filter(|s| !taken.contains(&s.idx)).collect();
+        let scope =
+            Scope::slide(self.deck, self.at).map_err(|e| QueryError::edit(e.to_string()))?;
+        let placeholders = self.found.iter().zip(pairs).map(|(of, pair)| {
+            let text = of.text();
+            let empty = text.as_ref().is_some_and(|text| text.trim().is_empty());
+            PlaceholderChange {
+                element: of.element.clone(),
+                placeholder: PlaceholderRef::new(&of.ty, of.written),
+                holds: of.holds.into(),
+                empty,
+                paired: pair.map(PlaceholderRef::from),
+                writes_index: !stays
+                    && !of.paired_by_build
+                    && of.rewritable()
+                    && pair.is_some_and(|slot| slot.idx != of.written),
+                treatments: match pair {
+                    Some(_) => Vec::new(),
+                    None => of.treatments(&scope, self.unit, &free, text.filter(|_| !empty)),
+                },
+            }
+        });
+        Ok(LayoutChangePlan {
+            slide: self.slide.clone(),
+            from: from.clone(),
+            to: layout.to_string(),
+            placeholders: placeholders.collect(),
+        })
+    }
+}
+
+/// The plan of changing one slide to one layout ([`SlidePlaceholders::plan`]).
 pub fn layout_change_plan(
     built: &Built,
+    files: &dyn DocumentFiles,
     tree: &Node,
     slide: &str,
     layout: &str,
 ) -> Result<LayoutChangePlan, QueryError> {
-    let deck_model = DeckModel::of(built);
-    let deck = &deck_model.deck;
-    let index = built
-        .sites
-        .units
-        .iter()
-        .position(|s| {
-            s.element
-                .as_ref()
-                .is_some_and(|e| e.path.to_string() == slide)
-        })
-        .ok_or_else(|| QueryError::NoElement {
-            element: slide.to_string(),
-        })?;
-    let from = &deck.slides[index].layout;
-    let (master, target) = deck
-        .masters
-        .iter()
-        .enumerate()
-        .find_map(|(mi, m)| {
-            m.layouts
-                .iter()
-                .enumerate()
-                .find(|(_, l)| l.key == layout)
-                .map(|(li, l)| ((mi, li), l))
-        })
-        .ok_or_else(|| {
-            let ids: Vec<&str> = deck
-                .masters
-                .iter()
-                .flat_map(|m| m.layouts.iter().map(|l| l.key.as_str()))
-                .collect();
-            QueryError::edit(format!(
-                "no master has layout {layout:?}: the layouts are {}",
-                ids.join(", ")
-            ))
-        })?;
-    let offered = Scope::layout(deck, master.0, master.1)
-        .map_err(|e| QueryError::edit(e.to_string()))?
-        .layout_placeholders();
-    let scope = Scope::slide(deck, index).map_err(|e| QueryError::edit(e.to_string()))?;
-    let unit = authoring_unit(tree);
-    let shape_tree = deck.slides[index]
-        .slide
-        .c_sld
-        .as_deref()
-        .and_then(|c| c.sp_tree.as_deref());
-    let element_of = |at: usize| {
-        built
-            .sites
-            .unit_run(index)
-            .iter()
-            .find(|s| s.location == [at])
-            .and_then(|s| s.site.element.as_ref())
-            .map(|e| e.path.to_string())
-    };
-    let on_target = LayoutPlaceholders::of(target);
+    SlidePlaceholders::of(built, files, tree, slide)?.plan(layout)
+}
+
+/// The placeholders among `shapes`, the elements of the slide at `at`, which the element `slide`
+/// writes.
+fn found_among<'a>(
+    built: &Built,
+    files: &dyn DocumentFiles,
+    slide: Option<&Node>,
+    at: usize,
+    shapes: &'a p::GroupShape,
+) -> Vec<Found<'a>> {
+    let within = slide.and_then(|slide| slide.source.as_ref());
+    let sources = built.sites.unit_run(at).iter();
+    let sources = sources.filter_map(|site| site.site.source.as_ref());
+    let modules: BTreeSet<&str> = sources.chain(within).map(|s| s.file.as_str()).collect();
+    let profiles = module_profiles(files, modules);
+    let authored = |source: Option<&Source>| profiles.at(source) == Some(Profile::Authored);
     let mut found = Vec::new();
-    for (at, node) in placed(shape_tree) {
-        let (Some(ph), Some(element)) = (node.placeholder(), element_of(at)) else {
-            continue;
+    each_placeholder(shapes, &mut |place, node| {
+        let site = built.sites.unit_shape_at(at, place).map(|s| &s.site);
+        let Some((ph, site)) = node.placeholder().zip(site) else {
+            return;
         };
-        let content = holds(node, ph);
-        let pair = on_target.pair(ph).filter(|pair| accepts(pair, content));
-        found.push((node, ph, element, content, pair));
-    }
-    // Placeholders that pair with one layout placeholder would draw over each other: the one
-    // of its `idx`, else the first, keeps it, and the others are treated as unpaired.
-    for i in 0..found.len() {
-        let Some(pair) = found[i].4 else { continue };
-        let sharing: Vec<usize> = (0..found.len())
-            .filter(|j| found[*j].4.is_some_and(|other| ptr::eq(other, pair)))
-            .collect();
-        let keeper = sharing
-            .iter()
-            .copied()
-            .find(|j| pair.idx.is_some() && found[*j].1.idx == pair.idx)
-            .unwrap_or(sharing[0]);
-        if keeper != i {
-            found[i].4 = None;
-        }
-    }
-    let taken: Vec<&p::Placeholder> = found.iter().filter_map(|f| f.4).collect();
-    let placeholders = found
-        .iter()
-        .map(|(node, ph, element, content, pair)| {
-            let text = match node {
-                Placed::Shape(shape) => {
-                    Some(shape.tx_body.as_deref().map(body_text).unwrap_or_default())
-                }
-                _ => None,
-            };
-            let empty = text.as_ref().is_some_and(|text| text.trim().is_empty());
-            let mut treatments = Vec::new();
-            if pair.is_none() {
-                if let Some(applied) = scope.transform(*node) {
-                    treatments.push(Treatment::Keep {
-                        frame: frame_of(applied.value, unit),
-                    });
-                }
-                treatments.extend(
-                    offered
-                        .iter()
-                        .filter(|o| accepts(o, *content) && !taken.iter().any(|t| ptr::eq(*t, **o)))
-                        .map(|o| Treatment::Move { to: reference(o) }),
-                );
-                if let (PlaceholderContent::Title | PlaceholderContent::Text, Some(text)) =
-                    (content, &text)
-                    && !empty
-                {
-                    treatments.push(Treatment::Notes {
-                        paragraphs: text.split('\n').map(str::to_string).collect(),
-                    });
-                }
-            }
-            PlaceholderChange {
-                element: element.clone(),
-                placeholder: reference(ph),
-                holds: *content,
-                empty,
-                paired: pair.map(reference),
-                treatments,
-            }
-        })
-        .collect();
-    Ok(LayoutChangePlan {
-        slide: slide.to_string(),
-        from: from.clone(),
-        to: layout.to_string(),
-        placeholders,
-    })
-}
-
-/// The components that write one placeholder type of their own, with that type.
-const FIXED_PLACEHOLDERS: &[(&str, &str)] = &[
-    ("Title", "title"),
-    ("CenteredTitle", "ctrTitle"),
-    ("Subtitle", "subTitle"),
-    ("DateTime", "dt"),
-    ("Footer", "ftr"),
-    ("SlideNumber", "sldNum"),
-];
-
-/// A length as a prop writes it: in the deck's unit where that is exact, else in EMU.
-fn length(value: f64, emu: i64, unit: &str) -> String {
-    let exact = match unit {
-        "in" => (emu * 1000) % 914_400 == 0,
-        _ => (emu * 1000) % 360_000 == 0,
-    };
-    if exact {
-        format!("{value}{unit}")
-    } else {
-        format!("{emu}emu")
-    }
-}
-
-fn frame_literal(frame: &Rect) -> String {
-    let unit = frame.unit.as_str();
-    format!(
-        "{{ x: {:?}, y: {:?}, width: {:?}, height: {:?} }}",
-        length(frame.x, frame.emu.x, unit),
-        length(frame.y, frame.emu.y, unit),
-        length(frame.width, frame.emu.cx, unit),
-        length(frame.height, frame.emu.cy, unit),
-    )
-}
-
-/// The edits of a layout change: the slide's `layout`, and for each placeholder the plan
-/// leaves without a pair the treatment `choices` name for it, its first (keep it where it
-/// stands) when they name none. A plan on the layout the slide follows already writes the
-/// treatments chosen alone. A placeholder chosen to move to the very one it pairs with, or moved
-/// on the layout its slide has, stands where the layout places it: its own `frame` goes. The icon
-/// of a `Sound` has no other place than its frame, so it keeps that.
-pub fn layout_change_edits(
-    tree: &Node,
-    plan: &LayoutChangePlan,
-    choices: &[LayoutChoice],
-) -> Result<Vec<AstEdit>, QueryError> {
-    let slide = node_at(tree, &plan.slide).ok_or_else(|| QueryError::NoElement {
-        element: plan.slide.clone(),
-    })?;
-    let at = |element: &str| Target::Path {
-        element: element.to_string(),
-    };
-    let stays = plan.from == plan.to;
-    let mut edits = Vec::new();
-    if !stays {
-        edits.push(AstEdit::SetProp {
-            target: at(&plan.slide),
-            prop: "layout".into(),
-            value: format!("{:?}", plan.to),
-        });
-    }
-    let has_frame = |element: &str| {
-        node_at(tree, element)
-            .is_some_and(|node| node.component != "Sound" && node.props.contains_key("frame"))
-    };
-    let unplaced = |element: &str| AstEdit::RemoveProp {
-        target: at(element),
-        prop: "frame".into(),
-    };
-    for change in &plan.placeholders {
-        let mut chosen = choices.iter().filter(|c| c.element == change.element);
-        let to_pair = chosen.any(|c| match &c.treatment {
-            Treatment::Move { to } => change.paired.as_ref() == Some(to),
-            Treatment::Keep { .. } | Treatment::Notes { .. } => false,
-        });
-        if to_pair && has_frame(&change.element) {
-            edits.push(unplaced(&change.element));
-        }
-    }
-    let mut notes = Vec::new();
-    for change in plan.placeholders.iter().filter(|c| c.paired.is_none()) {
-        let chosen = choices.iter().find(|c| c.element == change.element);
-        if let Some(c) = chosen
-            && !change.treatments.contains(&c.treatment)
-        {
-            return Err(QueryError::edit(format!(
-                "{}: the plan offers no such treatment",
-                c.element
-            )));
-        }
-        let default = change.treatments.first().filter(|_| !stays);
-        let Some(treatment) = chosen.map(|c| &c.treatment).or(default) else {
-            continue;
+        let Some(element) = site.element.as_ref().map(|e| e.path.to_string()) else {
+            return;
         };
-        let node = node_at(tree, &change.element).ok_or_else(|| QueryError::NoElement {
-            element: change.element.clone(),
-        })?;
-        let target = at(&change.element);
-        match treatment {
-            Treatment::Keep { frame } => edits.push(AstEdit::SetProp {
-                target,
-                prop: "frame".into(),
-                value: frame_literal(frame),
-            }),
-            Treatment::Move { to } => {
-                if stays && has_frame(&change.element) {
-                    edits.push(unplaced(&change.element));
-                }
-                let idx = to.idx.map(|i| i.to_string());
-                if node.props.contains_key("placeholder") {
-                    let value = match &idx {
-                        Some(i) => format!("{{ type: {:?}, idx: {i} }}", to.type_),
-                        None => format!("{{ type: {:?} }}", to.type_),
-                    };
-                    edits.push(AstEdit::SetProp {
-                        target,
-                        prop: "placeholder".into(),
-                        value,
-                    });
-                    continue;
-                }
-                if FIXED_PLACEHOLDERS
-                    .iter()
-                    .any(|(name, _)| *name == node.component)
-                {
-                    // A component of the new type writes it, and pairs by type; any other
-                    // type is a `Placeholder`'s.
-                    let to_tag = FIXED_PLACEHOLDERS
-                        .iter()
-                        .find(|(_, ty)| *ty == to.type_)
-                        .map_or("Placeholder", |(name, _)| *name);
-                    edits.push(AstEdit::RenameTag {
-                        target: target.clone(),
-                        to: to_tag.into(),
-                    });
-                    if to_tag != "Placeholder" {
-                        continue;
-                    }
-                } else if node.component != "Placeholder" {
-                    return Err(QueryError::edit(format!(
-                        "{}: <{}> states its placeholder in no prop a move can write",
-                        change.element, node.component
-                    )));
-                }
-                edits.push(AstEdit::SetProp {
-                    target: target.clone(),
-                    prop: "type".into(),
-                    value: format!("{:?}", to.type_),
-                });
-                match idx {
-                    Some(i) => edits.push(AstEdit::SetProp {
-                        target,
-                        prop: "idx".into(),
-                        value: i,
-                    }),
-                    None if node.props.contains_key("idx") => edits.push(AstEdit::RemoveProp {
-                        target,
-                        prop: "idx".into(),
-                    }),
-                    None => {}
-                }
-            }
-            Treatment::Notes { paragraphs } => {
-                notes.extend(paragraphs.iter().map(|p| {
-                    format!(
-                        "<P>{{{}}}</P>",
-                        serde_json::to_string(p).unwrap_or_default()
-                    )
-                }));
-                edits.push(AstEdit::Remove { target });
-            }
-        }
-    }
-    if !notes.is_empty() {
-        let existing = slide.children.iter().find_map(|c| match c {
-            Child::Node(n) if n.component == "Notes" => Some(n),
-            _ => None,
+        let source = site.source.as_ref();
+        let stated = slide
+            .and_then(|slide| node_at(slide, &element))
+            .and_then(StatedPlaceholder::of);
+        let alone = source.zip(within).is_some_and(|(source, slide)| {
+            stands_in(source, slide) && built.sites.unit_written_at(at, source) == 1
         });
-        edits.push(match existing {
-            Some(n) => AstEdit::Append {
-                target: at(&n.path.to_string()),
-                tsx: notes.concat(),
-            },
-            None => AstEdit::Append {
-                target: at(&plan.slide),
-                tsx: format!("<Notes>{}</Notes>", notes.concat()),
-            },
+        let ty = placeholder_type(ph);
+        found.push(Found {
+            node,
+            drawn: index(ph.idx),
+            written: index(stated.map_or(ph.idx, |stated| stated.idx)),
+            element,
+            holds: holds(node, &ty),
+            ty,
+            own: stated.map(|stated| stated.form).filter(|_| alone),
+            paired_by_build: authored(within)
+                && authored(source)
+                && stated.is_none_or(|stated| stated.form != PlaceholderForm::Schema),
         });
-    }
-    Ok(edits)
+    });
+    found
 }

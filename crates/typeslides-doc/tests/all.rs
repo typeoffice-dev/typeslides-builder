@@ -97,6 +97,7 @@ mod package_kind;
 mod palette_memo;
 mod picture_bullets;
 mod picture_sizes;
+mod placeholder_pairs;
 mod plan_order;
 mod planned_slides;
 mod powerpoint_embedded_faces;

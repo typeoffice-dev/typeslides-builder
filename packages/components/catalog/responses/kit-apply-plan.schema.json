@@ -175,7 +175,7 @@
           "type": "string"
         },
         "placeholders": {
-          "description": "The slide's placeholders and their pairs ([`layout_change_plan`]).",
+          "description": "The slide's placeholders and their pairs ([`SlidePlaceholders::plan`]).",
           "items": {
             "$ref": "#/$defs/PlaceholderChange"
           },
@@ -242,17 +242,22 @@
               "type": "null"
             }
           ],
-          "description": "The new layout's placeholder it pairs with, where that one takes its content."
+          "description": "The new layout's placeholder it goes with."
         },
         "placeholder": {
-          "$ref": "#/$defs/PlaceholderRef"
+          "$ref": "#/$defs/PlaceholderRef",
+          "description": "The placeholder as the element states it, or as a component it calls draws it."
         },
         "treatments": {
-          "description": "What can become of it when it is not paired, the default first; none when paired.",
+          "description": "What can become of it when it is not paired, the default first; none when paired, and none\nfor one no edit of the slide reaches alone: a component draws it.",
           "items": {
             "$ref": "#/$defs/Treatment"
           },
           "type": "array"
+        },
+        "writes_index": {
+          "description": "Whether the change writes the index of `paired` on the element: a module marked imported\nkeeps the index it states, by which PowerPoint pairs the two, and the build gives an\nauthored one its own.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -260,6 +265,7 @@
         "placeholder",
         "holds",
         "empty",
+        "writes_index",
         "treatments"
       ],
       "type": "object"
@@ -298,7 +304,7 @@
       ]
     },
     "PlaceholderRef": {
-      "description": "A placeholder by its `type` (`obj` when absent) and `idx`.",
+      "description": "A placeholder by its `type` (`obj` when absent) and its `idx`, none for the schema's default 0.",
       "properties": {
         "idx": {
           "format": "int64",

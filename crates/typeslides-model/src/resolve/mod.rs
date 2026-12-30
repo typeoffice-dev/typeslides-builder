@@ -13,6 +13,7 @@ mod above;
 mod apart;
 mod body;
 mod builtin;
+mod pairs;
 mod parts;
 mod scope_theme;
 mod shape;
@@ -32,14 +33,14 @@ use crate::schema::p;
 use typecore_model::relationship::Relationship;
 use typecore_model::schema::a;
 
-pub use above::LayoutPlaceholders;
-use above::{Above, Site};
+use above::Above;
 pub use apart::Taken;
 pub(crate) use builtin::default_text;
 pub use builtin::{
     body_style_level, body_style_levels, default_text_levels, plain_levels, plain_margin,
     title_style_levels,
 };
+pub use pairs::{PlaceholdersAbove, each_placeholder, placeholder_type};
 pub use parts::NOTES_MASTER_KEY;
 use parts::{MasterPart, OwnPart};
 pub use shape::{Background, PRESENTATION_DRAWING_DEFAULTS};
@@ -300,131 +301,6 @@ impl<'a> Scope<'a> {
             Source::Default(_) => &[],
         }
     }
-
-    /// The placeholders a placeholder on this scope's part inherits from, nearest first.
-    ///
-    /// A slide placeholder pairs with the layout placeholder of the same `idx`, or of the
-    /// same type where no `idx` matches. A layout placeholder pairs with the master's by
-    /// type alone, through [`master_type`]: a master numbers its `idx` its own way, so a
-    /// slide body with `idx="2"` takes the master's body and not a master date numbered 2
-    /// (SlideGlance 1 corpus `lecture-en` slide 7).
-    fn pairs(&self, ph: &'a p::Placeholder) -> Pairs<'a> {
-        self.pairs_of(placeholder_type(ph), ph.idx)
-    }
-
-    /// [`pairs`](Self::pairs) for a placeholder of type `own_type` and index `idx`.
-    fn pairs_of(&self, own_type: p::PlaceholderType, idx: Option<i64>) -> Pairs<'a> {
-        let (layout, master_query) = match (self.slide, self.layout) {
-            (Some(_), Some(layout)) => {
-                let found = self.above.layout.site(&own_type, idx);
-                let query = found.map_or(own_type, |site| placeholder_type(site.ph));
-                (found.map(|site| (layout.key.as_str(), site)), Some(query))
-            }
-            // A layout placeholder, and a notes page's, which has no layout, pair with
-            // the master's by type alone: PowerPoint writes a notes page's body as
-            // `idx="1"` and the master's as `idx="3"`, whose `idx="1"` is its date, and
-            // prints the body in the master body's box (SlideGlance 1's probes/notes.pptx).
-            (None, Some(_)) | (Some(_), None) => (None, Some(own_type)),
-            (None, None) => (None, None),
-        };
-        let master = master_query.clone().and_then(|ty| {
-            let site = self.above.on_master(ty)?;
-            Some((self.master.key(), site))
-        });
-        Pairs {
-            layout,
-            master,
-            ty: master_query,
-        }
-    }
-
-    /// The placeholders of this scope's slide that pair with no placeholder of its
-    /// layout, in document order: they inherit nothing from the layout, and PowerPoint
-    /// draws them with what they state alone (`docs/design/agent-authoring.md`,
-    /// `placeholder-unpaired`). A layout or master scope has none.
-    pub fn unpaired_placeholders(&self) -> Vec<&'a p::Placeholder> {
-        self.unpaired().map(|(_, ph)| ph).collect()
-    }
-
-    /// Where the placeholders of [`unpaired_placeholders`](Self::unpaired_placeholders) stand:
-    /// each one's location in the slide's shape tree, the places of its children from the top.
-    pub fn unpaired_locations(&self) -> Vec<Vec<usize>> {
-        self.unpaired().map(|(location, _)| location).collect()
-    }
-
-    fn unpaired(&self) -> impl Iterator<Item = (Vec<usize>, &'a p::Placeholder)> {
-        let slide = self.slide.filter(|_| self.layout.is_some());
-        located_placeholders(slide.and_then(|slide| slide.c_sld()))
-            .into_iter()
-            .filter(|(_, ph)| self.pairs(ph).layout.is_none())
-    }
-
-    /// The placeholder `node` pairs with on the part right above its own, whose values it takes
-    /// where it states none: the layout's for one on a slide, the slide master's for one on a
-    /// layout, the notes master's for one on a notes page. None on a master, for a node that is
-    /// not a placeholder, and for one that pairs with nothing there.
-    pub fn pair(&self, node: Placed<'a>) -> Option<&'a p::Placeholder> {
-        let pairs = self.pairs(node.placeholder()?);
-        let above = match (self.slide, self.layout) {
-            (Some(_), Some(_)) => pairs.layout,
-            _ => pairs.master,
-        };
-        above.map(|(_, site)| site.ph)
-    }
-
-    /// The placeholders of this scope's layout, in document order.
-    pub fn layout_placeholders(&self) -> Vec<&'a p::Placeholder> {
-        self.layout
-            .map(|l| placeholders_of(l.layout.c_sld.as_deref()))
-            .unwrap_or_default()
-    }
-
-    /// A placeholder-bearing node's position and size: its own `a:xfrm`, else its paired
-    /// layout placeholder's, else its paired master placeholder's. A node that is not a
-    /// placeholder inherits none.
-    pub fn transform(&self, node: Placed<'a>) -> Option<Applied<'a, &'a a::Transform2D>> {
-        if let Some(own) = node.xfrm() {
-            return Some(Applied::new(own, Source::Own));
-        }
-        self.inherited_transform(node)
-    }
-
-    /// The position and size a slide placeholder of type `ty` and index `idx` takes from
-    /// this scope's layout and master: its paired layout placeholder's, else its paired master
-    /// placeholder's. A `Box`'s `area` lays its content out in this frame
-    /// (`docs/design/component-model.md`, 「슬라이드 레이아웃」).
-    pub fn placeholder_transform(
-        &self,
-        ty: p::PlaceholderType,
-        idx: Option<i64>,
-    ) -> Option<Applied<'a, &'a a::Transform2D>> {
-        self.applied_transform(self.pairs_of(ty, idx))
-    }
-
-    /// The position and size a placeholder takes when it states none of its own: its paired
-    /// layout placeholder's, else its paired master placeholder's. `None` for a node that is
-    /// not a placeholder or whose pairs state none.
-    pub fn inherited_transform(&self, node: Placed<'a>) -> Option<Applied<'a, &'a a::Transform2D>> {
-        self.applied_transform(self.pairs(node.placeholder()?))
-    }
-
-    /// The paired layout placeholder's position and size, else the paired master's.
-    fn applied_transform(&self, pairs: Pairs<'a>) -> Option<Applied<'a, &'a a::Transform2D>> {
-        pairs
-            .layout
-            .and_then(|(key, site)| {
-                site.node
-                    .xfrm()
-                    .map(|x| Applied::new(x, stage::layout(key)))
-            })
-            .or_else(|| {
-                pairs.master.and_then(|(key, site)| {
-                    site.node
-                        .xfrm()
-                        .map(|x| Applied::new(x, stage::master(key)))
-                })
-            })
-    }
 }
 
 /// A shape-tree node that can be a placeholder.
@@ -459,6 +335,17 @@ impl<'a> Placed<'a> {
         }
     }
 
+    /// The node's `p:cNvPr`: its id, its name and what it is described by.
+    #[must_use]
+    pub fn c_nv_pr(self) -> Option<&'a a::NonVisualDrawingProps> {
+        match self {
+            Placed::Shape(s) => s.nv_sp_pr.as_deref()?.c_nv_pr.as_deref(),
+            Placed::Picture(s) => s.nv_pic_pr.as_deref()?.c_nv_pr.as_deref(),
+            Placed::Frame(s) => s.nv_graphic_frame_pr.as_deref()?.c_nv_pr.as_deref(),
+            Placed::Connector(s) => s.nv_cxn_sp_pr.as_deref()?.c_nv_pr.as_deref(),
+        }
+    }
+
     /// The node's `p:ph`, when it is a placeholder.
     pub fn placeholder(self) -> Option<&'a p::Placeholder> {
         self.nv_pr()?.ph.as_deref()
@@ -484,7 +371,9 @@ impl<'a> Placed<'a> {
         }
     }
 
-    fn xfrm(self) -> Option<&'a a::Transform2D> {
+    /// The position and size the node states itself.
+    #[must_use]
+    pub fn xfrm(self) -> Option<&'a a::Transform2D> {
         match self {
             Placed::Frame(s) => s.xfrm.as_deref(),
             _ => self.properties()?.xfrm.as_deref(),
@@ -497,89 +386,5 @@ impl<'a> Placed<'a> {
             Placed::Shape(s) => s.tx_body.as_deref(),
             Placed::Picture(_) | Placed::Frame(_) | Placed::Connector(_) => None,
         }
-    }
-}
-
-/// The paired placeholders, each with the key of the part it is on.
-#[derive(Debug, Clone, Default)]
-struct Pairs<'a> {
-    layout: Option<(&'a str, Site<'a>)>,
-    master: Option<(&'a str, Site<'a>)>,
-    /// The type the master was looked up by: the paired layout placeholder's, else the
-    /// placeholder's own.
-    ty: Option<p::PlaceholderType>,
-}
-
-/// Calls `each` with every element of `tree` that is a placeholder and its place there (the
-/// indexes of the groups around it, then its own), in document order with groups entered.
-pub fn each_placeholder<'a>(tree: &'a p::GroupShape, each: &mut dyn FnMut(&[usize], Placed<'a>)) {
-    fn walk<'a>(
-        group: &'a p::GroupShape,
-        place: &mut Vec<usize>,
-        each: &mut dyn FnMut(&[usize], Placed<'a>),
-    ) {
-        for (at, child) in group.choice.iter().enumerate() {
-            place.push(at);
-            match child {
-                p::GroupShapeChoiceChoice::GrpSp(g) => walk(g, place, each),
-                child => {
-                    if let Some(node) = Placed::of(child)
-                        && node.placeholder().is_some()
-                    {
-                        each(place, node);
-                    }
-                }
-            }
-            place.pop();
-        }
-    }
-    walk(tree, &mut Vec::new(), each);
-}
-
-/// Every placeholder of a part's shape tree, in document order with groups entered.
-fn placeholders_of(c_sld: Option<&p::CommonSlideData>) -> Vec<&p::Placeholder> {
-    let located = located_placeholders(c_sld);
-    located.into_iter().map(|(_, ph)| ph).collect()
-}
-
-/// [`placeholders_of`], each with its location in the shape tree.
-fn located_placeholders(c_sld: Option<&p::CommonSlideData>) -> Vec<(Vec<usize>, &p::Placeholder)> {
-    let mut out = Vec::new();
-    if let Some(tree) = c_sld.and_then(|c| c.sp_tree.as_deref()) {
-        each_placeholder(tree, &mut |at, node| {
-            out.extend(node.placeholder().map(|ph| (at.to_vec(), ph)));
-        });
-    }
-    out
-}
-
-/// A placeholder's type; an absent `type` is `obj`, the schema's default.
-fn placeholder_type(ph: &p::Placeholder) -> p::PlaceholderType {
-    ph.type_.clone().unwrap_or(p::PlaceholderType::Obj)
-}
-
-/// The master placeholder type a layout placeholder of this type pairs with. A master
-/// holds the title, body, date, footer, slide number and header placeholders, so a
-/// centred title takes the title and every type that holds content takes the body.
-fn master_type(ty: p::PlaceholderType) -> p::PlaceholderType {
-    use p::PlaceholderType as T;
-    match ty {
-        T::CtrTitle | T::Title => T::Title,
-        T::SubTitle | T::Obj | T::Chart | T::Tbl | T::ClipArt | T::Dgm | T::Media | T::Pic => {
-            T::Body
-        }
-        // A type the schema does not list pairs only with the same type.
-        T::Body | T::Dt | T::SldNum | T::Ftr | T::Hdr | T::SldImg | T::Unknown(_) => ty,
-    }
-}
-
-/// The master text style a placeholder of this type takes; `None` for a date, a header, a
-/// footer, a slide number and a node that is no placeholder, which take the presentation's
-/// default text style.
-fn master_text_style(ty: Option<p::PlaceholderType>) -> Option<MasterTextStyle> {
-    match ty.map(master_type)? {
-        p::PlaceholderType::Title => Some(MasterTextStyle::Title),
-        p::PlaceholderType::Body | p::PlaceholderType::SldImg => Some(MasterTextStyle::Body),
-        _ => None,
     }
 }

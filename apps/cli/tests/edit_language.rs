@@ -209,8 +209,18 @@ fn a_layout_plan_and_a_design_swap_are_worded_in_the_language_asked_for() {
         assert!(out.status.success(), "{}", stderr(&out));
         stdout(&out)
     };
-    assert!(plan("ko").contains("짝 없음, 처리 방식 3개, 기본값은 첫 번째"));
-    assert!(plan("en").contains("unpaired, 3 treatments, the first by default"));
+    let korean = plan("ko");
+    assert!(korean.contains("짝은 title 0번 개체 틀"), "{korean}");
+    assert!(
+        korean.contains("짝 없음, 처리 방식 2개, 기본값은 첫 번째"),
+        "{korean}"
+    );
+    let english = plan("en");
+    assert!(english.contains("pairs with title 0"), "{english}");
+    assert!(
+        english.contains("unpaired, 2 treatments, the first by default"),
+        "{english}"
+    );
 
     let cover = deck.join("slides/cover.tsx");
     let text = std::fs::read_to_string(&cover).expect("the cover slide");

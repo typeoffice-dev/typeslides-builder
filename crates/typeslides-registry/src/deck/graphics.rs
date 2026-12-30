@@ -1,5 +1,7 @@
 //! Charts, graphic frames, diagrams and SmartArt.
 
+use typeslides_model::graphic_data;
+
 use super::*;
 
 impl Builder<'_> {
@@ -99,7 +101,7 @@ impl Builder<'_> {
             theme_override,
         }));
         let target = object([("rId", Prop::String(format!("chart:{index}")))]);
-        self.graphic_frame(node, frame_props, CHART_URI, "c:chart", target)
+        self.graphic_frame(node, frame_props, graphic_data::CHART, "c:chart", target)
     }
 
     /// The graphic frame that shows a part lifted out of `node`: `props` are the frame's
@@ -282,7 +284,7 @@ impl Builder<'_> {
             ("rQs", Prop::String(target.clone())),
             ("rCs", Prop::String(target)),
         ]);
-        self.graphic_frame(node, frame_props, DIAGRAM_URI, "dgm:relIds", ids)
+        self.graphic_frame(node, frame_props, graphic_data::DIAGRAM, "dgm:relIds", ids)
     }
 
     /// A SmartArt: its `items` make the diagram's data model, `layout` and `colors` pick
@@ -381,6 +383,6 @@ impl Builder<'_> {
             ("rQs", Prop::String(target.clone())),
             ("rCs", Prop::String(target)),
         ]);
-        self.graphic_frame(node, frame_props, DIAGRAM_URI, "dgm:relIds", ids)
+        self.graphic_frame(node, frame_props, graphic_data::DIAGRAM, "dgm:relIds", ids)
     }
 }

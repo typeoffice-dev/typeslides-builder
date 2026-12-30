@@ -148,10 +148,10 @@ fn every_word_has_text_in_every_language() {
 fn every_kind_of_element_is_given_a_word_that_exists() {
     let mut children = vec![
         text_box(2),
-        frame(3, TABLE_URI),
-        frame(4, CHART_URI),
-        frame(5, CHARTEX_URI),
-        frame(6, DIAGRAM_URI),
+        frame(3, graphic_data::TABLE),
+        frame(4, graphic_data::CHART),
+        frame(5, graphic_data::EXTENDED_CHART),
+        frame(6, graphic_data::DIAGRAM),
         frame(
             7,
             "http://schemas.openxmlformats.org/presentationml/2006/ole",
@@ -232,8 +232,8 @@ fn an_element_is_named_by_its_kind_and_its_id_less_one() {
         named(&connector(6, "straightConnector1", true), ko),
         "직선 화살표 연결선 5"
     );
-    assert_eq!(named(&frame(7, TABLE_URI), ko), "표 6");
-    assert_eq!(named(&frame(7, DIAGRAM_URI), ko), "다이어그램 6");
+    assert_eq!(named(&frame(7, graphic_data::TABLE), ko), "표 6");
+    assert_eq!(named(&frame(7, graphic_data::DIAGRAM), ko), "다이어그램 6");
     let en = Language::English;
     assert_eq!(
         named(&placeholder(4, Some(p::PlaceholderType::Body), false), en),
@@ -248,7 +248,7 @@ fn an_element_is_named_by_its_kind_and_its_id_less_one() {
         named(&connector(4, "straightConnector1", false), en),
         "Straight Connector 3"
     );
-    assert_eq!(named(&frame(4, CHART_URI), en), "Chart 3");
+    assert_eq!(named(&frame(4, graphic_data::CHART), en), "Chart 3");
 }
 
 /// The gallery's tile names are the words of the presets.

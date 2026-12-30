@@ -2,7 +2,8 @@
 //!
 //! A slide's part, its layout plan and the findings its build reported depend on its node in
 //! the expanded tree, its key (the JSX key, or `slide<n>` from its index for a slide with
-//! none), the slide-root container props of the layout it names, the deck's preserved files,
+//! none), what the layout it names gives it (its slide-root container props and its
+//! placeholders), the deck's preserved files,
 //! what else its build read of the deck ([`DeckReads`]), the lint profiles of the modules its
 //! elements were written in and the answers the unit rule was given when it asked whether a
 //! number is stated at a source (any element written there may state it, on this slide or
@@ -36,8 +37,8 @@
 //! placeholders too when every master was taken; morph names are paired over the whole deck
 //! from the kept names.
 //!
-//! A master is kept the same way, by its index, with its slide layouts, the slide-root
-//! container props each layout gives the slides on it and its theme's site; it is built
+//! A master is kept the same way, by its index, with its slide layouts, what each layout gives
+//! the slides on it and its theme's site; it is built
 //! again when its inputs changed, when the layout ids defined before it changed (a duplicate
 //! id is reported on the later layout), or when the shared parts before it moved.
 //!
@@ -302,7 +303,8 @@ pub(super) struct Kept {
     node: Shared,
     /// Where the slide was written, as the deck's sites hold it.
     site: Arc<Site>,
-    root: Option<BTreeMap<String, Prop>>,
+    /// What its layout gave it.
+    layout: Option<LayoutGives>,
     inputs: Inputs,
     /// The slide as the last build made it, before it was laid out.
     slide: Arc<Slide>,
@@ -328,8 +330,8 @@ struct KeptMaster {
     /// The layout ids defined before it.
     before: Vec<String>,
     master: Master,
-    /// Each of its layouts' ids with the slide-root container props it gives, in order.
-    roots: Vec<(String, BTreeMap<String, Prop>)>,
+    /// Each of its layouts' ids with what it gives the slides on it, in order.
+    layouts: Vec<(String, LayoutGives)>,
     /// Where its theme was written, by the master's unit.
     theme: Option<(PartId, Site)>,
     out: Output,
@@ -804,7 +806,7 @@ impl Builder<'_> {
         slides: &mut Slides<'_>,
     ) -> (Master, Arc<[ShapeSite]>) {
         let at = self.lengths();
-        let before: Vec<String> = self.layout_roots.keys().cloned().collect();
+        let before: Vec<String> = self.layouts.keys().cloned().collect();
         let mut previous = slides
             .previous_masters
             .get_mut(index)
@@ -818,9 +820,7 @@ impl Builder<'_> {
                 })
         }) {
             self.replay(&kept.out);
-            for (key, root) in &kept.roots {
-                self.layout_roots.insert(key.clone(), root.clone());
-            }
+            self.layouts.extend(kept.layouts.iter().cloned());
             if let Some((id, theme)) = &kept.theme {
                 self.sites.themes.insert(id.clone(), theme.clone());
             }
@@ -859,17 +859,17 @@ impl Builder<'_> {
     ) -> KeptMaster {
         let out = self.output(node, at);
         let inputs = self.inputs(node, at, self.positions_read);
-        let roots = master
+        let layouts = master
             .layouts
             .iter()
-            .filter_map(|l| Some((l.key.clone(), self.layout_roots.get(&l.key)?.clone())))
+            .filter_map(|l| Some((l.key.clone(), self.layouts.get(&l.key)?.clone())))
             .collect();
         KeptMaster {
             node: node.clone(),
             inputs,
             before,
             master: master.clone(),
-            roots,
+            layouts,
             theme: self
                 .sites
                 .themes
@@ -901,16 +901,16 @@ impl Builder<'_> {
         let at = self.lengths();
         let now = at.counts;
         slides.memo.slides_visited += 1;
-        let root = match node.props.get("layout") {
-            Some(Prop::String(layout)) => self.layout_roots.get(layout),
+        let layout = match node.props.get("layout") {
+            Some(Prop::String(layout)) => self.layouts.get(layout),
             _ => None,
         };
         // A slide standing where it stood, written as it was, is taken on what the build
-        // knows of the whole deck: its layout root, where its parts start and whether the
+        // knows of the whole deck: what its layout gives, where its parts start and whether the
         // inputs every kept part read are settled.
         if slides.standing(index, shared)
             && let Some(kept) = slides.previous_at(index)
-            && kept.root.as_ref() == root
+            && kept.layout.as_ref() == layout
             && (kept.out.from == now || !kept.out.numbered)
             && self.same_inputs(&kept.inputs, None)
             && let Some(mut kept) = slides.take_previous(index)
@@ -924,7 +924,7 @@ impl Builder<'_> {
             return made;
         }
         slides.memo.compared += 1;
-        let root = root.cloned();
+        let layout = layout.cloned();
         let key = match &node.key {
             Some(k) => Cow::Borrowed(k.as_str()),
             None => Cow::Owned(format!("slide{}", index + 1)),
@@ -934,7 +934,7 @@ impl Builder<'_> {
             && let Some(mut kept) = slides.take_previous(from)
         {
             let before = Arc::clone(&kept.comments);
-            if kept.root == root
+            if kept.layout == layout
                 && kept
                     .listed_authors
                     .as_ref()
@@ -980,7 +980,7 @@ impl Builder<'_> {
         let kept = Kept {
             site: Arc::new(Site::from(node)),
             node: shared.clone(),
-            root,
+            layout,
             inputs,
             slide: Arc::clone(&slide),
             out,

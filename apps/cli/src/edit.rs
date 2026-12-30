@@ -289,7 +289,8 @@ pub fn edit(args: &[String]) -> ExitCode {
             .and_then(|e| {
                 let built =
                     build_evaluated(&e, &files, fonts.as_ref()).map_err(|e| e.to_string())?;
-                layout_change_plan(&built, &e.root, element, layout).map_err(|e| e.to_string())
+                layout_change_plan(&built, &files, &e.root, element, layout)
+                    .map_err(|e| e.to_string())
             });
         return match plan {
             Ok(plan) => {
@@ -311,7 +312,7 @@ pub fn edit(args: &[String]) -> ExitCode {
                                     &[
                                         ("element", &c.element),
                                         ("type", &p.type_),
-                                        ("idx", &format!("{:?}", p.idx)),
+                                        ("idx", &p.idx.unwrap_or_default().to_string()),
                                     ],
                                 )
                             ),
@@ -432,7 +433,7 @@ pub fn edit(args: &[String]) -> ExitCode {
                 let evaluated = evaluate(&files, ENTRY).map_err(|e| e.to_string())?;
                 let built = build_evaluated(&evaluated, &files, fonts.as_ref())
                     .map_err(|e| e.to_string())?;
-                let plan = layout_change_plan(&built, &evaluated.root, element, layout)
+                let plan = layout_change_plan(&built, &files, &evaluated.root, element, layout)
                     .map_err(|e| e.to_string())?;
                 let choices = match choices {
                     Some(path) => read_choices(path, language)?,

@@ -22,6 +22,7 @@ use typecore_text::body::{MeasureContext, TextRequest};
 use typecore_text::text_block::text_block_height;
 use typecore_text::text_wrap::WrapColumn;
 use typeslides_model::deck::{Deck, Slide};
+use typeslides_model::graphic_data;
 use typeslides_model::read_part;
 use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
@@ -31,8 +32,6 @@ use super::memo::{DrawingInputs, Kept, KeptDrawing, Measuring, substitutions};
 use super::{
     DiagramNote, EMU_PER_PX, Faces, InstalledUses, LayoutFailure, equation_face_source, measurer,
 };
-
-const DIAGRAM_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 
 /// Makes the drawing of every diagram a slide shows that needs one, adding to `installed`
 /// the installed faces each drawing's text was measured in.
@@ -186,7 +185,7 @@ fn diagram_frames(tree: &p::GroupShape, out: &mut Vec<(String, f64, f64)>) {
                 else {
                     continue;
                 };
-                if data.uri.as_deref() != Some(DIAGRAM_URI) {
+                if data.uri.as_deref() != Some(graphic_data::DIAGRAM) {
                     continue;
                 }
                 let rel = data.content.iter().find_map(|c| match c {

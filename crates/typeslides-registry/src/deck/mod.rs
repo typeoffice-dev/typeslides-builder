@@ -33,6 +33,7 @@ use crate::convenience;
 use crate::layout::PartRef;
 use crate::media_timing::add_media_timing;
 use crate::meta::{Accept, ChildRule, Slot};
+use crate::placeholders::StatedPlaceholder;
 use crate::print::{MANIFEST, hex_sha256};
 use crate::variants;
 // The presentation's boxes module (the rules of its parts) and the core's (the walk) share a
@@ -72,6 +73,8 @@ mod memo;
 pub(crate) mod narration;
 mod ole;
 mod parts;
+mod placeholders;
+use placeholders::LayoutGives;
 pub(crate) mod resite;
 mod shapes;
 mod sound;
@@ -260,11 +263,6 @@ const FRAME_PROPS: &[&str] = &[
     "decorative",
 ];
 
-/// The URI of the graphic data that shows a chart.
-const CHART_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
-/// The URI of the graphic data that shows a diagram.
-const DIAGRAM_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-
 struct Builder<'r> {
     /// The presentation's registry the deck is built with; the writer holds its shared core.
     registry: &'r Registry,
@@ -286,8 +284,8 @@ struct Builder<'r> {
     plan: LayoutPlan,
     /// The part each plan of `plan` lays out, by its position in the deck, one each.
     plan_parts: Vec<PartRef>,
-    /// Each layout's slide-root container props, its master's merged under its own.
-    layout_roots: BTreeMap<String, BTreeMap<String, Prop>>,
+    /// What each layout gives the slides on it.
+    layouts: BTreeMap<String, LayoutGives>,
     /// Where the elements written so far were written, by part.
     sites: Sites,
     /// Where the shape-tree elements of the part under way were written, taken when it is made
@@ -386,7 +384,7 @@ impl<'r> Builder<'r> {
             legacy_authors: Vec::new(),
             plan: LayoutPlan::default(),
             plan_parts: Vec::new(),
-            layout_roots: BTreeMap::new(),
+            layouts: BTreeMap::new(),
             sites: Sites::default(),
             shape_sites: Vec::new(),
             base: Counts::default(),
@@ -985,19 +983,6 @@ fn fit_requests(shapes: &[Child]) -> BTreeSet<Vec<usize>> {
         .collect()
 }
 
-/// Whether `node`, a shape or a picture, is a placeholder: it states the `placeholder`
-/// convenience, or `ph` among its non-visual properties.
-fn states_placeholder(node: &Node) -> bool {
-    node.props.contains_key("placeholder")
-        || ["nvSpPr", "nvPicPr"].iter().any(|nv| {
-            matches!(
-                node.props.get(*nv),
-                Some(Prop::Object(o))
-                    if matches!(o.get("nvPr"), Some(Prop::Object(pr)) if pr.contains_key("ph"))
-            )
-        })
-}
-
 /// Whether `node` asks for a sketch whose path only a layout can write: its line asks for a
 /// sketch and it states no frame (it takes its frame from its slide layout or a `Box`), it
 /// states no height and the build sets its height from its text (`autofit="shape"`), or it
@@ -1013,7 +998,7 @@ fn sketch_awaits_layout(node: &Node) -> bool {
     };
     let states_geometry = node.props.contains_key("geometry")
         || sp_pr.is_some_and(|sp| sp.contains_key("prstGeom") || sp.contains_key("custGeom"));
-    let placeholder = states_placeholder(node);
+    let placeholder = StatedPlaceholder::of(node).is_some();
     let library_call = !matches!(node.component.as_str(), "Shape" | "Picture");
     if !states_geometry && (placeholder || library_call) {
         return true;

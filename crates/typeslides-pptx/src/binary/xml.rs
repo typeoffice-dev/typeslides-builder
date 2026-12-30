@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 use std::sync::Arc;
 
+use typeslides_model::placeholders::ORPHAN_INDEX;
+
 use super::Placeholder;
 use super::body::{shown_number, stands_on_altered, text_body, wordart_body};
 use super::bullets::Bullets;
@@ -754,9 +756,6 @@ pub(crate) fn relative(part: &str) -> String {
     format!("../{}", part.trim_start_matches("ppt/"))
 }
 
-/// The index of a slide's placeholder that takes none of its layout's.
-const NO_PLACE: &str = " idx=\"4294967295\"";
-
 fn placeholder_xml(s: &Shape, cx: &Context<'_>) -> String {
     let Some(p) = s.placeholder else {
         return String::new();
@@ -765,8 +764,10 @@ fn placeholder_xml(s: &Shape, cx: &Context<'_>) -> String {
         return place.element.clone();
     }
     match placeholder_type(p.kind) {
-        Some("obj") if !cx.places.is_empty() => format!("<p:ph{NO_PLACE}/>"),
-        Some(ty) if !cx.places.is_empty() => format!("<p:ph type=\"{ty}\"{NO_PLACE}/>"),
+        Some("obj") if !cx.places.is_empty() => format!("<p:ph idx=\"{ORPHAN_INDEX}\"/>"),
+        Some(ty) if !cx.places.is_empty() => {
+            format!("<p:ph type=\"{ty}\" idx=\"{ORPHAN_INDEX}\"/>")
+        }
         Some(ty) => own_placeholder(ty, p),
         None => String::new(),
     }

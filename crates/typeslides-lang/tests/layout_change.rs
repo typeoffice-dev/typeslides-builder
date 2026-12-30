@@ -9,12 +9,14 @@ use typeslides_lang::SLIDES_LANG;
 
 use typecore_doc::Files;
 use typecore_lang::ast::lower;
-use typecore_registry::{Child, Node};
-use typeslides_doc::{Code, ENTRY, build, evaluate, read_folder};
+use typecore_registry::{Child, IMPORT_MARKER, Node};
+use typeslides_doc::{Code, DeckModel, ENTRY, build, evaluate, read_folder};
 use typeslides_lang::{
     LayoutChangePlan, LayoutChoice, PlaceholderChange, Treatment, layout_change_edits,
     layout_change_plan,
 };
+use typeslides_model::placeholders::slide_placeholders;
+use typeslides_model::schema::p::PlaceholderType;
 
 use crate::common;
 use common::applied;
@@ -98,7 +100,7 @@ fn slide_path(root: &Node, key: &str) -> String {
 fn plan(files: &Files, slide: &str, layout: &str) -> LayoutChangePlan {
     let built = build(files, ENTRY, None).expect("the deck builds");
     let root = tree(files);
-    layout_change_plan(&built, &root, &slide_path(&root, slide), layout).expect("the plan")
+    layout_change_plan(&built, files, &root, &slide_path(&root, slide), layout).expect("the plan")
 }
 
 /// One line per placeholder: its stated type and idx, then its pair or its treatments.
@@ -198,8 +200,8 @@ fn a_placeholder_kept_by_default_writes_its_applied_position_as_its_frame() {
         ),
         "{text}"
     );
-    // The model pairs the right body with obj's body by type; its frame keeps it in place.
-    assert_eq!(count(&out, Code::PlaceholderUnpaired), 0);
+    // Its frame keeps it in place, and the finding names it: it inherits nothing.
+    assert_eq!(count(&out, Code::PlaceholderUnpaired), 1);
 }
 
 #[test]
@@ -273,7 +275,8 @@ fn move_to(plan: &LayoutChangePlan, element_end: &str, type_: &str) -> LayoutCho
 
 #[test]
 fn a_move_writes_the_new_type_and_idx() {
-    // A subtitle on a title-only slide: the obj layout has no subtitle, and its body is free.
+    // A subtitle on a title-only slide: no layout gives it a place, so there is none to keep. The
+    // obj layout has no subtitle, and its body is free.
     let mut files = deck();
     let text = entry(&files).replacen(
         "<Title>Only a title</Title>",
@@ -281,74 +284,158 @@ fn a_move_writes_the_new_type_and_idx() {
         1,
     );
     files.insert(ENTRY.into(), text.into_bytes());
+    assert_eq!(count(&files, Code::PlaceholderUnpaired), 1);
     let plan = plan(&files, "titleOnly", "obj");
-    let kept = count(
-        &changed(&files, "titleOnly", "obj", &[]),
-        Code::PlaceholderUnpaired,
-    );
     let choice = move_to(&plan, "Placeholder[\"extra\"]", "body");
+    let extra = plan.placeholders.last().expect("the subtitle");
+    assert_eq!(extra.treatments.first(), Some(&choice.treatment));
     let out = changed(&files, "titleOnly", "obj", &[choice]);
     let text = entry(&out);
     assert!(
         text.contains("<Placeholder key=\"extra\" type=\"body\" idx={1}><P>Extra</P>"),
         "{text}"
     );
-    assert_eq!(count(&out, Code::PlaceholderUnpaired), kept - 1);
+    assert_eq!(count(&out, Code::PlaceholderUnpaired), 0);
+}
+
+/// `text` of `file` with `to` in the place of `from`, which it holds once at least.
+fn rewritten(files: &mut Files, file: &str, from: &str, to: &str) {
+    let text = String::from_utf8(files[file].clone()).expect("UTF-8");
+    assert!(text.contains(from), "{file}: {from}");
+    files.insert(file.into(), text.replacen(from, to, 1).into_bytes());
 }
 
 #[test]
-fn a_title_moved_to_a_centred_title_is_written_as_one() {
-    let files = deck();
-    let plan = plan(&files, "obj", "title");
-    let kept = count(
-        &changed(&files, "obj", "title", &[]),
-        Code::PlaceholderUnpaired,
-    );
-    let choice = move_to(&plan, "Title[0]", "ctrTitle");
-    let out = changed(&files, "obj", "title", &[choice]);
+fn a_subtitle_moved_to_a_caption_is_written_as_a_placeholder() {
+    let mut files = deck();
+    let picture = r#"<Shape key="picture" placeholder={{ type: "pic", idx: 1 }} frame={left} />"#;
+    let caption = r#"<Shape key="caption" placeholder={{ type: "body", idx: 2 }} frame={right} />"#;
+    let both = format!("{picture}{caption}");
+    rewritten(&mut files, "_shared/master.tsx", picture, &both);
+    let plan = plan(&files, "title", "picTx");
+    let choice = move_to(&plan, "Subtitle[1]", "body");
+    let out = changed(&files, "title", "picTx", &[choice]);
     let text = entry(&out);
-    assert!(
-        text.contains("<CenteredTitle>Content</CenteredTitle>"),
-        "{text}"
+    let written = "<Placeholder type=\"body\" idx={2}>Quarterly results</Placeholder>";
+    assert!(text.contains(written), "{text}");
+    assert_eq!(count(&out, Code::PlaceholderUnpaired), 0);
+}
+
+/// The deck with a slide of its own module keyed `extra`, whose body states an index no layout of
+/// the master has; `head` is the module's first line.
+fn with_a_module(head: &str) -> Files {
+    let mut files = deck();
+    let module = format!(
+        r#"{head}import {{ P, Placeholder, Slide, Title }} from "@typeslides/components";
+
+export default (
+  <Slide layout="titleOnly" key="extra">
+    <Title>Extra</Title>
+    <Placeholder key="body" type="body" idx={{4}}><P>More</P></Placeholder>
+  </Slide>
+);
+"#
     );
-    assert_eq!(count(&out, Code::PlaceholderUnpaired), kept - 1);
+    files.insert(EXTRA.into(), module.into_bytes());
+    let import = "import { ExampleMaster }";
+    let with = format!("import extra from \"./slides/extra\";\n{import}");
+    rewritten(&mut files, ENTRY, import, &with);
+    rewritten(
+        &mut files,
+        ENTRY,
+        "  </Presentation>",
+        "    {extra}\n  </Presentation>",
+    );
+    files
+}
+
+const EXTRA: &str = "slides/extra.tsx";
+
+/// PowerPoint pairs the two by their index. The build gives an authored placeholder that of its
+/// pair, and a module marked imported keeps what it states, so the change writes it there.
+#[test]
+fn the_index_of_the_pair_is_written_where_the_build_does_not_give_it() {
+    for (head, writes, written) in [
+        (String::new(), false, "idx={4}"),
+        (format!("{IMPORT_MARKER}\n"), true, "idx={1}"),
+    ] {
+        let files = with_a_module(&head);
+        let plan = plan(&files, "extra", "obj");
+        let body = &plan.placeholders[1];
+        let pair = body.paired.as_ref().map(|to| (to.type_.as_str(), to.idx));
+        assert_eq!(pair, Some(("body", Some(1))));
+        assert_eq!(body.placeholder.idx, Some(4));
+        assert_eq!(body.writes_index, writes, "{head}");
+        let out = changed(&files, "extra", "obj", &[]);
+        let text = String::from_utf8(out[EXTRA].clone()).expect("UTF-8");
+        assert!(text.contains(written), "{text}");
+        let built = build(&out, ENTRY, None).expect("the deck builds");
+        let slides = &DeckModel::of(&built).deck.slides;
+        let last = &slides.last().expect("the slide").slide;
+        assert_eq!(
+            slide_placeholders(last),
+            [(PlaceholderType::Title, 0), (PlaceholderType::Body, 1)]
+        );
+    }
+}
+
+/// A component's placeholder is written in the component, so no edit of the slide moves it alone.
+#[test]
+fn a_placeholder_a_component_draws_has_no_treatment() {
+    let mut files = deck();
+    let point = "function Point() {\n  return <Placeholder key=\"point\" type=\"body\" idx={2}><P>One</P></Placeholder>;\n}\n\nexport default (";
+    rewritten(&mut files, ENTRY, "export default (", point);
+    let only = "<Title>Only a title</Title>";
+    let with = format!("{only}\n      <Point key=\"it\" />");
+    rewritten(&mut files, ENTRY, only, &with);
+    rewritten(
+        &mut files,
+        ENTRY,
+        "layout=\"titleOnly\"",
+        "layout=\"twoObj\"",
+    );
+    let plan = plan(&files, "titleOnly", "secHead");
+    let point = &plan.placeholders[1];
+    let stated = (point.placeholder.type_.as_str(), point.placeholder.idx);
+    assert_eq!(stated, ("body", Some(2)));
+    // The one body of the layout is its pair: the build gives it that index as it does any other.
+    assert_eq!(point.paired.as_ref().and_then(|to| to.idx), Some(1));
+    assert!(!point.writes_index);
+    let plan = self::plan(&files, "titleOnly", "picTx");
+    let point = &plan.placeholders[1];
+    assert_eq!((&point.paired, &point.treatments[..]), (&None, &[][..]));
+    let out = changed(&files, "titleOnly", "picTx", &[]);
+    assert!(
+        entry(&out).contains("<Point key=\"it\" />"),
+        "{}",
+        entry(&out)
+    );
 }
 
 /// The deck with a sound on the slide `titleOnly`, which follows the layout `obj` there and fills a
 /// placeholder of media that one lacks: `obj` holds any content, and `secHead` holds media.
 fn sounding() -> Files {
     let mut files = deck();
-    let mut write = |file: &str, pairs: &[(&str, &str)]| {
-        let mut text = String::from_utf8(files[file].clone()).expect("UTF-8");
-        for (from, to) in pairs {
-            assert!(text.contains(from), "{file}: {from}");
-            text = text.replacen(from, to, 1);
-        }
-        files.insert(file.into(), text.into_bytes());
-    };
-    write(
-        "_shared/master.tsx",
-        &[
-            (
-                "<Shape key=\"body\" placeholder={{ type: \"body\", idx: 1 }} />",
-                "<Shape key=\"body\" placeholder={{ idx: 1 }} frame={left} />",
-            ),
-            (
-                "<Shape key=\"body\" placeholder={{ type: \"body\", idx: 1 }}\n",
-                "<Shape key=\"body\" placeholder={{ type: \"media\", idx: 2 }}\n",
-            ),
-        ],
-    );
-    write(
-        ENTRY,
-        &[
-            ("SlideNumber, ", "SlideNumber, Sound, "),
-            (
-                "<Slide layout=\"titleOnly\" key=\"titleOnly\">",
-                "<Slide layout=\"obj\" key=\"titleOnly\">\n      <Sound key=\"rain\" src=\"_shared/media/sample.wav\" icon=\"_shared/media/sample.png\" placeholder={{ type: \"media\", idx: 2 }} frame={{ x: \"20cm\", y: \"5cm\", width: \"2cm\", height: \"2cm\" }} />",
-            ),
-        ],
-    );
+    for (file, from, to) in [
+        (
+            "_shared/master.tsx",
+            "<Shape key=\"body\" placeholder={{ type: \"body\", idx: 1 }} />",
+            "<Shape key=\"body\" placeholder={{ idx: 1 }} frame={left} />",
+        ),
+        (
+            "_shared/master.tsx",
+            "<Shape key=\"body\" placeholder={{ type: \"body\", idx: 1 }}\n",
+            "<Shape key=\"body\" placeholder={{ type: \"media\", idx: 2 }}\n",
+        ),
+        (ENTRY, "SlideNumber, ", "SlideNumber, Sound, "),
+        (
+            ENTRY,
+            "<Slide layout=\"titleOnly\" key=\"titleOnly\">",
+            "<Slide layout=\"obj\" key=\"titleOnly\">\n      <Sound key=\"rain\" src=\"_shared/media/sample.wav\" icon=\"_shared/media/sample.png\" placeholder={{ type: \"media\", idx: 2 }} frame={{ x: \"20cm\", y: \"5cm\", width: \"2cm\", height: \"2cm\" }} />",
+        ),
+    ] {
+        rewritten(&mut files, file, from, to);
+    }
     files
 }
 

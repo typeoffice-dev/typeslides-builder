@@ -330,15 +330,8 @@ pub(crate) fn placeholder_type(ph: &p::Placeholder) -> String {
 }
 
 fn name_of(node: Placed<'_>) -> Option<String> {
-    let c_nv_pr = match node {
-        Placed::Shape(s) => s.nv_sp_pr.as_deref()?.c_nv_pr.as_deref(),
-        Placed::Picture(s) => s.nv_pic_pr.as_deref()?.c_nv_pr.as_deref(),
-        Placed::Frame(s) => s.nv_graphic_frame_pr.as_deref()?.c_nv_pr.as_deref(),
-        Placed::Connector(s) => s.nv_cxn_sp_pr.as_deref()?.c_nv_pr.as_deref(),
-    };
-    c_nv_pr
-        .and_then(|c| c.name.clone())
-        .filter(|n| !n.is_empty())
+    let name = node.c_nv_pr()?.name.as_ref()?;
+    (!name.is_empty()).then(|| name.clone())
 }
 
 fn autofit(a: Autofit) -> &'static str {

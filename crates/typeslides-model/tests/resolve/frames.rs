@@ -66,57 +66,6 @@ fn a_placeholder_inherits_its_frame_and_another_shape_does_not() {
     assert!(scope.transform(Placed::Shape(shapes[1])).is_none());
 }
 
-/// A slide of as many placeholders as its layout: each pairs with the first of the layout stating
-/// its index, one in a group among them, and one of an index the layout lacks with the first of
-/// its type.
-#[test]
-fn a_slide_placeholder_pairs_by_its_index_and_else_by_its_type_with_the_first() {
-    const MANY: i64 = 2_000;
-    let ph = |ty: &str, idx: i64| format!(r#"<p:ph type="{ty}" idx="{idx}"/>"#);
-    let xfrm =
-        |x: i64| format!(r#"<a:xfrm><a:off x="{x}" y="0"/><a:ext cx="100" cy="100"/></a:xfrm>"#);
-    let on_layout = |idx: i64| {
-        let shape = sp(2, &ph("body", idx), &xfrm(idx), None);
-        match idx {
-            7 => format!(
-                r#"<p:grpSp><p:nvGrpSpPr><p:cNvPr id="9" name="g"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shape}</p:grpSp>"#
-            ),
-            _ => shape,
-        }
-    };
-    let deck = Fixture {
-        layout: [
-            (1..=MANY).map(on_layout).collect::<String>(),
-            // Stated again, the index is the first one's still.
-            sp(3, &ph("body", 5), &xfrm(-5), None),
-            sp(4, &ph("pic", MANY + 1), &xfrm(-1), None),
-            sp(5, &ph("pic", MANY + 2), &xfrm(-2), None),
-        ]
-        .concat(),
-        slide: [
-            (1..=MANY)
-                .map(|idx| sp(2, &ph("body", idx), "", None))
-                .collect::<String>(),
-            sp(3, &ph("pic", MANY + 9), "", None),
-        ]
-        .concat(),
-        ..Fixture::default()
-    }
-    .deck();
-    let scope = Scope::slide(&deck, 0).unwrap();
-    let paired: Vec<Option<i64>> = slide_shapes(&deck)
-        .into_iter()
-        .map(|shape| {
-            let frame = scope.transform(Placed::Shape(shape))?;
-            assert_eq!(frame.source, stage::layout("l"));
-            Some(frame.value.off.as_deref()?.x?.0)
-        })
-        .collect();
-    let want: Vec<Option<i64>> = (1..=MANY).chain([-1]).map(Some).collect();
-    assert_eq!(paired, want);
-    assert!(scope.unpaired_placeholders().is_empty());
-}
-
 #[test]
 fn a_placeholder_pairs_with_the_one_on_the_part_right_above_it() {
     let text = || Some(body("", "", "<a:p/>"));
@@ -321,32 +270,4 @@ fn a_list_styles_default_paragraph_answers_nothing_at_any_stage() {
         assert_eq!(applied.algn.source, Source::Default(DefaultRule::Schema));
         assert_eq!(run.sz.as_ref().map(|s| s.value), None, "{own}");
     }
-}
-
-/// A placeholder its layout lacks is told with where it stands in the shape tree, also inside a
-/// group.
-#[test]
-fn a_placeholder_the_layout_lacks_is_located() {
-    const BODY_PH: &str = r#"<p:ph type="body" idx="7"/>"#;
-    let words = body("", "", ONE_RUN);
-    let grouped = format!(
-        r#"<p:grpSp><p:nvGrpSpPr><p:cNvPr id="9" name="g"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{}{}</p:grpSp>"#,
-        sp(4, "", "", None),
-        sp(5, BODY_PH, "", Some(&words)),
-    );
-    let deck = Fixture {
-        master: sp(2, TITLE_PH, "", Some(&body("", "", "<a:p/>"))),
-        layout: sp(2, TITLE_PH, "", Some(&body("", "", "<a:p/>"))),
-        slide: [
-            sp(2, TITLE_PH, "", Some(&words)),
-            sp(3, BODY_PH, "", Some(&words)),
-            grouped,
-        ]
-        .concat(),
-        ..Fixture::default()
-    }
-    .deck();
-    let scope = Scope::slide(&deck, 0).unwrap();
-    assert_eq!(scope.unpaired_locations(), [vec![1], vec![2, 1]]);
-    assert_eq!(scope.unpaired_placeholders().len(), 2);
 }

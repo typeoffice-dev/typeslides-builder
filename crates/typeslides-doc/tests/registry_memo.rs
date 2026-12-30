@@ -835,7 +835,8 @@ fn a_master_or_layout_edit_builds_the_master_and_checks_the_slides_whose_layout_
             checks_reused: slides,
         }
     );
-    // The layout loses the date placeholder the summary slide's DateTime pairs with.
+    // The layout loses the date placeholder the summary slide's DateTime pairs with: a slide's
+    // placeholders take their indexes from the layout's, so every slide on it is built again.
     edit(
         &mut files,
         "masters/corporate.tsx",
@@ -848,7 +849,10 @@ fn a_master_or_layout_edit_builds_the_master_and_checks_the_slides_whose_layout_
         &fonts,
         &changed(&["masters/corporate.tsx"]),
     );
-    assert_eq!((did.built, did.masters_built, did.checks_reused), (0, 1, 0));
+    assert_eq!(
+        (did.built, did.masters_built, did.checks_reused),
+        (slides, 1, 0)
+    );
     // The layout's slide-root container props: every slide on it is built again.
     edit(
         &mut files,

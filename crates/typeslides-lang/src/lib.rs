@@ -131,7 +131,7 @@ pub use layout::{
 };
 pub use layout_change::{
     LayoutChangePlan, LayoutChoice, PlaceholderChange, PlaceholderContent, PlaceholderRef,
-    Treatment, layout_change_edits, layout_change_plan,
+    SlidePlaceholders, Treatment, layout_change_edits, layout_change_plan,
 };
 pub use locate::{Located, located, read_locator};
 pub use make::{

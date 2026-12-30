@@ -17,6 +17,7 @@ use serde::Serialize;
 pub use crate::library::{Numbered, WrittenName, WrittenNumber, written_names, written_numbers};
 
 use crate::Registry;
+use crate::library::drawn::filled_placeholder;
 use typecore_model::language::{Catalog, Language};
 use typecore_registry::diagnostic::nearest;
 use typecore_registry::node::{
@@ -263,16 +264,7 @@ fn collapse(text: &str) -> String {
 /// Whether `node` writes a title placeholder: `Title`, `CenteredTitle`, or a placeholder of
 /// type `title` or `ctrTitle`.
 fn is_title(node: &Node) -> bool {
-    let titled =
-        |p: Option<&Prop>| matches!(p, Some(Prop::String(t)) if t == "title" || t == "ctrTitle");
-    match node.component.as_str() {
-        "Title" | "CenteredTitle" => true,
-        "Placeholder" => titled(node.props.get("type")),
-        _ => match node.props.get("placeholder") {
-            Some(Prop::Object(ph)) => titled(ph.get("type")),
-            _ => false,
-        },
-    }
+    filled_placeholder(node).is_some_and(|ph| matches!(ph.kind, Some("title" | "ctrTitle")))
 }
 
 /// A title's text: its text, a paragraph or line break as one space, runs of white space as
