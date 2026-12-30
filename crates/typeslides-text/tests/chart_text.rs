@@ -6,7 +6,8 @@ use typecore_font::{FontStyle, HeuristicTextMeasurer, TextMeasurer};
 use typecore_model::resolve::Palette;
 use typecore_model::schema::a;
 use typecore_text::chart::{
-    ChartTheme, TextLook, TitleKind, body_look, paragraph_default_pt, title_text,
+    ChartText, ChartTheme, TextLook, TitleKind, automatic_title_text, body_look,
+    paragraph_default_pt, title_text,
 };
 use typecore_text::drawn::{
     label::Anchor, label::LabelRun, label::height, label::pitch, label::place,
@@ -151,7 +152,7 @@ fn a_title_edited_as_plain_text_is_not_drawn_with_the_old_runs() {
     let rich = body(r#"<a:p><a:r><a:rPr sz="3000"/><a:t>Old</a:t></a:r></a:p>"#);
     let lines = looks(Some(&rich), None, "New");
     assert_eq!(lines[0][0].0, "New");
-    assert_eq!(lines[0][0].1, 18.0);
+    assert_eq!((lines[0][0].1, lines[0][0].2), (10.0, true));
 }
 
 #[test]
@@ -229,6 +230,56 @@ fn paragraph_defaults_take_their_size_from_the_chart_space_and_draw_bold() {
     assert_eq!(paragraph_default_pt(TitleKind::Axis, Some(24.0)), 24.0);
 }
 
+/// `testing/powerpoint-probes/theme-overrides`, `titles`: a paragraph stating defaults, an
+/// automatic title and one read from a cell draw bold in the theme's face and the chart's text
+/// colour, below what the title states itself; a typed title stating no defaults draws black in
+/// Arial.
+#[test]
+fn a_title_takes_the_charts_text_colour_unless_it_is_typed_without_defaults() {
+    let deck = deck();
+    let scope = Scope::slide(&deck, 0).unwrap();
+    let (schemes, palette) = (scope.theme(), scope.palette().unwrap());
+    let theme = ChartTheme {
+        space_size_pt: Some(20.0),
+        ..theme()
+    };
+    let look = |text: ChartText| {
+        let run = &text.lines[0][0];
+        let props = &run.run.props;
+        let face = props.font_family.clone().unwrap_or_default();
+        let size = props.font_size.map_or(0.0, Pt::raw);
+        (size, props.bold == Some(true), face, run.color.rgb)
+    };
+    let titled = |kind, rich: Option<&a::TextBody>, props: Option<&a::TextBody>| {
+        look(title_text(&schemes, &palette, &theme, kind, "T", rich, props).unwrap())
+    };
+    let automatic = |props: Option<&a::TextBody>| {
+        look(automatic_title_text(&schemes, &palette, &theme, "T", props).unwrap())
+    };
+    let own = |size, color| (size, true, "Georgia".to_owned(), color);
+    let (red, blue) = (Rgb::new(0xC0, 0, 0), Rgb::new(0, 0, 0xFF));
+    let typed = |defaults: &str| {
+        body(&format!(
+            r#"<a:p><a:pPr>{defaults}</a:pPr><a:r><a:rPr lang="en-US"/><a:t>T</a:t></a:r></a:p>"#
+        ))
+    };
+    let (bare, empty) = (typed(""), typed("<a:defRPr/>"));
+    let stated =
+        typed(r#"<a:defRPr><a:solidFill><a:srgbClr val="0000FF"/></a:solidFill></a:defRPr>"#);
+    let none = |color| (18.0, false, "Arial".to_owned(), color);
+    for (kind, size) in [(TitleKind::Chart, 24.0), (TitleKind::Axis, 20.0)] {
+        assert_eq!(titled(kind, Some(&bare), None), none(Rgb::new(0, 0, 0)));
+        assert_eq!(titled(kind, Some(&empty), None), own(size, red));
+        assert_eq!(titled(kind, Some(&stated), None), own(size, blue));
+        assert_eq!(titled(kind, None, None), own(size, red));
+        assert_eq!(titled(kind, None, Some(&empty)), own(size, red));
+        assert_eq!(titled(kind, None, Some(&stated)), own(size, blue));
+    }
+    assert_eq!(automatic(None), own(24.0, red));
+    assert_eq!(automatic(Some(&empty)), own(24.0, red));
+    assert_eq!(automatic(Some(&stated)), own(24.0, blue));
+}
+
 /// `multi-line` slide 10: a line broken by `a:br` stands as a line of its own.
 #[test]
 fn a_line_break_starts_a_line() {
@@ -261,13 +312,14 @@ fn a_wrapped_title_breaks_between_characters_and_after_hyphens() {
     let scope = Scope::slide(&deck, 0).unwrap();
     let palette = scope.palette().unwrap();
     let broken = |text: &str, limit: f64| -> Vec<String> {
+        let rich = body(&format!("<a:p><a:r><a:t>{text}</a:t></a:r></a:p>"));
         title_text(
             &scope.theme(),
             &palette,
             &theme(),
             TitleKind::Chart,
             text,
-            None,
+            Some(&rich),
             None,
         )
         .unwrap()
