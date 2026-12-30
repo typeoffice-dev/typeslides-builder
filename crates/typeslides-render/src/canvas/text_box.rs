@@ -39,7 +39,7 @@ struct Text {
     body: String,
     /// The attributes of `a:pPr`.
     para: &'static str,
-    /// The face (`a:latin`), the theme's when empty.
+    /// The face (`a:latin`); empty for words that state none, which are Arial's.
     face: &'static str,
 }
 

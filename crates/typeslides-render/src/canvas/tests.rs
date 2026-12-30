@@ -7,9 +7,10 @@ use super::canvas_of;
 use crate::deck_resources::DeckResources;
 use crate::ink::CanvasInk;
 
+use crate::slide::drawer_tests::text::Fonts;
 use crate::test_support::{Fixture, xml};
 use crate::{RenderOptions, Rendered, render_slide};
-use typecore_render::test_support::drawn::{filled, near, stroked};
+use typecore_render::test_support::drawn::{filled, near, runs, stroked};
 
 const E: i64 = 9525;
 
@@ -136,6 +137,43 @@ fn a_canvas_is_stretched_over_its_frame_with_its_text() {
     let m = group.transform.matrix();
     let (sx, sy) = (600.0 / (450.0 + MARGIN_PX), 450.0 / (300.0 + MARGIN_PX));
     assert!(near(m[0], sx, 1e-9) && near(m[3], sy, 1e-9), "{m:?}");
+}
+
+/// The words of a canvas are drawn alike whatever the presentation's default text style and the
+/// master's other style state, a Latin word kept whole where both let it break (PowerPoint
+/// 16.114, `testing/powerpoint-probes/text-styles`, `canvas`).
+#[test]
+fn the_words_of_a_canvas_take_no_text_style_of_the_deck() {
+    const WORD: &str = "documentation";
+    const LOOK: &str = r#"<a:lvl1pPr marL="300000" algn="r" latinLnBrk="1"><a:defRPr b="1" kern="900"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:defRPr></a:lvl1pPr>"#;
+    let text = format!(
+        r#"<a:txSp><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>{}</a:t></a:r></a:p></a:txBody><a:useSpRect/></a:txSp>"#,
+        [WORD; 6].join(" ")
+    );
+    let bare = Fixture {
+        slide: frame((600, 450), &rect(2, (100, 100, 200, 150), "0070C0", &text)),
+        ..Fixture::default()
+    }
+    .deck();
+    let mut styled = bare.clone();
+    styled.presentation.default_text_style = Some(Box::new(xml(&format!(
+        "<p:defaultTextStyle>{LOOK}</p:defaultTextStyle>"
+    ))));
+    styled.masters[0].master.tx_styles = Some(Box::new(xml(&format!(
+        "<p:txStyles><p:otherStyle>{LOOK}</p:otherStyle></p:txStyles>"
+    ))));
+    let fonts = Fonts::new();
+    let drawn = [bare, styled].map(|deck| {
+        let slide = render_slide(&deck, 0, &fonts.options()).expect("a slide");
+        runs(&slide.list.items)
+    });
+    let whole = drawn[0]
+        .iter()
+        .flat_map(|run| run.text.split_whitespace())
+        .inspect(|part| assert_eq!(*part, WORD, "{:?}", drawn[0]))
+        .count();
+    assert_eq!(whole, 6, "{:?}", drawn[0]);
+    assert_eq!(format!("{:?}", drawn[0]), format!("{:?}", drawn[1]));
 }
 
 #[test]
