@@ -1,8 +1,8 @@
 # rasterizer: rsvg-convert version 2.62.4
 # case	key	differing	strong	reason
-chart-3d	chart-3d/bars-11	33491	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
-chart-3d	chart-3d/bars-13	28573	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
-chart-3d	chart-3d/bars-2	12175	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
+chart-3d	chart-3d/bars-11	31038	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
+chart-3d	chart-3d/bars-13	27480	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
+chart-3d	chart-3d/bars-2	12628	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
 chart-3d	chart-3d/dates-3	6217	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
 chart-3d	chart-3d/flags-13	7157	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
 chart-3d	chart-3d/flags-2	7807	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
@@ -15,13 +15,13 @@ chart-3d	chart-3d/kinds-4	10993	1	edges and glyphs anti-aliased apart by cairo a
 chart-3d	chart-3d/kinds-8	11643	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
 chart-3d	chart-3d/kinds-9	18863	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
 chart-3d	chart-3d/patterns-3	8540	774	edges and glyphs anti-aliased apart by cairo and vello_cpu; the line's pattern tile, which rsvg-convert draws at its user-space size and resamples
-chart-3d	chart-3d/pictures-1	30446	92	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/pictures-2	18691	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/pictures-6	35931	57	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/pictures-9	42566	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/view-1	11133	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges
+chart-3d	chart-3d/pictures-1	29144	2	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/pictures-2	17773	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/pictures-6	34957	5	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/pictures-9	39996	340	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces; the seam of the floor's top and front, each covering part of one row of pixels (the strong count)
+chart-3d	chart-3d/view-1	9378	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges
 chart-3d	chart-3d/view-7	10396	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges
-chart-3d	chart-3d/walls-3	16517	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the wall slabs' and faces' edges
+chart-3d	chart-3d/walls-3	16736	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the wall slabs' and faces' edges
 feature-deck	chart-axes/fitted-column	17637	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; the axis lines drawn over the bars cover edges both rasterizers would anti-alias (plan 03 T23)
 feature-deck	chart-axes/fitted-combo	17916	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; the axis lines and value tick marks drawn between the columns and the line (plan 03 T23c), 1 pixel more; the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
 feature-deck	chart-axes/fitted-data-table	19018	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases
