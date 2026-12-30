@@ -69,7 +69,8 @@ fn first_colour(items: &[Item]) -> Option<[u8; 3]> {
                 _ => None,
             }),
         Item::Group(g) => first_colour(&g.items),
-        Item::Glyphs(_) | Item::Picture(_) | Item::Warp(_) => None,
+        Item::Warp(w) => first_colour(&w.source().items),
+        Item::Glyphs(_) | Item::Picture(_) => None,
     })
 }
 

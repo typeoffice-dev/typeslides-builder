@@ -123,13 +123,14 @@ impl Animated {
     }
 }
 
-/// Every picture of `items`, in groups too.
+/// Every picture of `items`, in groups and over solids too.
 fn pictures(items: &[Item], see: &mut impl FnMut(&Picture)) {
     for item in items {
         match item {
             Item::Picture(p) => see(p),
             Item::Group(g) => pictures(&g.items, see),
-            Item::Path(_) | Item::Glyphs(_) | Item::Warp(_) => {}
+            Item::Warp(w) => pictures(&w.source().items, see),
+            Item::Path(_) | Item::Glyphs(_) => {}
         }
     }
 }
@@ -147,7 +148,8 @@ fn remap(items: &mut [Item], map: &BTreeMap<ImageId, ImageId>) {
                 }
             }
             Item::Group(g) => remap(&mut g.items, map),
-            Item::Path(_) | Item::Glyphs(_) | Item::Warp(_) => {}
+            Item::Warp(w) => remap(&mut w.source_mut().items, map),
+            Item::Path(_) | Item::Glyphs(_) => {}
         }
     }
 }
@@ -157,7 +159,7 @@ mod tests {
     use std::borrow::Cow;
 
     use gif::{DisposalMethod, Encoder, Frame, Repeat};
-    use typecore_draw::{Group, Rect};
+    use typecore_draw::{Group, Plane, PlaneOutline, PlanePaint, Rect, Sight, Solid, Warp};
 
     use super::*;
 
@@ -228,6 +230,27 @@ mod tests {
         let mut other = DisplayList::new(10.0, 10.0).expect("a list");
         assert_eq!(animated.apply(&mut other, 0), None);
         assert_eq!(animated.held(), 0, "let go with the slide that showed it");
+    }
+
+    /// A picture over a solid, which the scene of its element raises, moves as one on the page.
+    #[test]
+    fn an_animated_gif_over_a_solid_moves_too() {
+        let mut rest = list(&blink(50));
+        let items = std::mem::take(&mut rest.items);
+        let area = Rect::new(0.0, 0.0, 10.0, 10.0);
+        let plane = Plane {
+            outline: PlaneOutline::Quad(area.corners()),
+            sight: Sight::flat(0.0),
+            paint: PlanePaint::Drawing,
+            shading: None,
+            beneath: false,
+        };
+        let solid = Solid::new(vec![plane], Vec::new()).expect("a solid");
+        let warp = Warp::over(Group::new(items), area, solid).expect("a warp");
+        rest.items.push(Item::Warp(warp));
+        let mut at = rest.clone();
+        assert_eq!(Animated::new().apply(&mut at, 600), Some(400));
+        assert_eq!(drawn(&at), vec![0, 255, 0, 255]);
     }
 
     /// Two frames of a screen of `side` by `side` pixels, the last of a code size no decoder takes
