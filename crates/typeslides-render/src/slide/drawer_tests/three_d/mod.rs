@@ -2,6 +2,7 @@
 
 mod contours;
 mod effects;
+mod fronts;
 mod lines;
 mod pictures;
 mod placement;
