@@ -1,5 +1,6 @@
 //! 3-D shapes, pictures and lines drawn on a slide.
 
+mod contours;
 mod effects;
 mod lines;
 mod pictures;
