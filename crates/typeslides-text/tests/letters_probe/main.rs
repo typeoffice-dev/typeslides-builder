@@ -1,7 +1,7 @@
 //! The places PowerPoint put letters at in text boxes and in the cells of tables (`readings.json` of
 //! `testing/powerpoint-probes/justified-text`, `line-breaks`, `line-ends` and `text-directions`): every box is laid out
-//! again, its lines have to be PowerPoint's and stand on its baselines, and one of its glyphs has to start wherever
-//! PowerPoint started one.
+//! again, its lines have to be PowerPoint's and stand on its baselines, one of its glyphs has to start wherever PowerPoint
+//! started one, and none may start where PowerPoint started none.
 //!
 //! The faces are PowerPoint for Mac's and macOS's, which this repository may use but not distribute: the trials read them
 //! from where they are installed and are ignored with the reason where one is absent, unless `TYPECORE_REQUIRE_FONTS` is
@@ -73,7 +73,7 @@ struct Apart {
 }
 
 /// Every box laid out in another way than PowerPoint lays it out.
-const APART: [Apart; 25] = [
+const APART: [Apart; 17] = [
     Apart {
         deck: "justified-text",
         slides: &[(9, 6)],
@@ -86,18 +86,8 @@ const APART: [Apart; 25] = [
     },
     Apart {
         deck: "justified-text",
-        slides: &[(12, 6), (16, 1), (25, 1), (30, 1), (42, 1)],
+        slides: &[(12, 6), (15, 1), (16, 1), (25, 1), (30, 1), (42, 1)],
         what: DIRECTIONS,
-    },
-    Apart {
-        deck: "justified-text",
-        slides: &[(15, 6)],
-        what: TABS,
-    },
-    Apart {
-        deck: "justified-text",
-        slides: &[(24, 6)],
-        what: LONG_WORDS,
     },
     Apart {
         deck: "justified-cells",
@@ -127,76 +117,42 @@ const APART: [Apart; 25] = [
     Apart {
         deck: "break-marks",
         slides: &[
-            (1, 4),
-            (3, 4),
-            (4, 13),
-            (5, 8),
+            (4, 5),
             (6, 25),
             (7, 12),
-            (10, 4),
-            (11, 15),
-            (12, 17),
+            (11, 9),
+            (12, 15),
             (14, 13),
             (15, 1),
         ],
-        what: HYPHENS,
+        what: SIGNS,
     },
     Apart {
         deck: "break-languages",
         slides: &[
-            (1, 4),
-            (2, 11),
-            (3, 14),
-            (4, 17),
-            (6, 6),
-            (7, 11),
-            (8, 14),
+            (2, 3),
+            (3, 6),
+            (4, 15),
+            (6, 2),
+            (7, 3),
+            (8, 6),
             (9, 15),
-            (11, 4),
-            (12, 11),
-            (13, 14),
+            (12, 3),
+            (13, 6),
             (14, 15),
-            (16, 4),
-            (17, 11),
-            (18, 14),
+            (17, 3),
+            (18, 6),
             (19, 13),
-            (21, 4),
-            (22, 11),
-            (23, 14),
+            (22, 3),
+            (23, 6),
             (24, 13),
         ],
-        what: HYPHENS,
+        what: SIGNS,
     },
     Apart {
         deck: "broken-words",
-        slides: &[
-            (1, 71),
-            (2, 51),
-            (3, 31),
-            (4, 71),
-            (5, 59),
-            (6, 34),
-            (7, 71),
-            (8, 51),
-            (9, 32),
-        ],
-        what: HYPHENS,
-    },
-    Apart {
-        deck: "long-word-marks",
-        slides: &[
-            (3, 10),
-            (4, 10),
-            (5, 11),
-            (6, 11),
-            (7, 7),
-            (8, 8),
-            (10, 7),
-            (11, 8),
-            (13, 3),
-            (14, 4),
-        ],
-        what: LONG_WORDS,
+        slides: &[(3, 2), (6, 1), (9, 1)],
+        what: DIRECTIONS,
     },
     Apart {
         deck: "words-without-spaces",
@@ -215,61 +171,23 @@ const APART: [Apart; 25] = [
         what: THAI,
     },
     Apart {
-        deck: "line-foots",
-        slides: &[
-            (1, 4),
-            (2, 36),
-            (3, 64),
-            (4, 16),
-            (5, 19),
-            (6, 20),
-            (7, 22),
-            (8, 1),
-            (9, 20),
-            (10, 10),
-            (11, 5),
-            (12, 12),
-        ],
-        what: LINE_FEET,
-    },
-    Apart {
         deck: "line-tails",
         slides: &[
-            (1, 23),
-            (2, 23),
-            (3, 24),
-            (4, 23),
-            (5, 23),
-            (6, 23),
-            (7, 24),
-            (8, 23),
+            (1, 4),
+            (2, 4),
+            (3, 4),
+            (4, 6),
+            (5, 4),
+            (6, 4),
+            (7, 4),
+            (8, 4),
         ],
-        what: SPACES,
-    },
-    Apart {
-        deck: "decimal-stops",
-        slides: &[(1, 9), (2, 17), (3, 11), (4, 5)],
-        what: TABS,
+        what: SIGNS,
     },
     Apart {
         deck: "more-languages",
         slides: &[(1, 48), (2, 39), (3, 7)],
         what: DIRECTIONS,
-    },
-    Apart {
-        deck: "line-ends",
-        slides: &[(1, 9), (2, 8), (3, 3), (4, 9), (5, 8)],
-        what: TABS,
-    },
-    Apart {
-        deck: "line-ends",
-        slides: &[(6, 3), (7, 1), (8, 5), (9, 3), (10, 3)],
-        what: LONG_WORDS,
-    },
-    Apart {
-        deck: "last-tabs",
-        slides: &[(1, 15), (2, 15)],
-        what: TABS,
     },
     Apart {
         deck: "direction-languages",
@@ -286,7 +204,7 @@ const APART: [Apart; 25] = [
         slides: &[
             (1, 42),
             (2, 40),
-            (3, 43),
+            (3, 42),
             (4, 2),
             (5, 27),
             (6, 29),
@@ -310,14 +228,9 @@ const DIRECTIONS: &str =
     "the order of stretches of text of two directions, their digits and the spaces at their ends";
 const FRACTION: &str =
     "the lines of a paragraph read from the right move by what its column is off a whole point";
-const TABS: &str = "a line breaks before a tab and not after one";
-const HYPHENS: &str = "a line breaks after a hyphen and a dash, and a soft hyphen is drawn where it does; some signs come from other faces";
-const LINE_FEET: &str =
-    "what follows a mark or a space that hangs, a hyphen and a soft hyphen at a line's end";
-const SPACES: &str = "a space that does not hang takes its room at a line's end";
-const LONG_WORDS: &str = "a word longer than its line is cut where its kerned width fills the line";
 const SIZES: &str = "the baseline of a line of two faces at two sizes";
-const SIGNS: &str = "the faces of the signs the run's own lack";
+const SIGNS: &str =
+    "the faces of the signs and spaces the run's own lack, and the figures beside a fraction slash";
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -326,8 +239,23 @@ fn root() -> PathBuf {
 /// Letters that stand as far from a line's baseline as this are of the same line, as `letter_places.py` reads them.
 const SAME_LINE: f64 = 1.6;
 
-/// Each glyph of a body that draws something, as its baseline and where it starts, in points from the page's top and left.
-fn glyphs(drawn: &DrawnBody) -> Vec<(f64, f64)> {
+/// Whether a letter draws something: not a space, and not a sign that only says how the text around it is set.
+fn draws(letter: char) -> bool {
+    !letter.is_whitespace() && !matches!(letter, '\u{ad}' | '\u{200b}'..='\u{200f}' | '\u{2060}')
+}
+
+/// A glyph that draws something.
+#[derive(Clone, Copy)]
+struct Glyph {
+    /// Its baseline and where it starts, in points from the page's top and left.
+    baseline: f64,
+    x: f64,
+    /// Whether a letter starts with it: a mark that stands on one does not.
+    letter: bool,
+}
+
+/// Each glyph of a body that draws something.
+fn glyphs(drawn: &DrawnBody) -> Vec<Glyph> {
     let mut glyphs = Vec::new();
     for line in &drawn.lines {
         if let Some(DrawnBullet::Text {
@@ -336,31 +264,41 @@ fn glyphs(drawn: &DrawnBody) -> Vec<(f64, f64)> {
             ..
         }) = &line.bullet
         {
-            glyphs.extend(of_bullet.iter().map(|glyph| (*baseline, glyph.x)));
+            glyphs.extend(of_bullet.iter().map(|glyph| (*baseline, glyph.x, true)));
         }
         for piece in &line.pieces {
             let characters: Vec<char> = piece.text.chars().collect();
-            let draws =
-                |cluster: usize| !characters.get(cluster).is_some_and(|c| c.is_whitespace());
-            let drawn = piece.glyphs.iter().filter(|glyph| draws(glyph.cluster));
-            glyphs.extend(drawn.map(|glyph| (piece.baseline, glyph.x)));
+            let mut cluster = None;
+            for glyph in &piece.glyphs {
+                let opens = cluster.replace(glyph.cluster) != Some(glyph.cluster);
+                if let Some(&letter) = characters.get(glyph.cluster).filter(|c| draws(**c)) {
+                    let starts = opens && !is_combining_mark(letter);
+                    glyphs.push((piece.baseline, glyph.x, starts));
+                }
+            }
         }
     }
     glyphs
         .into_iter()
-        .map(|(y, x)| (y / PX_PER_PT, x / PX_PER_PT))
+        .map(|(baseline, x, letter)| Glyph {
+            baseline: baseline / PX_PER_PT,
+            x: x / PX_PER_PT,
+            letter,
+        })
         .collect()
 }
 
-/// The glyphs of a body by the lines they stand on, from the top: each line's baseline and its places.
-fn lines(drawn: &DrawnBody) -> Vec<(f64, Vec<f64>)> {
+/// The glyphs of a body by the lines they stand on, from the top: each line's baseline and its glyphs.
+fn lines(drawn: &DrawnBody) -> Vec<(f64, Vec<Glyph>)> {
     let mut glyphs = glyphs(drawn);
-    glyphs.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let mut lines: Vec<(f64, Vec<f64>)> = Vec::new();
-    for (y, x) in glyphs {
+    glyphs.sort_by(|a, b| a.baseline.total_cmp(&b.baseline));
+    let mut lines: Vec<(f64, Vec<Glyph>)> = Vec::new();
+    for glyph in glyphs {
         match lines.last_mut() {
-            Some((baseline, places)) if y - *baseline < SAME_LINE => places.push(x),
-            _ => lines.push((y, vec![x])),
+            Some((baseline, on_line)) if glyph.baseline - *baseline < SAME_LINE => {
+                on_line.push(glyph);
+            }
+            _ => lines.push((glyph.baseline, vec![glyph])),
         }
     }
     lines
@@ -419,7 +357,7 @@ fn compare(read: &ReadBox, rig: &Rig) -> Result<f64, String> {
         for (place, letter) in read.filter(|(_, starts)| *starts).map(|(at, _)| at) {
             let off = places
                 .iter()
-                .map(|x| x - left - place)
+                .map(|glyph| glyph.x - left - place)
                 .min_by(|a, b| a.abs().total_cmp(&b.abs()))
                 .unwrap_or(f64::INFINITY);
             if off.abs() > PLACE {
@@ -428,6 +366,16 @@ fn compare(read: &ReadBox, rig: &Rig) -> Result<f64, String> {
                 ));
             }
             farthest = farthest.max(off.abs());
+        }
+        let extra = places
+            .iter()
+            .filter(|glyph| glyph.letter)
+            .map(|glyph| glyph.x - left)
+            .find(|x| theirs.iter().all(|place| (x - place).abs() > PLACE));
+        if let Some(x) = extra {
+            return Err(format!(
+                "line {number}: a glyph at {x:.2} pt where PowerPoint has none: {letters}"
+            ));
         }
     }
     Ok(farthest)

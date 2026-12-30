@@ -9,8 +9,9 @@ upright bodies) is written with `letters` instead, `[right, down, letter]` for e
 warp are paths in the PDF and are not read. Spaces, tabs and marks that draw nothing are left out: PowerPoint writes no
 character where a space is spread.
 
-A letter belongs to the box whose text it stands nearest to. A place is the origin of a glyph, on the PDF's grid of 0.24
-pt; the letters one glyph draws are written at one place.
+A letter belongs to the box whose text it stands nearest to, the boxes taken in the order PowerPoint draws them, one after
+another: the last lines of a text that runs out of its box stay with it and do not go to the box they reach into. A place is
+the origin of a glyph, on the PDF's grid of 0.24 pt; the letters one glyph draws are written at one place.
 """
 
 import json
@@ -27,7 +28,7 @@ REACH = 40
 
 
 def page_letters(page):
-    """`(x, y, letter, the edge it ends at)` of every letter a page draws."""
+    """`(x, y, letter, the edge it ends at)` of every letter a page draws, in the order it draws them."""
     return [
         (*c["origin"], c["c"], c["bbox"][2])
         for block in page.get_text("rawdict", flags=FLAGS)["blocks"]
@@ -44,11 +45,33 @@ def text_place(case):
     return x + left, y + top, x + wide - right, y + high - bottom
 
 
-def beyond(place, letter):
-    """How far a letter stands from a box's text, across and down."""
-    left, top, right, bottom = place
+def beyond(box, letter):
+    """How far a letter stands from a box's text, across and down. A line may begin before its box, so that a letter there
+    counts from where it ends; the columns of a body that stands run on behind it."""
+    (left, top, right, bottom), lines = box
     x, y, _, end = letter
-    return max(left - max(x, end), x - right, 0) + max(top - y, y - bottom, 0)
+    return max(left - (max(x, end) if lines else x), x - right, 0) + max(top - y, y - bottom, 0)
+
+
+def boxes_of(letters, boxes):
+    """For each of `letters` the index in `boxes` of the one it belongs to, never before the one of the letter before it:
+    the choice whose letters stand the least beyond their boxes, all of them together."""
+    least = [0.0] * len(boxes)
+    came_from = []
+    for letter in letters:
+        best, row = 0, []
+        for box in range(len(boxes)):
+            if least[box] < least[best]:
+                best = box
+            row.append(best)
+        least = [least[of_letter_before] + beyond(box, letter) for of_letter_before, box in zip(row, boxes)]
+        came_from.append(row)
+    chosen = []
+    box = min(range(len(boxes)), key=least.__getitem__, default=None)
+    for row in reversed(came_from):
+        chosen.append(box)
+        box = row[box]
+    return chosen[::-1]
 
 
 def across(case):
@@ -71,16 +94,23 @@ def read_boxes(pdf, cases):
     document = pymupdf.open(pdf)
     read = []
     for number, page in enumerate(document, 1):
-        boxes = [(case, text_place(case), []) for case in cases if case["slide"] == number]
-        for letter in page_letters(page):
-            near = min(boxes, key=lambda box: beyond(box[1], letter), default=None)
-            if near is not None and beyond(near[1], letter) < REACH:
-                near[2].append(letter)
-        for case, (left, top, _, _), letters in boxes:
+        on_slide = [case for case in cases if case["slide"] == number]
+        boxes = [(text_place(case), across(case)) for case in on_slide]
+        on_page = [letter for letter in page_letters(page) if any(beyond(box, letter) < REACH for box in boxes)]
+        held = [[] for _ in boxes]
+        for letter, box in zip(on_page, boxes_of(on_page, boxes)):
+            held[box].append(letter)
+        for case, ((left, top, _, _), _), letters in zip(on_slide, boxes, held):
             letters = [(round(x - left, 2), round(y - top, 2), letter) for x, y, letter, _ in letters]
-            held = {"lines": lines_of(letters)} if across(case) else {"letters": sorted(letters, key=lambda l: (l[1], l[0]))}
-            read.append({**case, **held})
+            places = {"lines": lines_of(letters)} if across(case) else {"letters": sorted(letters, key=lambda l: (l[1], l[0]))}
+            read.append({**case, **places})
     return read
+
+
+def write_boxes(out, read):
+    with open(out, "w") as f:
+        f.write("[\n" + ",\n".join(json.dumps(box, ensure_ascii=False, separators=(",", ":")) for box in read) + "\n]\n")
+    print(len(read), "boxes,", sum(len(box.get("lines", ())) for box in read), "lines")
 
 
 def main():
@@ -89,9 +119,7 @@ def main():
     read = []
     for deck in dict.fromkeys(case["deck"] for case in cases):
         read += read_boxes(os.path.join(folder, f"{deck}.pdf"), [case for case in cases if case["deck"] == deck])
-    with open(out, "w") as f:
-        f.write("[\n" + ",\n".join(json.dumps(box, ensure_ascii=False, separators=(",", ":")) for box in read) + "\n]\n")
-    print(len(read), "boxes,", sum(len(box.get("lines", ())) for box in read), "lines")
+    write_boxes(out, read)
 
 
 if __name__ == "__main__":
