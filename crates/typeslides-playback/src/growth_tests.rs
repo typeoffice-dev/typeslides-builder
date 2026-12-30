@@ -15,11 +15,12 @@ use crate::{CallPlace, MediaCall, MediaClock, SlideSound, SlideSummary, SlideTim
 
 /// Measures something and three times as much of it in several rounds: it takes three times as long,
 /// where work that grows with the square takes nine times. The least of each is compared, since a busy
-/// machine only adds to a time, and not before a second round, since the first starts cold.
+/// machine only adds to a time, and not before a second round, since the first starts cold. On a busy
+/// machine the larger seldom runs undisturbed, so there are rounds enough for one that does.
 pub(crate) fn grows_with_its_size(mut measure: impl FnMut(u32) -> [Duration; 2]) {
     let mut rounds = Vec::new();
     let mut least = [Duration::MAX; 2];
-    for round in 0..5 {
+    for round in 0..30 {
         let took = measure(round);
         rounds.push(took);
         least = [least[0].min(took[0]), least[1].min(took[1])];
