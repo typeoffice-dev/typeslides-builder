@@ -16,7 +16,7 @@ use typeslides_pptx::{PptxError, disassemble, read, read_deferred, read_unlocked
 
 use crate::compound_file;
 
-fn dir() -> PathBuf {
+pub(crate) fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/package-files/binary")
 }
 

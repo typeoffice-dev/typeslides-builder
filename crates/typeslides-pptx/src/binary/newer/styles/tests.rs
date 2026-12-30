@@ -1,6 +1,5 @@
 use super::*;
-use crate::binary::body::stands_on_altered;
-use crate::binary::body::style_levels;
+use crate::binary::body::{Kerned, stands_on_altered, style_levels};
 use crate::binary::levels::further_levels;
 use crate::binary::newer::tests::{MAIN, copy, with_copy};
 use crate::binary::record::kind;
@@ -30,7 +29,7 @@ fn read(xml: &str) -> Option<StyleLooks> {
     Copies::default().styles(&Record::read(&data).unwrap().0, &mut Rels::default())
 }
 
-/// The levels of an older style of two levels of 40 points in the colour of titles.
+/// The levels of an older title style of two levels of 40 points in the colour of titles.
 fn written(looks: &[Look]) -> String {
     let letters = Chars {
         size: Some(40),
@@ -45,6 +44,7 @@ fn written(looks: &[Look]) -> String {
     style_levels(
         &style,
         looks,
+        Kerned::First,
         &listed.context(1 << 20),
         &mut Rels::default(),
     )
@@ -77,8 +77,22 @@ fn the_letters_of_a_level_take_what_the_older_style_cannot_state() {
     assert!(!first.contains("123456"), "{first}");
     assert!(second.contains("123456"), "{second}");
     assert_eq!(written(styles.looks(2)), body);
-    assert_eq!(written(styles.looks(4)), written(&[]));
-    assert_eq!(written(styles.looks(7)), written(&[]));
+    // A copy that says nothing of the letters says that they are not kerned.
+    let kerned = " kern=\"1200\"";
+    let without = written(&[]);
+    assert_eq!(without.matches(kerned).count(), 1, "{without}");
+    let silent = read(&format!("<p:txStyles {MAIN}><p:titleStyle/></p:txStyles>")).unwrap();
+    assert_eq!(written(silent.looks(0)), without.replace(kerned, ""));
+    assert_eq!(written(styles.looks(7)), without);
+}
+
+#[test]
+fn the_letters_of_a_level_are_kerned_as_the_copy_says() {
+    for (copied, kerned) in [("", 0), (" kern=\"1200\"", 1), (" kern=\"0\"", 0)] {
+        let title = written(styles(&format!("sz=\"4000\"{copied}>")).looks(0));
+        assert_eq!(title.matches(" kern=\"1200\"").count(), kerned, "{title}");
+        assert_eq!(title.contains(" kern=\"0\""), copied.contains("\"0\""));
+    }
 }
 
 #[test]
@@ -265,6 +279,7 @@ fn further(looks: &StyleLooks, ty: u16) -> String {
         &style,
         looks.looks(ty),
         looks.deeper(ty),
+        Kerned::of(ty),
         &listed.context(1 << 20),
         &mut Rels::default(),
     )
@@ -317,10 +332,28 @@ fn a_master_without_a_copy_has_the_further_levels_of_a_new_presentation() {
     let title = further(&none, 0);
     assert_eq!(places(&title)[3], ("158750", "-95250"));
     assert_eq!(places(&title)[7], ("1987550", "-95250"));
-    let other = further(&none, 4);
-    assert_eq!(places(&other)[7], ("3657600", ""));
+    let other = none.other();
+    assert_eq!(places(&other).len(), 9);
+    assert_eq!(places(&other)[0], ("0", ""));
+    assert_eq!(places(&other)[8], ("3657600", ""));
     assert!(other.contains("sz=\"1800\""), "{other}");
     assert!(further(&none, 2).contains("sz=\"1200\""));
+}
+
+/// The texts that are no title and no body take the copy's style as it stands.
+#[test]
+fn the_style_of_the_other_texts_is_the_copys_alone() {
+    let level = |n: u8| format!("<a:lvl{n}pPr algn=\"ctr\"><a:defRPr sz=\"{n}00\"/></a:lvl{n}pPr>");
+    let read = |levels: &str| {
+        read(&format!(
+            "<p:txStyles {MAIN}><p:otherStyle><a:defPPr/>{levels}</p:otherStyle></p:txStyles>"
+        ))
+        .unwrap()
+        .other()
+    };
+    let two = level(1) + &level(9);
+    assert_eq!(read(&two), two);
+    assert_eq!(read(""), "");
 }
 
 #[test]

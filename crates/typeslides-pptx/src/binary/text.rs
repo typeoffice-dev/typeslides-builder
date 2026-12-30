@@ -492,7 +492,30 @@ impl Defaults {
             altered: style.altered,
         }
     }
+
+    /// The style of the texts of a presentation that take none of its masters': `style`, which the
+    /// document states for the texts that are no title and no body, what stands beneath every style
+    /// put over it. So PowerPoint 16.114 writes it; a reference to no font leaves the font of `style`.
+    pub fn over(&self, style: &MasterStyle) -> MasterStyle {
+        let named = |font: Option<u16>| font.filter(|font| *font != NO_FONT);
+        let letters = Chars {
+            font: named(self.chars.font),
+            east_asian_font: named(self.chars.east_asian_font),
+            symbol_font: named(self.chars.symbol_font),
+            ..self.chars.clone()
+        };
+        let levels = style.levels.iter();
+        MasterStyle {
+            levels: levels
+                .map(|(para, chars)| (para.over(&self.para), chars.over(&letters)))
+                .collect(),
+            altered: style.altered,
+        }
+    }
 }
+
+/// The reference to a font that names none of the file's.
+const NO_FONT: u16 = 0xFFFF;
 
 /// The left margin and the indent of each of the five indent levels, in master units, where
 /// stated.

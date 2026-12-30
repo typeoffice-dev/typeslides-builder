@@ -3,7 +3,9 @@
 //!
 //! PowerPoint 16.114 takes the paragraphs of a level from the older style and the letters as it
 //! does those of a text: what the older style states stands by its value, the rest by the copy. The
-//! levels the older format has none for are the copy's.
+//! levels the older format has none for are the copy's. The style of the texts that are no title and
+//! no body is the copy's alone, and that of a new presentation where there is no copy: what the
+//! older one states stands with each text.
 
 use std::sync::Arc;
 
@@ -14,7 +16,7 @@ use typeslides_model::schema::p;
 use super::Copies;
 use super::pages::LayoutCopy;
 use super::words::{LOOK, Look, fragment};
-use crate::binary::levels::{Deep, Deeper};
+use crate::binary::levels::{Deep, Deeper, other_levels};
 use crate::binary::record::{Record, kind};
 use crate::binary::text::Styles;
 use crate::binary::xml::Rels;
@@ -24,7 +26,9 @@ use crate::binary::xml::Rels;
 pub(crate) struct StyleLooks {
     title: Levels,
     body: Levels,
-    other: Levels,
+    /// The levels the copy states of the texts that are no title and no body, each one element;
+    /// none where there is no copy of the style.
+    other: Option<String>,
 }
 
 /// The levels of one style of the copy.
@@ -42,7 +46,6 @@ impl StyleLooks {
         match ty {
             0 => &self.title.looks,
             1 | 2 => &self.body.looks,
-            4 => &self.other.looks,
             _ => &[],
         }
     }
@@ -51,11 +54,15 @@ impl StyleLooks {
     pub fn deeper(&self, ty: u16) -> Deeper<'_> {
         let (levels, new) = match ty {
             1 => (&self.body, Deeper::NewBody),
-            2 => (&self.body, Deeper::NewText(1200)),
-            4 => (&self.other, Deeper::NewText(1800)),
+            2 => (&self.body, Deeper::NewNotes),
             _ => (&self.title, Deeper::Last),
         };
         levels.deep.as_ref().map_or(new, Deeper::Copy)
+    }
+
+    /// The levels of the texts of a master that are no title and no body.
+    pub fn other(&self) -> String {
+        self.other.clone().unwrap_or_else(other_levels)
     }
 }
 
@@ -65,11 +72,11 @@ impl Copies {
         let opened = self.open(atom.data)?;
         let (part, xml) = opened.main("/slideMaster")?;
         let styles: p::SlideMasterTextStyles = read_part(xml).ok()?;
+        let mut linked = |xml| self.linked(&opened, &part, xml, rels);
         let mut read = |list: Option<Box<a::TextListStyle>>| {
             let Some(list) = list else {
                 return Some(Levels::default());
             };
-            let mut linked = |xml| self.linked(&opened, &part, xml, rels);
             let mut read = Levels::default();
             let mut deep = Deep::default();
             for (i, level) in levels(&list).into_iter().enumerate() {
@@ -80,20 +87,24 @@ impl Copies {
                 else {
                     continue;
                 };
-                let xml = fragment(level, &format!("a:lvl{}pPr", i + 1));
-                if xml.len() > LOOK {
-                    return None;
-                }
-                deep[at] = Some(linked(xml)?);
+                deep[at] = Some(linked(element(level, i + 1)?)?);
             }
             read.deep = Some(deep);
             Some(read)
         };
-        Some(StyleLooks {
-            title: read(styles.title_style)?,
-            body: read(styles.body_style)?,
-            other: read(styles.other_style)?,
-        })
+        let (title, body) = (read(styles.title_style)?, read(styles.body_style)?);
+        let other = match styles.other_style {
+            Some(list) => {
+                let stated = levels(&list).into_iter().zip(1..);
+                let mut stated = stated.filter_map(|(level, n)| Some((level?, n)));
+                let xml: Option<String> = stated.try_fold(String::new(), |xml, (level, n)| {
+                    Some(xml + &linked(element(level, n)?)?)
+                });
+                Some(xml?)
+            }
+            None => None,
+        };
+        Some(StyleLooks { title, body, other })
     }
 
     /// Marks the levels of `styles`, those of the master `page`, whose letters look otherwise than
@@ -144,6 +155,12 @@ impl Copies {
             }
         }
     }
+}
+
+/// The element of the level `n`, from 1; none for one that takes more than a look may.
+fn element(level: &a::TextParagraphProperties, n: usize) -> Option<String> {
+    let xml = fragment(level, &format!("a:lvl{n}pPr"));
+    (xml.len() <= LOOK).then_some(xml)
 }
 
 /// How the letters of each level of `list` look; a level that takes too much says nothing.

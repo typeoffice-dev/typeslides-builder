@@ -51,6 +51,8 @@ pub(crate) struct Look {
     plain_color: Option<PlainColor>,
     /// The attributes the older format has no property for.
     pub attributes: String,
+    /// The size from which the letters are kerned.
+    pub kern: Option<String>,
     /// The line round the letters.
     pub line: String,
     fill: String,
@@ -275,8 +277,6 @@ impl Look {
             "none",
         );
         state("spc", properties.spc.map(|spc| spc.format()), "0");
-        // The size from which letters are kerned is this one in the styles of every version.
-        state("kern", properties.kern.map(|kern| kern.format()), "1200");
         let line = match properties.ln.as_deref() {
             Some(line)
                 if !matches!(line.choice, Some(a::LinePropertiesChoiceChoice::NoFill(_))) =>
@@ -327,6 +327,7 @@ impl Look {
             underline: listed(&properties.u, a::TextUnderlineType::from_token),
             plain_color: plain_color(properties.choice.as_ref()),
             attributes,
+            kern: properties.kern.map(|kern| kern.format()),
             line: linked(line)?,
             fill: linked(fill)?,
             effects: linked(effects)?,

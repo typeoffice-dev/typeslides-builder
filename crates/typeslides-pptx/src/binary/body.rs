@@ -381,6 +381,11 @@ pub(crate) fn char_props(
     let mut inner = String::new();
     if let Some(look) = look {
         a.push_str(&look.attributes);
+        // The letters of a run are kerned from the size their style states.
+        let kern = look.kern.as_deref();
+        if let Some(kern) = kern.filter(|kern| look.of_level || *kern != KERNED_FROM) {
+            let _ = write!(a, " kern=\"{}\"", esc(kern));
+        }
         inner.push_str(&look.line);
     }
     if let Some(fill) = look.and_then(|look| look.fill(c.color.is_some())) {
@@ -911,31 +916,66 @@ fn field_text(field: Field, cx: &Context<'_>) -> Option<(Option<String>, String)
     }
 }
 
+/// The size from which PowerPoint kerns the letters of a style that says none of its own, in
+/// hundredths of a point.
+pub(crate) const KERNED_FROM: &str = "1200";
+
+/// The levels of a text style whose letters are kerned where no newer copy says from which size,
+/// as PowerPoint 16.114 writes them of an older file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kerned {
+    /// The first level, in titles.
+    First,
+    /// Every level, in the other styles.
+    Every,
+}
+
+impl Kerned {
+    /// Those of the texts of type `ty` ([MS-PPT] 2.13.33 `TextTypeEnum`).
+    pub fn of(ty: u16) -> Kerned {
+        if ty == 0 {
+            Kerned::First
+        } else {
+            Kerned::Every
+        }
+    }
+
+    /// Whether level `n`, from 1, is one of them.
+    fn holds(self, n: usize) -> bool {
+        self == Kerned::Every || n == 1
+    }
+}
+
 /// The text style levels of a master text style as `a:lvlNpPr` elements.
 pub(crate) fn style_levels(
     style: &MasterStyle,
     looks: &[Look],
+    kerned: Kerned,
     cx: &Context<'_>,
     rels: &mut Rels,
 ) -> String {
     let mut out = String::new();
-    for (i, (para, chars)) in style.levels.iter().enumerate() {
-        out.push_str(&level_xml(para, chars, looks.get(i), i + 1, cx, rels));
+    for (i, level) in style.levels.iter().enumerate() {
+        out.push_str(&level_xml(level, looks.get(i), i + 1, kerned, cx, rels));
     }
     out
 }
 
-/// The element of level `n`, from 1, of a text style: the paragraphs `para` and the letters `chars`,
-/// which look as `look` says where that is the level the copy was made of.
+/// The element of level `n`, from 1, of a text style: its paragraphs and its letters, which look as
+/// `look` says where that is the level the copy was made of.
 pub(crate) fn level_xml(
-    para: &Para,
-    chars: &Chars,
+    (para, chars): &(Para, Chars),
     look: Option<&Look>,
     n: usize,
+    kerned: Kerned,
     cx: &Context<'_>,
     rels: &mut Rels,
 ) -> String {
-    let (attrs, inner) = level_letters(chars, look, cx);
+    let look = look.filter(|look| look.stands_for(chars));
+    let (mut attrs, inner) = level_letters(chars, look, cx);
+    if look.is_none() && kerned.holds(n) {
+        let _ = write!(attrs, " kern=\"{KERNED_FROM}\"");
+    }
     let def = format!("<a:defRPr{attrs}>{inner}</a:defRPr>");
     let tag = format!("lvl{n}pPr");
     let p = para_props(para, 0, cx, rels, &tag, &def);
@@ -946,7 +986,8 @@ pub(crate) fn level_xml(
     }
 }
 
-/// The attributes of the letters of a level of a text style and what they hold.
+/// The attributes of the letters of a level of a text style and what they hold. `look` is what the
+/// newer copy says of them, where it stands for the level.
 pub(crate) fn level_letters(
     chars: &Chars,
     look: Option<&Look>,
@@ -956,6 +997,5 @@ pub(crate) fn level_letters(
         ground: cx.ground,
         letters: LETTERS,
     };
-    let look = look.filter(|look| look.stands_for(chars));
     char_props(chars, look, behind, cx)
 }

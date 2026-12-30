@@ -63,7 +63,7 @@ use crate::ids::ShapeNumbers;
 use crate::layout_table::{
     FOOTERS, LayoutText, Placeholder, StandardLayout, at, slide_side, styled, unbulleted,
 };
-use body::style_levels;
+use body::{Kerned, style_levels};
 use bullets::Bullets;
 use comments::{Authors, comments_xml};
 use document::{Pages, Streams};
@@ -753,19 +753,17 @@ pub(crate) fn convert(
         let shown = m
             .sheet
             .shown_xml(slide_headers_footers.as_ref(), &SLIDE_FOOTERS);
-        let mut style = |types: &[u16]| {
-            types
-                .iter()
-                .find_map(|t| m.styles.iter().find(|(ty, _)| ty == t))
-                .map(|(ty, s)| nine_levels(s, &looks, *ty, &cx, &mut rels))
+        let mut style = |ty: u16| {
+            let own = m.styles.iter().find(|(t, _)| *t == ty);
+            own.map(|(_, s)| nine_levels(s, &looks, ty, &cx, &mut rels))
                 .unwrap_or_default()
         };
         let xml = format!(
             "{DECL}<p:sldMaster {NS}><p:cSld{}>{background}<p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree>{tagged}</p:cSld>{color_map}<p:sldLayoutIdLst>{layout_ids}</p:sldLayoutIdLst>{motion}{shown}<p:txStyles><p:titleStyle>{}</p:titleStyle><p:bodyStyle>{}</p:bodyStyle><p:otherStyle>{}</p:otherStyle></p:txStyles></p:sldMaster>",
             m.sheet.name_attribute(),
-            style(&[0]),
-            style(&[1]),
-            style(&[4]),
+            style(0),
+            style(1),
+            looks.other(),
         );
         parts.push(&name, xml)?;
         parts.push(&rels_name(&name), rels.xml())?;
@@ -1242,14 +1240,17 @@ pub(crate) fn convert(
         said: None,
         tags: &tags,
     };
-    let default_style = masters[0]
-        .styles
+    // The texts that are no title and no body, by the style the document states: that of a master is
+    // written with the texts it is of.
+    let default_style = document_styles
         .iter()
         .find(|(t, _)| *t == 4)
         .map(|(_, s)| {
+            let s = &defaults.over(s);
             let rels = &mut presentation_rels;
-            let own = style_levels(s, &[], &default_cx, rels);
-            own + &further_levels(s, &[], Deeper::Letters, &default_cx, rels)
+            let kerned = Kerned::Every;
+            let own = style_levels(s, &[], kerned, &default_cx, rels);
+            own + &further_levels(s, &[], Deeper::Letters, kerned, &default_cx, rels)
         })
         .unwrap_or_default();
     let views = doc.child(kind::DOC_INFO_LIST).and_then(|list| {
@@ -1736,8 +1737,9 @@ fn nine_levels(
     cx: &Context<'_>,
     rels: &mut Rels,
 ) -> String {
-    let own = style_levels(style, looks.looks(ty), cx, rels);
-    own + &further_levels(style, looks.looks(ty), looks.deeper(ty), cx, rels)
+    let (looks, deeper, kerned) = (looks.looks(ty), looks.deeper(ty), Kerned::of(ty));
+    let own = style_levels(style, looks, kerned, cx, rels);
+    own + &further_levels(style, looks, deeper, kerned, cx, rels)
 }
 
 /// How the letters of the text styles of the master `page` look by their newer copy, a record of
