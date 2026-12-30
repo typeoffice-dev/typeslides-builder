@@ -8,9 +8,9 @@ mod pairs;
 mod tables_and_fonts;
 
 use common::*;
-use typecore_model::resolve::RunFill;
-use typecore_model::resolve::Typeface;
-use typecore_model::resolve::{Applied, DefaultRule, Source};
+use typecore_model::resolve::{
+    Applied, AppliedParagraph, AppliedRun, DefaultRule, RunFill, Source, Typeface,
+};
 use typecore_model::schema::a;
 use typecore_ooxml::value::{Emu, FontSize, TextPoint};
 use typeslides_model::deck::Deck;
@@ -20,12 +20,7 @@ use typeslides_model::resolve::{MasterTextStyle, Placed, ResolveError, Scope};
 use typeslides_model::schema::p;
 
 /// The first run of the slide's first shape, resolved.
-fn first_run(
-    deck: &Deck,
-) -> (
-    typecore_model::resolve::AppliedParagraph<'_>,
-    typecore_model::resolve::AppliedRun<'_>,
-) {
+fn first_run(deck: &Deck) -> (AppliedParagraph<'_>, AppliedRun<'_>) {
     let scope = Scope::slide(deck, 0).unwrap();
     let shape = slide_shapes(deck)[0];
     let chain = scope.shape_text(shape);
@@ -44,7 +39,7 @@ fn value<'a, T: Clone>(v: &Option<Applied<'a, T>>) -> Option<(T, Source<'a>)> {
 }
 
 /// A run's Latin face, which every run has.
-fn latin<'a>(run: &typecore_model::resolve::AppliedRun<'a>) -> (Typeface<'a>, Source<'a>) {
+fn latin<'a>(run: &AppliedRun<'a>) -> (Typeface<'a>, Source<'a>) {
     (run.latin.value, run.latin.source)
 }
 

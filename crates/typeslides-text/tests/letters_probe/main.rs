@@ -12,6 +12,7 @@ use std::iter::once;
 use std::path::PathBuf;
 
 use libtest_mimic::{Arguments, Failed, Trial};
+use typecore_font::env::REQUIRE_FONTS;
 use typecore_font::{
     CjkPlatform, Kinsoku, PairedTextMeasurer, ScriptFontContext, default_font_mapping,
 };
@@ -451,7 +452,7 @@ fn holds(probe: &str, rig: &Rig) -> Result<(), Failed> {
 
 fn main() {
     let args = Arguments::from_args();
-    let required = typecore_font::env::REQUIRE_FONTS.is_set();
+    let required = REQUIRE_FONTS.is_set();
     let found: Result<Vec<Vec<u8>>, String> = FACES
         .iter()
         .map(|(family, file, postscript)| {

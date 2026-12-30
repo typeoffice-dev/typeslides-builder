@@ -8,7 +8,7 @@ fn table_cell_run<'a>(
     deck: &'a Deck,
     region: Option<&'a a::TableStyleTextStyle>,
     cell: &'a a::TextBody,
-) -> typecore_model::resolve::AppliedRun<'a> {
+) -> AppliedRun<'a> {
     let scope = Scope::slide(deck, 0).unwrap();
     let chain = scope.cell_text(Some(cell), region.as_slice());
     let para = chain.paragraph(&cell.p[0]);
@@ -20,7 +20,7 @@ fn text_body(xml: &str) -> a::TextBody {
 }
 
 /// The scheme color a run is filled with.
-fn scheme_color(run: &typecore_model::resolve::AppliedRun<'_>) -> Option<a::SchemeColorVal> {
+fn scheme_color(run: &AppliedRun<'_>) -> Option<a::SchemeColorVal> {
     match &run.fill.as_ref()?.value {
         RunFill::Color(a::Color {
             choice: Some(a::ColorChoiceChoice::SchemeClr(slot)),
