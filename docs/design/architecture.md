@@ -857,8 +857,11 @@ SmartArt 전체에 지정한 장면, 배경, 윤곽선은 `diagram_whole.rs`에�
   오는 런이며 공백, 탭, 줄바꿈, 필드만 있는 런도 포함한다(`vrt-variants`의 `bullet-font`, 16.114, `bullet-look`).
 - **alphaOutset**: 늘어난 영역은 요소의 색과 상관없이 검정으로 칠하고, 요소를 그 위에 그린다
   (`testing/powerpoint-probes/alpha-outset`).
-- **돌출하지 않는 프리셋**: `cube`, `can`, `bevel`, `foldedCorner`는 3D 장면의 카메라만 적용하고 돌출과
-  경사는 그리지 않는다(`vrt-variants`의 `three-d-presets`).
+- **돌출하지 않는 도형**: 모든 경로에 `@extrusionOk="false"`를 지정한 도형은 3D 장면의 카메라만 적용하고 돌출과 경사는 그리지
+  않는다. `cube`, `can`, `bevel`, `foldedCorner`, `horizontalScroll`, `ribbon` 같은 프리셋이 여기에 해당한다. 채우는 경로 중
+  돌출하는 것이 없고 채우지 않는 경로만 돌출하는 프리셋(`smileyFace`, `flowChartMagneticDisk` 등)은 그 경로로 입체를 만들고
+  채우는 경로는 모두 앞면에 그린다(`vrt-variants`의 `three-d-presets`에서 앞의 네 프리셋과 `smileyFace`, `flowChartMagneticDisk`를
+  측정했고, 나머지는 표준의 프리셋 정의에 따른다).
 - **선이 있는 입체 도형**: 깊이, 경사나 윤곽이 있는 도형은 선까지 포함해 돌출한다. 입체는 선의 바깥쪽에서 끝나고(가운데
   정렬한 선은 가장자리에서 선 두께의 절반만큼 밖, 안쪽 정렬한 선은 가장자리), 경사, 옆면과 윤곽은 거기서 시작한다. 선은 입체의
   겉면을 칠한 색이어서 경사의 조명을 받는다. 바깥 모서리는 `a:round`나 `a:bevel`을 지정해도 뾰족하고, 점선과 겹선은 이어진 한
