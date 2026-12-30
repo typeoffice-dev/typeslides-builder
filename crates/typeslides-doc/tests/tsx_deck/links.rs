@@ -1,6 +1,7 @@
 //! Click links on every element that takes one, written by the `hyperlink` convenience and read
 //! back by the import into the same convenience, so the imported source builds what was read.
 
+use typecore_doc::Files;
 use typeslides_doc::{ImportForm, ImportOptions, build, import_pptx_with_options};
 
 use super::preserved_and_geometry::with_box;
@@ -326,6 +327,122 @@ fn a_link_to_a_custom_show_the_deck_lacks_is_refused() {
         r#"<Shape key="box" {FRAME} geometry="rect" hyperlink={{{{ show: 0 }}}}><P>쇼 단추</P></Shape>"#
     ));
     export_pptx(&named, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// The quarterly deck with a link to the custom show `show` in one part of it, for each kind of
+/// part: the part as a finding names it, the module that states the link, and the deck.
+fn decks_with_a_show_link(show: i64) -> Vec<(&'static str, &'static str, Files)> {
+    let shape = format!(
+        r#"<Shape key="to-show" {FRAME} geometry="rect" hyperlink={{{{ show: {show} }}}}><P>쇼 단추</P></Shape>"#
+    );
+    let words = format!("<P><R href={{{{ show: {show} }}}}>요약 쇼</R></P>");
+    let master = "masters/corporate.tsx";
+    let results = "slides/results.tsx";
+    [
+        (
+            "master:corporate",
+            master,
+            r#"<Layout id="title-content""#,
+            format!(r#"{shape}<Layout id="title-content""#),
+        ),
+        (
+            "layout:title-content",
+            master,
+            "</Layout>",
+            format!("{shape}</Layout>"),
+        ),
+        (
+            "notesMaster",
+            ENTRY,
+            r#"<Section name="개요">"#,
+            format!(r#"<NotesMaster>{shape}</NotesMaster><Section name="개요">"#),
+        ),
+        (
+            "handoutMaster",
+            ENTRY,
+            r#"<Section name="개요">"#,
+            format!(r#"<HandoutMaster>{shape}</HandoutMaster><Section name="개요">"#),
+        ),
+        (
+            "notes:results",
+            results,
+            "</Notes>",
+            format!("{words}</Notes>"),
+        ),
+        (
+            "comment:results:check",
+            results,
+            "12%는 잠정치인가요?",
+            words.clone(),
+        ),
+    ]
+    .into_iter()
+    .map(|(part, path, from, to)| {
+        let mut files = read_folder(&deck_folder()).unwrap();
+        let text = String::from_utf8(files[path].clone()).unwrap();
+        assert_eq!(text.matches(from).count(), 1, "{path}: {from}");
+        let imported = match path {
+            "masters/corporate.tsx" => ("{ Layout,", "{ Layout, P,"),
+            ENTRY => (
+                "{ CustomShow,",
+                "{ CustomShow, HandoutMaster, NotesMaster, P, Shape,",
+            ),
+            _ => ("{ Comment,", "{ Comment,"),
+        };
+        let text = text.replace(from, &to).replace(imported.0, imported.1);
+        files.insert(path.into(), text.into_bytes());
+        (part, path, files)
+    })
+    .collect()
+}
+
+/// A link to a custom show the deck does not have is refused in whichever part states it, at the
+/// element that states it. A module marked as imported keeps its link, and a link to a show the
+/// deck has is written.
+#[test]
+fn a_link_to_a_custom_show_the_deck_lacks_is_refused_in_every_part() {
+    for (part, path, mut files) in decks_with_a_show_link(7) {
+        let found = match export_pptx(&files, ENTRY, None) {
+            Err(DocError::Model(found)) => found,
+            Err(e) => panic!("{part}: {e}"),
+            Ok(_) => panic!("{part}: the link is written"),
+        };
+        let told: Vec<_> = found
+            .iter()
+            .map(|d| {
+                (
+                    d.code.as_str(),
+                    d.message.as_str(),
+                    d.source.as_ref().map(|s| s.file.to_string()),
+                )
+            })
+            .collect();
+        let message =
+            format!("{part}: a link names the custom show 7, which the deck does not have");
+        assert_eq!(
+            told,
+            [(
+                "reference-dangling",
+                message.as_str(),
+                Some(path.to_string())
+            )]
+        );
+        let line = found[0].source.as_ref().map(|s| s.line as usize);
+        let text = String::from_utf8(files[path].clone()).unwrap();
+        assert_eq!(
+            line,
+            text.lines()
+                .position(|l| l.contains("show: 7"))
+                .map(|at| at + 1),
+            "{part}: the finding stands at the element that states the link"
+        );
+        let marked = format!("// typecore: imported\n{text}");
+        files.insert(path.into(), marked.into_bytes());
+        export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{part}, imported: {e}"));
+    }
+    for (part, _, files) in decks_with_a_show_link(0) {
+        export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{part}: {e}"));
+    }
 }
 
 /// `package` with every entry `edit` gives new text for replaced.

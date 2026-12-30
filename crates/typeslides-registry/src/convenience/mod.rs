@@ -29,6 +29,7 @@ use drawing::*;
 pub(crate) use expand::*;
 pub(crate) use link::folded_link;
 use link::hyperlink;
+pub use link::{LINK_ENTRIES, LINK_PROPS};
 pub(crate) use paint::*;
 #[cfg(test)]
 pub(crate) use sketch::saved_shape as saved_sketched_shape;

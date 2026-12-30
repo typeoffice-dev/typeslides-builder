@@ -869,6 +869,74 @@ fn a_master_or_layout_edit_builds_the_master_and_checks_the_slides_whose_layout_
     assert_eq!((did.built, did.masters_built), (slides, 1));
 }
 
+/// The links of a part taken from the last build are checked against the custom shows the deck has
+/// now: a show taken away is told at each link that names it, in a master, a layout, a slide and
+/// its notes, though none of them is built again.
+#[test]
+fn a_custom_show_taken_away_is_told_at_the_links_of_the_kept_parts() {
+    let fonts = common::app_fonts();
+    let mut files = with_slide(
+        &quarterly(),
+        "<Summary />",
+        r#"
+      <Shape key="to-show" geometry="rect" hyperlink={{ show: 0 }}
+             frame={{ x: "2cm", y: "5cm", width: "4cm", height: "2cm" }} />"#,
+    );
+    let corner = r#"geometry="rect" hyperlink={{ show: 0 }}
+             frame={{ x: "0cm", y: "0cm", width: "1cm", height: "1cm" }} />"#;
+    for (from, to) in [
+        (
+            "      <Layout id=\"title-content\"",
+            format!("      <Shape key=\"to-show\" {corner}\n      <Layout id=\"title-content\""),
+        ),
+        (
+            "      </Layout>\n",
+            format!("        <Shape key=\"layout-to-show\" {corner}\n      </Layout>\n"),
+        ),
+    ] {
+        edit(&mut files, "masters/corporate.tsx", from, &to);
+    }
+    edit(
+        &mut files,
+        "slides/results.tsx",
+        "      </Notes>",
+        "        <P><R href={{ show: 0 }}>요약 쇼</R></P>\n      </Notes>",
+    );
+    let (mut memo, _) = first(&files, &fonts);
+    assert!(memo.kept().is_some(), "the deck with the show builds");
+    let mut without = files.clone();
+    edit(
+        &mut without,
+        "deck.tsx",
+        "    <CustomShow name=\"요약\" slides={[\"cover\", \"results\"]} />\n",
+        "",
+    );
+    let Err(DocError::Model(findings)) = build(&without, ENTRY, Some(&fonts)) else {
+        panic!("a deck that links to a custom show it lacks is refused");
+    };
+    let told: Vec<_> = findings
+        .iter()
+        .filter(|d| d.code.as_str() == "reference-dangling")
+        .map(|d| d.message.split(": a link").next().unwrap_or_default())
+        .collect();
+    assert_eq!(
+        told,
+        [
+            "layout:title-content",
+            "master:corporate",
+            "notes:results",
+            "slide:extra"
+        ],
+        "{findings:#?}"
+    );
+    // `step` checks that the memoized build refuses the deck with the same findings.
+    for files in [&without, &files] {
+        let did = step(&mut memo, files, &fonts, &changed(&["deck.tsx"]));
+        assert_eq!((did.built, did.masters_built), (0, 0));
+    }
+    assert!(memo.kept().is_some(), "the deck with the show builds again");
+}
+
 #[test]
 fn a_config_change_builds_the_slides_of_the_modules_whose_profile_changed() {
     let fonts = common::app_fonts();

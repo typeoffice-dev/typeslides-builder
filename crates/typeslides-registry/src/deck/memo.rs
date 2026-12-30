@@ -37,6 +37,9 @@
 //! placeholders too when every master was taken; morph names are paired over the whole deck
 //! from the kept names.
 //!
+//! The links of each part to custom shows are kept with it and checked in every build, since the
+//! deck's custom shows are no input of the part.
+//!
 //! A master is kept the same way, by its index, with its slide layouts, what each layout gives
 //! the slides on it and its theme's site; it is built
 //! again when its inputs changed, when the layout ids defined before it changed (a duplicate
@@ -367,6 +370,7 @@ struct Output {
     extended_charts: Vec<Held<ExtendedChart>>,
     diagrams: Vec<Held<Diagram>>,
     tags: Vec<p::TagList>,
+    show_links: Vec<ShowLink>,
     /// Whether a finding or the node names a part by its number.
     numbered: bool,
 }
@@ -385,6 +389,7 @@ struct Lengths {
     findings: usize,
     asked: usize,
     plans: usize,
+    show_links: usize,
     counts: Counts,
 }
 
@@ -722,6 +727,7 @@ impl Builder<'_> {
             findings: self.writer.findings.len(),
             asked: self.writer.authored_numbers.asked(),
             plans: self.plan.parts.len(),
+            show_links: self.show_links.len(),
             counts: self.counts(),
         }
     }
@@ -744,6 +750,7 @@ impl Builder<'_> {
             tags: tags::parts(&self.writer)
                 .map(|parts| parts.tags[now.tags - base.tags..].to_vec())
                 .unwrap_or_default(),
+            show_links: self.show_links[at.show_links..].to_vec(),
         }
     }
 
@@ -1005,6 +1012,7 @@ impl Builder<'_> {
         self.extended_charts
             .extend(out.extended_charts.iter().cloned());
         self.diagrams.extend(out.diagrams.iter().cloned());
+        self.show_links.extend(out.show_links.iter().cloned());
         if let Some(parts) = tags::parts_mut(&mut self.writer) {
             parts.tags.extend(out.tags.iter().cloned());
         }
@@ -1145,6 +1153,11 @@ impl Output {
                 .sites
                 .iter()
                 .map(|s| moves.shape_site(s))
+                .collect::<Option<_>>()?,
+            show_links: self
+                .show_links
+                .iter()
+                .map(|link| link.moved(moves))
                 .collect::<Option<_>>()?,
             ..self.clone()
         })

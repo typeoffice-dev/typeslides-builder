@@ -77,6 +77,8 @@ mod placeholders;
 use placeholders::LayoutGives;
 pub(crate) mod resite;
 mod shapes;
+mod show_links;
+use show_links::{ShowLink, Shows};
 mod sound;
 
 pub use alone::SlideAlone;
@@ -301,6 +303,8 @@ struct Builder<'r> {
     /// The legacy comments built so far: the position of each among its slide's legacy
     /// comments, its author and the author's initials.
     legacy_calls: Vec<(usize, String, String)>,
+    /// The links to custom shows of the parts written so far.
+    show_links: Vec<ShowLink>,
     /// Whether a build read a position into what it wrote since this was last cleared.
     positions_read: bool,
     /// What builds read of the deck since this was last cleared.
@@ -390,6 +394,7 @@ impl<'r> Builder<'r> {
             base: Counts::default(),
             author_calls: Vec::new(),
             legacy_calls: Vec::new(),
+            show_links: Vec::new(),
             positions_read: false,
             deck_reads: DeckReads::default(),
             settled: false,
@@ -837,6 +842,7 @@ impl Builder<'_> {
             }
         };
         self.check(node, key, &value, &xml);
+        self.show_links.extend(ShowLink::all(&xml, node, key));
         value
     }
 

@@ -3,11 +3,10 @@
 //! paired with a shape of the slide before and each link to a custom show naming one the
 //! deck has (`docs/design/agent-authoring.md`, the code list).
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 
 use typecore_ooxml::Value;
 use typecore_registry::steps::yield_now;
-use typeslides_model::references::{custom_show_ids, show_ids_in};
 use typeslides_model::resolve::Scope;
 
 use super::resite::Moves;
@@ -24,31 +23,24 @@ pub(super) struct Checks {
     morphs: Vec<(String, Site)>,
     /// Whether its transition is a morph.
     morph_transition: bool,
-    /// The custom show ids its links name, each with where it was written.
-    shows: Vec<(i64, Site)>,
 }
 
 /// What a deck gives the checks of each of its slides.
 pub(super) struct Checked<'d> {
     deck: &'d Deck,
-    profiles: &'d Profiles,
     /// The ids of the deck's layouts, in order.
     pub(super) layouts: Vec<&'d str>,
-    /// The ids of the deck's custom shows.
-    shows: BTreeSet<i64>,
 }
 
 impl<'d> Checked<'d> {
-    pub(super) fn of(deck: &'d Deck, profiles: &'d Profiles) -> Self {
+    pub(super) fn of(deck: &'d Deck) -> Self {
         Checked {
             deck,
-            profiles,
             layouts: deck
                 .masters
                 .iter()
                 .flat_map(|m| m.layouts.iter().map(|l| l.key.as_str()))
                 .collect(),
-            shows: custom_show_ids(&deck.presentation),
         }
     }
 
@@ -60,42 +52,7 @@ impl<'d> Checked<'d> {
             layout: self.layout_findings(i, node),
             morphs: slide_morphs(&xml, node),
             morph_transition: has_morph_transition(&slide.slide),
-            shows: slide_shows(&xml, node),
         }
-    }
-
-    /// The findings on the slide at `i` alone, built from `node`, of which the checks found
-    /// `checks`: on its layout and placeholders, then on its links to a custom show the deck
-    /// lacks.
-    pub(super) fn findings(&self, i: usize, node: &Node, checks: &Checks) -> Vec<Diagnostic> {
-        let mut out = checks.layout.clone();
-        // A link to a custom show the deck lacks is refused where it is authored; a module marked
-        // as imported keeps what it states.
-        let mut dangling = checks
-            .shows
-            .iter()
-            .filter(|(id, _)| !self.shows.contains(id))
-            .peekable();
-        // The profile is read only for a slide that links to a show the deck lacks.
-        if dangling.peek().is_none()
-            || self.profiles.at(node.source.as_ref()) == Some(Profile::Imported)
-        {
-            return out;
-        }
-        let key = &self.deck.slides[i].key;
-        out.extend(dangling.map(|(id, site)| {
-            Diagnostic::new(
-                Code::ReferenceDangling,
-                format!(
-                    "slide {key:?}: a link names the custom show {id}, which the deck does not have"
-                ),
-            )
-            .prop("hyperlink")
-            .actual(id.to_string())
-            .expected(self.shows.iter().map(i64::to_string))
-            .at(site.clone())
-        }));
-        out
     }
 
     /// The findings on the morph names of the slide at `i`, of which the checks found `checks`:
@@ -139,6 +96,11 @@ impl<'d> Checked<'d> {
 }
 
 impl Checks {
+    /// The findings on the slide's layout and placeholders.
+    pub(super) fn layout(&self) -> &[Diagnostic] {
+        &self.layout
+    }
+
     /// What they found, placed where `moves` puts its elements.
     pub(super) fn moved(&self, moves: &Moves) -> Option<Checks> {
         Some(Checks {
@@ -153,11 +115,6 @@ impl Checks {
                 .map(|(name, site)| Some((name.clone(), moves.site(site)?)))
                 .collect::<Option<_>>()?,
             morph_transition: self.morph_transition,
-            shows: self
-                .shows
-                .iter()
-                .map(|(id, site)| Some((*id, moves.site(site)?)))
-                .collect::<Option<_>>()?,
         })
     }
 
@@ -178,7 +135,10 @@ impl Builder<'_> {
         profiles: &Profiles,
         kept: Option<&mut Slides<'_>>,
     ) {
-        let checked = Checked::of(deck, profiles);
+        for d in Shows::of(&deck.presentation, profiles).lost(&self.show_links) {
+            self.writer.report(d);
+        }
+        let checked = Checked::of(deck);
         let mut keys = HashSet::with_capacity(deck.slides.len());
         // What the checks found of each slide, and whether its layout findings are the last
         // build's.
@@ -210,8 +170,8 @@ impl Builder<'_> {
                 }
                 None => (checked.slide(i, node), false),
             };
-            for d in checked.findings(i, node, &checks) {
-                self.writer.report(d);
+            for d in checks.layout() {
+                self.writer.report(d.clone());
             }
             found.push((checks, layout_reused));
             if anew {
@@ -321,34 +281,6 @@ fn morph_node<'n>(slide: &'n Node, value: &str) -> Option<&'n Node> {
             } else {
                 morph_node(n, value)
             }
-        }
-        Child::Text(_) => None,
-    })
-}
-
-/// The custom show ids the links of a slide written as `xml` name
-/// (`ppaction://customshow?id=<id>`), in order, each with the node whose `hyperlink` or `href`
-/// names it, or the slide's where none does.
-fn slide_shows(xml: &str, node: &Node) -> Vec<(i64, Site)> {
-    show_ids_in(xml)
-        .into_iter()
-        .map(|id| {
-            let site = show_node(node, id).map_or_else(|| Site::from(node), Site::from);
-            (id, site)
-        })
-        .collect()
-}
-
-/// The node among a slide's descendants whose `hyperlink`, `hoverHyperlink` or `href` links to the custom show
-/// `id`.
-fn show_node(slide: &Node, id: i64) -> Option<&Node> {
-    slide.children.iter().find_map(|c| match c {
-        Child::Node(n) => {
-            let names = ["hyperlink", "hoverHyperlink", "href"].iter().any(|k| {
-                matches!(n.props.get(*k), Some(Prop::Object(o))
-                    if matches!(o.get("show"), Some(Prop::Number(s)) if *s == id as f64))
-            });
-            if names { Some(&**n) } else { show_node(n, id) }
         }
         Child::Text(_) => None,
     })

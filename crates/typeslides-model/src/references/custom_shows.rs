@@ -2,8 +2,8 @@
 //!
 //! PowerPoint 16.114 opens a deck that links to a custom show id the deck does not have, then asks
 //! to repair it, saved or not (`testing/powerpoint-probes/link-forms`, `showMissing`). An authored
-//! slide stating such a link is refused (`reference-dangling`); one read from a package is read as
-//! a link that does nothing, and told.
+//! link like that is refused (`reference-dangling`); one read from a package is read as a link that
+//! does nothing, and told.
 
 use std::collections::BTreeSet;
 

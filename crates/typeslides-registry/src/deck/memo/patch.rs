@@ -170,6 +170,7 @@ pub async fn patch_deck_stepping(
     let mut deck = last.deck.clone();
     let mut masters = Vec::new();
     let mut masters_made = Vec::with_capacity(rebuilt.len());
+    let shows = Shows::of(&last.deck.presentation, profiles);
     let mut findings: Vec<Swap<Diagnostic>> = Vec::new();
     for (at, node) in rebuilt {
         let held = memo.masters.get(at)?.as_ref()?;
@@ -190,6 +191,10 @@ pub async fn patch_deck_stepping(
         findings.push(Swap {
             was: held.out.findings.clone(),
             is: now.out.findings.clone(),
+        });
+        findings.push(Swap {
+            was: shows.lost(&held.out.show_links),
+            is: shows.lost(&now.out.show_links),
         });
         if now.master != held.master {
             put(&mut deck.masters, at, std::slice::from_ref(&now.master))?;
@@ -260,7 +265,7 @@ pub async fn patch_deck_stepping(
         findings.extend(again.checks.iter().cloned());
         findings.extend(again.findings.iter().cloned());
     }
-    let mut visited = memo.checked_again(&deck, profiles, &slides, &mut made, &mut findings)?;
+    let mut visited = memo.checked_again(&deck, &shows, &slides, &mut made, &mut findings)?;
     visited.extend(slides.iter().map(|(at, _)| *at));
     findings.retain(|swap| !swap.settled());
     if findings
@@ -457,12 +462,12 @@ impl SlideMemo {
     fn checked_again(
         &self,
         deck: &Deck,
-        profiles: &Profiles,
+        shows: &Shows<'_>,
         slides: &[(usize, Shared)],
         made: &mut [(usize, Kept)],
         findings: &mut Vec<Swap<Diagnostic>>,
     ) -> Option<BTreeSet<usize>> {
-        let checked = Checked::of(deck, profiles);
+        let checked = Checked::of(deck);
         let mut paired = BTreeSet::new();
         for ((at, now), (_, node)) in made.iter_mut().zip(slides) {
             let at = *at;
@@ -477,8 +482,12 @@ impl SlideMemo {
                 is: now.out.findings.clone(),
             });
             findings.push(Swap {
-                was: checked.findings(at, &held.node, before),
-                is: checked.findings(at, node, &checks),
+                was: shows.lost(&held.out.show_links),
+                is: shows.lost(&now.out.show_links),
+            });
+            findings.push(Swap {
+                was: before.layout().to_vec(),
+                is: checks.layout().to_vec(),
             });
             if !checks.pairs_as(before) {
                 paired.extend(at.checked_sub(1));

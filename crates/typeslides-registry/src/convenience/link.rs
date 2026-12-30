@@ -55,8 +55,12 @@ const JUMPS: [(&str, &str); 6] = [
 /// What a link object that names no target, move or show is told.
 const FORMS: &str = "a hyperlink is an address, a file or slide:<key>, or { to }, { jump } or { show }, each with an optional tooltip, highlight and sound or stopSound";
 
-/// The entries every object form takes beside its own.
-const COMMON: [&str; 4] = ["tooltip", "highlight", "sound", "stopSound"];
+/// The props whose value is a link: the one a click on an element follows, the one the pointer
+/// coming onto it follows, and a run's.
+pub const LINK_PROPS: [&str; 3] = ["hyperlink", "hoverHyperlink", "href"];
+
+/// The entries every object form of a link takes beside those that say where it leads.
+pub const LINK_ENTRIES: [&str; 4] = ["tooltip", "highlight", "sound", "stopSound"];
 
 /// What a link does to sound.
 #[derive(Clone, Copy)]
@@ -124,7 +128,7 @@ pub(super) fn hyperlink(value: &Prop) -> Result<Prop, Problem> {
             };
             if let Some(other) = link
                 .keys()
-                .find(|k| !own.contains(&k.as_str()) && !COMMON.contains(&k.as_str()))
+                .find(|k| !own.contains(&k.as_str()) && !LINK_ENTRIES.contains(&k.as_str()))
             {
                 return Err(bad(format!("a hyperlink takes no {other} here: {FORMS}")));
             }

@@ -70,6 +70,7 @@ mod transition_presets;
 pub mod variants;
 
 pub use builds::text_language;
+pub use convenience::{LINK_ENTRIES, LINK_PROPS};
 pub use deck::{
     Built, CommentIndex, CommentSites, DeckPatch, LastBuild, PatchKept, SlideAlone, SlideMemo,
     SlideTally, build_deck, build_deck_preview_stepping, build_deck_reusing, build_deck_stepping,
