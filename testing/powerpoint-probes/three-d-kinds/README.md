@@ -126,8 +126,13 @@ PowerPoint 16.114, macOS 26.1.
   leaves 0.3 there, as it does on a flat line.
 - The end of a turned arc leans by the chord of PowerPoint's own flattening, eight pieces to a quarter turn;
   `typecore-render` cuts it across the arc.
-- `typecore-render` draws the contour of a solid as a line round its front, of which half the width shows, and
-  the bevels of a turned solid of one colour as strips laid over one another.
+- The far left side and the bottom of a clear box, seen through its front, are paler and bluer in PowerPoint
+  (`contours` 5, #6; `edges` 4, #4). `typecore-render` lights them as the sides facing the eye.
+- The steep parts of a bevel many times higher than wide take less light in PowerPoint (`profiles`).
+  `typecore-render` lights every slope past 75 degrees, of a bevel as high as it is wide, as one of 75.
+- The light on the bevel round a curve runs on from edge to edge in PowerPoint. `typecore-render` lights each
+  edge of the flattened curve by its own direction, which shows in the highlight of a metal.
 
-`typeslides-render` pins these in `src/slide/drawer_tests/three_d` (`pictures.rs`, `lines.rs`, `effects.rs`),
+`typeslides-render` pins these in `src/slide/drawer_tests/three_d` (`pictures.rs`, `lines.rs`, `effects.rs`,
+`turned.rs`, `contours.rs`),
 and `typecore-render` in `three_d`, `shape/painted.rs`, `fill/compound/tests.rs` and `picture`.
