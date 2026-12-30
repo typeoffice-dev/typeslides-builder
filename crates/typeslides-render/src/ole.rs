@@ -14,6 +14,20 @@ use typecore_render::picture;
 /// Why an OLE object draws nothing: it carries no preview picture.
 pub(crate) const OLE_WITHOUT_PREVIEW: &str = "an OLE object with no preview picture: nothing drawn";
 
+/// The embedded object `frame` holds; `None` for a frame of anything else.
+fn object(frame: &p::GraphicalObjectFrame) -> Option<&p::OleObject> {
+    let data = frame.graphic.as_deref()?.graphic_data.as_deref()?;
+    data.content.iter().find_map(|content| match content {
+        a::GraphicalObjectDataContentChoice::OleObj(ole) => ole.get::<p::OleObject>(),
+        _ => None,
+    })
+}
+
+/// The preview picture `frame` shows for its embedded object.
+pub(crate) fn preview(frame: &p::GraphicalObjectFrame) -> Option<&p::Picture> {
+    object(frame)?.pic.as_deref()
+}
+
 /// The still picture an OLE frame shows: the `p:pic` PowerPoint stores
 /// beside the embedded object, drawn at the frame's own box rather than at
 /// the preview's, because the frame is what the deck placed (TypeSlides
@@ -26,24 +40,14 @@ pub(crate) fn draw<'a>(
     frame: &'a p::GraphicalObjectFrame,
     key: &str,
 ) -> Result<Option<Option<Item>>, RenderError> {
-    let Some(ole) = frame
-        .graphic
-        .as_deref()
-        .and_then(|g| g.graphic_data.as_deref())
-        .into_iter()
-        .flat_map(|d| &d.content)
-        .find_map(|c| match c {
-            a::GraphicalObjectDataContentChoice::OleObj(ole) => ole.get::<p::OleObject>(),
-            _ => None,
-        })
-    else {
+    if object(frame).is_none() {
         return Ok(None);
-    };
+    }
     let view = presentation::frame_view(frame);
     let Some(xfrm) = part.inheritance().frame(&view)? else {
         return Ok(Some(None));
     };
-    let Some(preview) = ole.pic.as_deref() else {
+    let Some(preview) = preview(frame) else {
         r.approximated(key, OLE_WITHOUT_PREVIEW);
         return Ok(Some(None));
     };

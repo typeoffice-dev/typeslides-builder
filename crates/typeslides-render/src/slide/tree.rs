@@ -172,17 +172,26 @@ fn draw_recorded<'a>(
     Ok(drawn)
 }
 
-/// Whether `child` is a shape a 3D scene lights, the one its properties give or that of a group
-/// around it.
+/// Whether `child` is an element a 3D scene lights, the one its properties give or that of a group
+/// around it: a shape, a connector or a picture, an embedded object's preview among them.
 fn in_scene<'a>(
     part: &SlidePart<'a>,
     place: &Place<'_>,
     child: &'a p::GroupShapeChoiceChoice,
 ) -> bool {
-    let p::GroupShapeChoiceChoice::Sp(shape) = child else {
-        return false;
+    use p::GroupShapeChoiceChoice as Child;
+    let scope = &part.scope;
+    let applied = match child {
+        Child::Sp(shape) => scope.shape_properties(shape),
+        Child::CxnSp(connector) => scope.connector_properties(connector),
+        Child::Pic(picture) => scope.picture_properties(picture),
+        Child::GraphicFrame(frame) => match ole::preview(frame) {
+            Some(picture) => scope.picture_properties(picture),
+            None => return false,
+        },
+        _ => return false,
     };
-    place.scene.is_some() || part.scope.shape_properties(shape).scene.is_some()
+    place.scene.is_some() || applied.scene.is_some()
 }
 
 /// What `child` shows, for its tones in output that is not in colour: a chart, a table, a picture

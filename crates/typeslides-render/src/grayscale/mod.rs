@@ -51,8 +51,8 @@
 //! The slide's background is white unless `p:bg` states a mode of its own other than `hidden`.
 //!
 //! Glyph runs and warped text are the element's text; every other path is its fill or line by
-//! the paint it takes. A shadow, a glow and a picture's own effects are toned with the element
-//! they are of:
+//! the paint it takes, those a solid shows among them. A shadow, a glow and a picture's own
+//! effects are toned with the element they are of:
 //!
 //! | mode | output | shadow, inner or outer | glow |
 //! | --- | --- | --- | --- |
@@ -68,6 +68,7 @@
 
 use typecore_draw::{
     ColorMatrix, Filter, FilterSpace, GradientStop, Group, Input, Item, Paint, Primitive, Stops,
+    Surface,
 };
 use typecore_model::schema::a::BlackWhiteMode;
 use typecore_render::error::RenderError;
@@ -317,41 +318,48 @@ fn walk(item: &mut Item, rules: Rules, filled: bool) -> Result<(), RenderError> 
                 *item = Item::Group(group);
             }
         }
-        Item::Group(g) => {
-            // What a picture's own effects make of it is toned, not the picture they start from.
-            let own = g.filter.as_deref().is_some_and(filters::recolours)
-                && filters::pictures_alone(&g.items);
-            if !own {
-                match rules.lines_words && words::are_in(&g.items) {
-                    true => words::walk(&mut g.items, rules, filled)?,
-                    false => {
-                        let mut filled = filled;
-                        for child in &mut g.items {
-                            let fills = words::fills(child);
-                            walk(child, rules, filled)?;
-                            filled |= fills;
-                        }
-                    }
-                }
-            }
-            if let Some(filter) = &mut g.filter {
-                let last = match own {
-                    true => rules.picture,
-                    false => Tone::Grey,
-                };
-                **filter = filters::toned(filter, rules, last)?;
-            }
-        }
+        Item::Group(g) => within(g, rules, filled)?,
         Item::Warp(w) => {
-            for child in &mut w.source_mut().items {
-                walk(child, Rules::all(rules.words(filled)), filled)?;
-            }
+            let rules = match w.surface() {
+                Surface::Sheet(_) => Rules::all(rules.words(filled)),
+                Surface::Solid(_) => rules,
+            };
+            within(w.source_mut(), rules, filled)?;
         }
     }
     Ok(())
 }
 
-/// The tones a shape in a 3D scene showing `shown` takes in the colours of `output` before the
+/// What `group` draws with each of its parts toned by `rules`, over a fill of its element when
+/// `filled`.
+fn within(group: &mut Group, rules: Rules, filled: bool) -> Result<(), RenderError> {
+    // What a picture's own effects make of it is toned, not the picture they start from.
+    let own = group.filter.as_deref().is_some_and(filters::recolours)
+        && filters::pictures_alone(&group.items);
+    if !own {
+        match rules.lines_words && words::are_in(&group.items) {
+            true => words::walk(&mut group.items, rules, filled)?,
+            false => {
+                let mut filled = filled;
+                for child in &mut group.items {
+                    let fills = words::fills(child);
+                    walk(child, rules, filled)?;
+                    filled |= fills;
+                }
+            }
+        }
+    }
+    if let Some(filter) = &mut group.filter {
+        let last = match own {
+            true => rules.picture,
+            false => Tone::Grey,
+        };
+        **filter = filters::toned(filter, rules, last)?;
+    }
+    Ok(())
+}
+
+/// The tones an element in a 3D scene showing `shown` takes in the colours of `output` before the
 /// scene lights it; `None` for one that keeps its colours or is not drawn.
 pub(crate) fn raised(output: ColourMode, shown: Shown<'_>) -> Option<RaisedTones> {
     let rules = rules(output, shown).filter(|rules| *rules != Rules::all(Tone::Keep))?;
@@ -359,15 +367,17 @@ pub(crate) fn raised(output: ColourMode, shown: Shown<'_>) -> Option<RaisedTones
         fill: rules.fill,
         line: rules.line,
         side: rules.shadow,
-        outlined: rules.fill == Tone::Fixed(255) && rules.line == Tone::Fixed(0),
+        outlined: matches!(shown, Shown::Shape(_))
+            && rules.fill == Tone::Fixed(255)
+            && rules.line == Tone::Fixed(0),
     })
 }
 
 /// `item`, an element showing `shown`, in the colours of `output`; `None` when nothing of it is
 /// drawn.
 ///
-/// A shape in a 3D scene (`is_lit`) was drawn in the tones [`raised`] gives it, so its words, its
-/// picture and its effects are left to tone.
+/// An element in a 3D scene (`is_lit`) was drawn in the tones [`raised`] gives it, so its words,
+/// its picture and its effects are left to tone.
 pub(crate) fn element(
     mut item: Item,
     output: ColourMode,

@@ -2,7 +2,7 @@
 //! a line of words holds, beside its glyphs, the highlight under a run and the lines drawn under
 //! and through one.
 
-use typecore_draw::{Affine, GlyphRun, Item, Rect};
+use typecore_draw::{Affine, GlyphRun, Item, Rect, Surface};
 use typecore_render::error::RenderError;
 
 use super::{Rules, paint};
@@ -43,7 +43,8 @@ pub(super) fn fills(item: &Item) -> bool {
         Item::Path(p) => p.fill.is_some(),
         Item::Picture(_) => true,
         Item::Group(g) => !are_in(&g.items) && g.items.iter().any(fills),
-        Item::Glyphs(_) | Item::Warp(_) => false,
+        Item::Warp(warp) => matches!(warp.surface(), Surface::Solid(_)),
+        Item::Glyphs(_) => false,
     }
 }
 
@@ -58,6 +59,7 @@ fn lies_on(run: &GlyphRun, ground: Rect) -> bool {
 /// `None` for a shape without words.
 pub(super) fn alone(item: Item) -> Option<Item> {
     match item {
+        Item::Warp(ref warp) if matches!(warp.surface(), Surface::Solid(_)) => None,
         Item::Glyphs(_) | Item::Warp(_) => Some(item),
         Item::Group(g) if are_in(&g.items) => Some(Item::Group(g)),
         Item::Group(mut g) => {
