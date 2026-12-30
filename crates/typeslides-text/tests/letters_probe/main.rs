@@ -233,7 +233,7 @@ const KASHIDAS: &str =
     "the letters of a line with kashidas advance off the grid, and kashidas lie over each other";
 const DIRECTIONS: &str =
     "the order of stretches of text of two directions, their digits and the spaces at their ends";
-const KERNING: &str = "the kerning of two letters of one run at two sizes";
+const KERNING: &str = "the kerning of two letters at two sizes";
 const FRACTION: &str =
     "the lines of a paragraph read from the right move by what its column is off a whole point";
 const SIZES: &str = "the baseline of a line of two faces at two sizes";
