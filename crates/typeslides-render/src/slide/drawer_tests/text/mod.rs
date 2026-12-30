@@ -63,7 +63,7 @@ pub(super) fn colour(hex: &str) -> ResolvedColor {
 
 /// A 400 by 200 px rectangle at the origin holding `paragraphs`, its
 /// `a:bodyPr` stating `body_pr`, `geometry` its preset.
-pub(super) fn text_shape(geometry: &str, body_pr: &str, paragraphs: &str) -> String {
+pub(crate) fn text_shape(geometry: &str, body_pr: &str, paragraphs: &str) -> String {
     rect_shape(2, (0, 0, 400, 200), "", "")
         .replace(r#"prst="rect""#, &format!(r#"prst="{geometry}""#))
         .replace(
@@ -73,13 +73,13 @@ pub(super) fn text_shape(geometry: &str, body_pr: &str, paragraphs: &str) -> Str
 }
 
 /// One paragraph of one run of `text` stating `r_pr` inside `a:rPr`.
-pub(super) fn para(r_pr: &str, text: &str) -> String {
+pub(crate) fn para(r_pr: &str, text: &str) -> String {
     format!(
         r#"<a:p><a:r><a:rPr lang="en-US" sz="1800" {r_pr}</a:rPr><a:t>{text}</a:t></a:r></a:p>"#
     )
 }
 
-pub(super) fn render(slide: String) -> Rendered {
+pub(crate) fn render(slide: String) -> Rendered {
     render_in(slide, &Fonts::new())
 }
 

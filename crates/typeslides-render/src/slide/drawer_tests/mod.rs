@@ -5,6 +5,7 @@ mod boxes;
 mod diagram;
 mod files_of_parts;
 mod grouped_effects;
+mod letter_steps;
 mod model3d;
 mod over_charts;
 pub(crate) mod picture;

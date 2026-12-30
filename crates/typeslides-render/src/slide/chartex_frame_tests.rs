@@ -1,11 +1,14 @@
 //! An extended chart drawn in its frame on a slide, and a region map drawn from the picture
 //! PowerPoint saved in the frame's `mc:Fallback` (SlideGlance 1's `chartex_fallback.rs`).
 
+use typecore_font::AdvanceGrid;
 use typecore_model::parts::ExtendedChart;
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_render::test_support::chartex::{data_of, plot, space};
 use typecore_render::test_support::drawn::{filled, stroked};
+use typeslides_model::deck::Deck;
 
+use crate::slide::drawer_tests::text::{Fonts, runs};
 use crate::test_support::{Fixture, four_colour_png, pictures};
 use crate::{Approximated, NotDrawn, RenderOptions, Rendered, render_slide};
 
@@ -96,9 +99,19 @@ fn a_chart_the_renderer_draws_ignores_its_fallback_picture() {
     assert!(drawn.approximated.is_empty(), "{:?}", drawn.approximated);
 }
 
-/// A slide showing `FRAME`, whose relationship names the deck's first extended chart, a
-/// chart of one series of `layout` over 40, -15 and 25.
+/// A slide showing `FRAME`, whose relationship names the deck's first extended chart: that of
+/// [`deck_of`], or no part.
 fn slide_of(layout: &str, with_part: bool) -> Rendered {
+    let mut deck = deck_of(layout);
+    if !with_part {
+        deck.extended_charts.clear();
+    }
+    render_slide(&deck, 0, &RenderOptions::default()).expect("a slide")
+}
+
+/// A deck whose slide shows its first extended chart in `FRAME`, a chart of one series of `layout` over
+/// 40, -15 and 25.
+fn deck_of(layout: &str) -> Deck {
     let f = Fixture {
         slide: FRAME.to_owned(),
         slide_rels: vec![Relationship {
@@ -109,20 +122,35 @@ fn slide_of(layout: &str, with_part: bool) -> Rendered {
         ..Fixture::default()
     };
     let mut deck = f.deck();
-    if with_part {
-        deck.extended_charts.push(
-            ExtendedChart {
-                chart: space(
-                    &data_of(&[], &[40.0, -15.0, 25.0]),
-                    &plot(layout, "", ""),
-                    "",
-                ),
-                ..ExtendedChart::default()
-            }
-            .into(),
-        );
-    }
-    render_slide(&deck, 0, &RenderOptions::default()).expect("a slide")
+    deck.extended_charts.push(
+        ExtendedChart {
+            chart: space(
+                &data_of(&[], &[40.0, -15.0, 25.0]),
+                &plot(layout, "", ""),
+                "",
+            ),
+            ..ExtendedChart::default()
+        }
+        .into(),
+    );
+    deck
+}
+
+/// The letters of an extended chart advance by eighths of a point as those of a shape do: PowerPoint
+/// 16.114 for Mac stood the last letter of `Leads` in 8 pt Calibri 15.5 pt from the first, where the
+/// letters' own widths sum to 15.38.
+#[test]
+fn the_letters_of_an_extended_chart_advance_by_eighths_of_a_point() {
+    let fonts = Fonts::new();
+    let drawn = render_slide(&deck_of("waterfall"), 0, &fonts.options()).expect("a slide");
+    let runs = runs(&drawn);
+    let letters = runs.iter().flat_map(|run| run.glyphs());
+    let steps: Vec<f64> = letters
+        .map(|letter| letter.advance / AdvanceGrid::Eighths.step_px())
+        .collect();
+    assert!(!steps.is_empty());
+    let whole = |steps: &f64| (steps - steps.round()).abs() < 1e-6;
+    assert!(steps.iter().all(whole), "{steps:?}");
 }
 
 #[test]
