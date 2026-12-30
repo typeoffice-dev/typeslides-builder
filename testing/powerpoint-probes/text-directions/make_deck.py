@@ -1,5 +1,6 @@
-"""Writes text-directions.pptx, direction-languages.pptx and cases.json into <out-dir>: where PowerPoint puts the parts of a
-line whose words are read from the left and from the right, and the spaces, digits, signs and brackets between them.
+"""Writes text-directions.pptx, direction-languages.pptx, more-languages.pptx and cases.json into <out-dir>: where PowerPoint
+puts the parts of a line whose words are read from the left and from the right, and the spaces, digits, signs and brackets
+between them.
 
 The first slides of text-directions hold a table, each text of which stands in two cells side by side, in a paragraph that states no
 direction and in one of `rtl="1"`, both `algn="l"`. The texts are Hebrew and Arabic words among Latin ones, in one run and
@@ -9,7 +10,8 @@ each alignment, and paragraphs that wrap, in cells and in text boxes.
 
 direction-languages holds, in such a table, runs whose language and whose letters are read from different sides, runs of
 digits, signs and spaces in each language, and runs that state no language; then lines in columns of a width that is no
-whole point, and words set along a preset warp.
+whole point, and words set along a preset warp. more-languages holds a few of the texts in runs of nine more languages, and
+runs that state `a:rtl`.
 
 Usage: python3 -I make_deck.py <out-dir>
 """
@@ -196,6 +198,9 @@ WARPED = [
     runs("e:one בני two"),
     runs("h:בני one 12"),
 ]
+MORE_LANGUAGES = ("ja-JP", "zh-CN", "zh-TW", "th-TH", "hi-IN", "fa-IR", "ur-PK", "de-DE", "ru-RU")
+SHORT_TEXTS = ("one בני two", "!בני חורין!", "(בני) 12", "בני 12 one", "12 בני")
+STATED = [run(text, lang=lang, rtl=way) for lang in ("en-US", "he-IL") for text in ("one two!", "בני חורין!", "one בני two", "12 one (בני)") for way in (0, 1)]
 # Widths of a column, in points.
 FRACTIONS = (120, 120.1, 120.25, 120.4, 120.5, 120.6, 120.75, 120.9, 121)
 # The direction and the alignment of the columns of a wrapped text.
@@ -237,7 +242,13 @@ def main():
     for shape in ("textPlain", "textArchUp"):
         languages.grid(f"warped, {shape}", [("l", directed(text, rtl)) for text in WARPED for rtl in (None, 1)], wide=230, high=100,
                        inside=f'<a:prstTxWarp prst="{shape}"><a:avLst/></a:prstTxWarp><a:noAutofit/>')
-    write_decks(sys.argv[1], {"text-directions": deck, "direction-languages": languages})
+    more = Deck()
+    texts = [[run(text, lang=lang)] for lang in MORE_LANGUAGES for text in SHORT_TEXTS] + [[piece] for piece in STATED]
+    pairs = [[("l", directed(text, rtl))] for text in texts for rtl in (None, 1)]
+    pairs += [[("l", paragraph(""))]] * (-len(pairs) % 4)
+    for i in range(0, len(pairs), 56):
+        more.table("more languages", rows_of(pairs[i : i + 56], 4), wide=170, high=26)
+    write_decks(sys.argv[1], {"text-directions": deck, "direction-languages": languages, "more-languages": more})
 
 
 if __name__ == "__main__":

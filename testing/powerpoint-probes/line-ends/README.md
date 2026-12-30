@@ -4,7 +4,7 @@ Settles what PowerPoint does where a line ends in a tab, inside a word longer th
 letters.
 
 ```bash
-python3 -I make_deck.py <out-dir>       # line-ends.pptx, last-tabs.pptx, stacked-faces.pptx and cases.json
+python3 -I make_deck.py <out-dir>       # the decks below and cases.json
 # PowerPoint saves each deck as <pdf-dir>/<deck>.pdf
 python3 ../letter_places.py <out-dir>/cases.json <pdf-dir> readings.json
 ```
@@ -13,7 +13,9 @@ python3 ../letter_places.py <out-dir>/cases.json <pdf-dir> readings.json
 | --- | --- |
 | `line-ends` | 16 slides. A tab whose next stop stands past the end of the line, under each alignment, and stops of the paragraph's own within the line, at its end and past it, in boxes of 210 and 216 pt and in cells; a word of 80 letters in 22 boxes from 90 to 213 pt wide; long words after short ones, in runs of two sizes, with kerned letters, digits, an address, hyphens, Hebrew, Arabic and Korean letters, with breaks allowed inside words; columns of stacked Latin, Korean, Japanese and mixed words in boxes and in cells |
 | `last-tabs` | 21 lines that end or begin in a tab, in boxes and in cells: under each alignment, before a break, at stops of decimals past the end, beside the marks that may not end or open a line |
+| `decimal-stops` | 4 slides. Twenty words, numbers and dates at a stop of decimals within the line and near its end; tabs after tabs whose stops align their words to the right, by the middle and by the decimal point; such a tab at the end of a paragraph |
 | `stacked-faces` | two stacked letters in eight faces and eight sizes, from two heights |
+| `stacked-letters` | 9 slides. A narrow, a wide and a narrow letter and one of the face's own script in the same faces and sizes; each of 86 signs between two letters; letters of two sizes and faces, raised and lowered ones, Korean, Japanese, Thai, Arabic, Hebrew and Hindi words, tabs, bullets and indents |
 
 `readings.json` holds each box and cell as it is stated with where its letters stand: the baseline, the letters and the
 places of each line, or the places of the letters alone for a stacked body. `crates/typeslides-text/tests/letters_probe`
@@ -33,6 +35,12 @@ PowerPoint 16.114 (build 16.114.26101123), macOS 26.6. Boxes and cells of one wi
 - At a stop past the end of the line that aligns its words to the right, by the middle or by their decimal point, the words
   end at the end of the line. The tab gives up its width to the words after it, as many as fit the line with the tab at
   no width.
+- A stop of decimals takes the first decimal point after the tab, a digit before it or none (`12345.5`, `.5`, `one. two`,
+  `a.b.c`), or the end of the first number where that comes first (`12 34.5`, `12:30`, `$1,234 two`, `12% two`, `5 5 5.5`);
+  the separators of thousands belong to a number and a space does not. Words without either end at the stop.
+- Of two tabs in a row of such stops the first one is settled by the words up to the second, and the second starts from
+  where they end: `one⇥two⇥three` at 100 pt aligned to the right ends `two` there and stands `three` at the next default
+  stop. A tab whose stop its line has passed goes to the next one.
 - The rules on the marks that may not end or open a line (`p:kinsoku`) do not look across a tab: an opening bracket may end
   a line before one, and a full stop may open a line after one.
 - A tab at the end of a paragraph, or before a break, counts in the width its line is aligned by where its stop is within

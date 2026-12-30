@@ -1,5 +1,6 @@
-"""Writes line-ends.pptx, last-tabs.pptx, stacked-faces.pptx and cases.json into <out-dir>: what PowerPoint does where a line
-ends in a tab, inside a word longer than the line, and in a column of stacked letters.
+"""Writes line-ends.pptx, last-tabs.pptx, decimal-stops.pptx, stacked-faces.pptx, stacked-letters.pptx and cases.json into
+<out-dir>: what PowerPoint does where a line ends in a tab, inside a word longer than the line, and in a column of stacked
+letters.
 
 - tabs: a tab whose next stop stands past the end of the line, alone, twice, beside a space, before a break and at the end
   of a paragraph, under each alignment and in a hanging paragraph; stops of the paragraph's own within the line, at its
@@ -10,7 +11,9 @@ ends in a tab, inside a word longer than the line, and in a column of stacked le
   spread them.
 
 last-tabs holds lines that end in a tab, or begin with one, under each alignment, stops of decimals past the end, and tabs
-beside the signs that may not end or open a line; stacked-faces two stacked letters in eight faces and eight sizes.
+beside the signs that may not end or open a line; decimal-stops the words a stop of decimals aligns, and tabs after tabs
+whose stops align their words; stacked-faces two stacked letters in eight faces and eight sizes; stacked-letters a column of narrow and wide letters in the same ones, each
+sign between two letters, letters of two sizes and faces, other scripts, tabs, bullets and indents.
 
 Usage: python3 -I make_deck.py <out-dir>
 """
@@ -21,7 +24,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from text_boxes import Deck, E, japanese, korean, paragraph, run, write_decks  # noqa: E402
+from text_boxes import Deck, E, japanese, korean, paragraph, run, thai, write_decks  # noqa: E402
 
 LINE = "one two three four five six seven"
 TABS = [
@@ -117,6 +120,52 @@ LAST_TABS = [
 ]
 FACES = (("Arial", "ab"), ("Calibri", "ab"), ("Times New Roman", "ab"), ("Tahoma", "ab"), ("Malgun Gothic", "가나"), ("Yu Gothic", "吾輩"), ("Meiryo", "吾輩"), ("Microsoft YaHei", "吾名"))
 SIZES = (10, 12, 14, 18, 20, 24, 28, 32)
+DECIMALS = [
+    "1234567 two", "12345.5 two", "12 34.5 six", "one two", "$1,234 two", "12% two", "abc 12.5", "(12.5) two", "1,234,567.89 two",
+    "12:30 two", "-12.5 two", "a.b.c two", "12.", ".5 two", "one", "12-34 two", "12/30 two", "1 234 567", "one. two", "5 5 5.5",
+]
+STOPS = [
+    ("one\ttwo\tthree four five six seven", ((100, "r"),)),
+    ("one\ttwo\tthree four five six seven", ((100, "ctr"),)),
+    ("one\ttwo\tthree four five six seven", ((100, "r"), (150, "r"))),
+    ("one\ttwo\tthree", ((60, "ctr"), (120, "ctr"))),
+    ("one\ttwo\tthree four", ((100, "dec"), (205, "l"))),
+    ("one\t\ttwo", ((100, "r"), (150, "r"))),
+    ("one two three\tfour five", ((100, "r"),)),
+    ("one two three\tfour five", ((100, "ctr"),)),
+    ("one two three\tfour five", ((100, "dec"),)),
+    ("one two three\tfour five\tsix", ((100, "r"),)),
+    ("one two three\tfour five\tsix", ((100, "r"), (110, "l"))),
+]
+LAST_STOPS = [("one two\t", ((150, "r"),)), ("one two\t", ((150, "ctr"),)), ("one two\t", ((150, "dec"),)), ("one two\t", ((230, "r"),))]
+SIGNS = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~¡§©«°±·»¿×÷‐–—―‘’“”•…‹›€™←→−≤●、。「」『』（）［］【】〈〉ー～！？：；，．･･"
+STACKED_MORE = [
+    paragraph("one\ttwo three"),
+    paragraph("a\tb\tc"),
+    paragraph("\tab cd"),
+    paragraph("one two\t"),
+    paragraph("one\ttwo", tabs=((100 * E, "l"),)),
+    paragraph("one\ttwo", tabs=((100 * E, "r"),)),
+    paragraph("one two three", bullet="•", marL=18 * E, indent=-18 * E),
+    paragraph("one two three", marL=30 * E, indent=0),
+    paragraph("one two three", marL=30 * E, indent=-30 * E),
+    paragraph("one two three", marL=0, indent=30 * E),
+    paragraph(run("a", size=14), run("b", size=28), run("c", size=14)),
+    paragraph(run("a", size=28), run("b", size=14), run("c", size=28)),
+    paragraph(run("ab", size=14), korean("가나"), run("cd", size=14)),
+    paragraph(run("ab", size=14), run("cd", face="Tahoma"), run("ef", face="Calibri", size=20)),
+    paragraph(run("ab"), run("2", baseline=30000), run("c"), run("2", baseline=-25000), run("d")),
+    paragraph(run("Wide", spc=300)),
+    paragraph(run("office affair", face="Calibri")),
+    paragraph(run("cafe\u0301 e\u0301a")),
+    paragraph(run("يولد جميع", lang="ar-SA")),
+    paragraph(run("כל בני", lang="he-IL")),
+    paragraph(thai("มนุษย์ทั้ง")),
+    paragraph(run("सभी मनुष्यों", face="Kohinoor Devanagari", lang="hi-IN")),
+    paragraph("well-known co-op"),
+    paragraph(korean("제1조 (목적) 「법」")),
+    paragraph(japanese("第１条〔目的〕ー～…‥―")),
+]
 
 
 def main():
@@ -156,7 +205,30 @@ def main():
                 letters = paragraph(run(text, size=size, face=face, lang="en-US" if text == "ab" else "ko-KR" if text == "가나" else "ja-JP"))
                 boxes.append(faces.box(f"stacked {face} {size}", place, "l", [letters], body='wrap="square" vert="wordArtVert"'))
         faces.add("stacked faces", boxes)
-    write_decks(sys.argv[1], {"line-ends": deck, "last-tabs": tabs, "stacked-faces": faces})
+    decimals = Deck()
+    for stop in (120, 200):
+        decimals.grid("decimal stops", [("l", paragraph(f"one\t{text}", tabs=((stop * E, "dec"),))) for text in DECIMALS], wide=210, high=30)
+    stops = [(algn, paragraph(text, tabs=tuple((at * E, kind) for at, kind in places))) for text, places in STOPS for algn in ("l", "r")]
+    stops += [(algn, paragraph(text, tabs=tuple((at * E, kind) for at, kind in places))) for text, places in LAST_STOPS for algn in ("l", "r", "ctr")]
+    for i in range(0, len(stops), 27):
+        decimals.grid("stops after stops", stops[i : i + 27], wide=210, high=38)
+    letters = Deck()
+    upright = 'wrap="square" vert="wordArtVert"'
+    for sizes in ((10, 12, 14), (18, 20), (24,), (28,), (32,)):
+        boxes, y = [], 5
+        for size in sizes:
+            high = 5 * 1.8 * size
+            for i, (face, text) in enumerate(FACES):
+                word = paragraph(run("iWl" + text[:1], size=size, face=face, lang="en-US" if text == "ab" else "ko-KR" if text == "가나" else "ja-JP"))
+                boxes.append(letters.box(f"stacked {face} {size}", (5 + i * 88, y, 60 + i, high), "l", [word], body=upright))
+            y += high + 5
+        letters.add("stacked letters", boxes)
+    signs = [("l", paragraph(run(f"n{sign}n", ea="Yu Gothic"))) for sign in SIGNS]
+    for i in range(0, len(signs), 57):
+        letters.grid("stacked signs", signs[i : i + 57], wide=32, high=125, body=upright)
+    for i in range(0, len(STACKED_MORE), 14):
+        letters.grid("more stacked letters", [("l", p) for p in STACKED_MORE[i : i + 14]], wide=95, high=190, body=upright)
+    write_decks(sys.argv[1], {"line-ends": deck, "last-tabs": tabs, "decimal-stops": decimals, "stacked-faces": faces, "stacked-letters": letters})
 
 
 if __name__ == "__main__":

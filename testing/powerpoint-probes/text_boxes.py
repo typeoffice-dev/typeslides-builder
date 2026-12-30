@@ -44,15 +44,17 @@ def with_default_text_style(base):
 
 
 def run(text, size=14, face="Arial", ea=None, lang="en-US", **more):
-    """A run: `more` holds attributes of `a:rPr` (`altLang`, `b`, `i`, `u`, `strike`, `spc`, `kern`, `baseline`),
-    `highlight`, a colour, and `line`, `fill` and `effects`, the XML of the run's `a:ln`, of its fill (black where none is
-    given) and of its `a:effectLst`. A `lang` of None is left out."""
+    """A run: `more` holds attributes of `a:rPr` (`altLang`, `b`, `i`, `u`, `strike`, `spc`, `kern`, `baseline`, `cap`, `err`,
+    `dirty`, `noProof`), `highlight`, a colour, `rtl`, the value of its `a:rtl`, `action`, what a click on it does, `cs`, the
+    face of its complex scripts, and `line`, `fill` and `effects`, the XML of the run's `a:ln`, of its fill (black where none
+    is given) and of its `a:effectLst`. A `lang` of None is left out."""
     return {"text": text, "size": size, "face": face, "ea": ea or face, "lang": lang, **more}
 
 
 def paragraph(*runs, **props):
-    """A paragraph: `props` holds attributes of `a:pPr` in EMU or as they are written, `bullet` a character, `tabs`
-    places in EMU and `end` the language of its end mark."""
+    """A paragraph: `props` holds attributes of `a:pPr` in EMU or as they are written, `bullet` a character of Arial or the
+    XML of its `a:bu...` elements, `tabs` places in EMU, `end` the language of its end mark and `spacing` its line spacing
+    in percent."""
     return {"runs": [run(r) if isinstance(r, str) else r for r in runs], **props}
 
 
@@ -94,13 +96,15 @@ def equation_xml(r):
 def run_xml(r):
     if "equation" in r:
         return equation_xml(r)
-    names = ("lang", "altLang", "b", "i", "u", "strike", "spc", "kern", "baseline")
+    names = ("lang", "altLang", "b", "i", "u", "strike", "spc", "kern", "baseline", "cap", "err", "dirty", "noProof")
     more = "".join(f' {name}="{r[name]}"' for name in names if r.get(name) is not None)
     highlight = f'<a:highlight><a:srgbClr val="{r["highlight"]}"/></a:highlight>' if "highlight" in r else ""
     fill = r.get("fill", '<a:solidFill><a:srgbClr val="000000"/></a:solidFill>')
     props = (
         f'{more} sz="{round(r["size"] * 100)}">{r.get("line", "")}{fill}{r.get("effects", "")}'
-        f'{highlight}<a:latin typeface="{r["face"]}"/><a:ea typeface="{r["ea"]}"/><a:cs typeface="{r["face"]}"/>'
+        f'{highlight}<a:latin typeface="{r["face"]}"/><a:ea typeface="{r["ea"]}"/><a:cs typeface="{r.get("cs", r["face"])}"/>'
+        f'{f"""<a:hlinkClick r:id="" action="{r["action"]}"/>""" if "action" in r else ""}'
+        f'{"" if r.get("rtl") is None else f"""<a:rtl val="{r["rtl"]}"/>"""}'
     )
     out = []
     for i, piece in enumerate(r["text"].split("\n")):
@@ -119,18 +123,22 @@ def paragraph_xml(p, algn, rtl):
     way = p.get("rtl", rtl)
     if way is not None:
         more += f' rtl="{way}"'
-    bullet = f'<a:buFont typeface="Arial"/><a:buChar char="{p["bullet"]}"/>' if "bullet" in p else ""
+    bullet = p.get("bullet", "")
+    if bullet and not bullet.startswith("<"):
+        bullet = f'<a:buFont typeface="Arial"/><a:buChar char="{bullet}"/>'
     tabs = "".join(f'<a:tab pos="{pos}" algn="{kind}"/>' for pos, kind in p.get("tabs", ()))
     tabs = f"<a:tabLst>{tabs}</a:tabLst>" if tabs else ""
     end = f'<a:endParaRPr lang="{p["end"]}" sz="1400"/>' if "end" in p else ""
     aligned = f' algn="{algn}"' if algn else ""
-    return f'<a:p><a:pPr{aligned}{more}>{bullet}{tabs}</a:pPr>{"".join(run_xml(r) for r in p["runs"])}{end}</a:p>'
+    spacing = f'<a:lnSpc><a:spcPct val="{round(p["spacing"] * 1000)}"/></a:lnSpc>' if "spacing" in p else ""
+    return f'<a:p><a:pPr{aligned}{more}>{spacing}{bullet}{tabs}</a:pPr>{"".join(run_xml(r) for r in p["runs"])}{end}</a:p>'
 
 
-def body_xml(paragraphs, algn, rtl, body, insets, inside):
+def body_xml(paragraphs, algn, rtl, body, insets, inside, style=""):
     left, top, right, bottom = (v * E for v in insets)
+    style = f"<a:lstStyle>{style}</a:lstStyle>" if style else "<a:lstStyle/>"
     return (
-        f'<p:txBody><a:bodyPr {body} lIns="{left}" tIns="{top}" rIns="{right}" bIns="{bottom}">{inside}</a:bodyPr><a:lstStyle/>'
+        f'<p:txBody><a:bodyPr {body} lIns="{left}" tIns="{top}" rIns="{right}" bIns="{bottom}">{inside}</a:bodyPr>{style}'
         f'{"".join(paragraph_xml(p, algn, rtl) for p in paragraphs)}</p:txBody>'
     )
 
@@ -157,10 +165,10 @@ class Deck:
         for place, algn, held, _ in boxes:
             self.cases.append({"slide": len(self.slides), "case": name, "place": place, "algn": algn, **held})
 
-    def box(self, name, place, algn, paragraphs, rtl=None, body='wrap="square"', insets=(0, 0, 0, 0), inside="<a:noAutofit/>", turn=0):
-        """A text box for `add`, its paragraphs all under `algn`."""
+    def box(self, name, place, algn, paragraphs, rtl=None, body='wrap="square"', insets=(0, 0, 0, 0), inside="<a:noAutofit/>", turn=0, style=""):
+        """A text box for `add`, its paragraphs all under `algn`; `style` is the XML its `a:lstStyle` holds."""
         held = {"rtl": rtl, "body": body, "insets": insets, "inside": inside, "turn": turn, "paragraphs": paragraphs}
-        text = body_xml(paragraphs, algn, rtl, body, insets, inside)
+        text = body_xml(paragraphs, algn, rtl, body, insets, inside, style)
         return place, algn, held, lambda ident: box_xml(ident, f"{name} {algn}", place, text, turn)
 
     def grid(self, name, items, wide, high, gap=5, **more):
@@ -170,10 +178,16 @@ class Deck:
                         for i, (algn, p) in enumerate(items)])
 
     def table(self, name, rows, wide=136, high=None, cell=""):
-        """A table of `rows`, each cell its paragraphs with their alignments, with the margins PowerPoint gives a cell that states none
-        (7.2 and 3.6 pt); `cell` holds the attributes of its `a:tcPr`."""
-        high = high or 330 // len(rows)
+        """A slide with a table of `rows`, as `cells` takes them, 330 pt high where `high` states no row's height."""
+        self.add(name, self.cells(rows, wide, high or 330 // len(rows), cell))
+
+    def cells(self, rows, wide=136, high=60, cell="", at=(20, 20), insets=(7.2, 3.6, 7.2, 3.6)):
+        """A table for `add`: `rows` of cells, each cell its paragraphs with their alignments. `insets` are the margins of its
+        cells, stated where they are not what PowerPoint gives a cell that states none (7.2 and 3.6 pt); `cell` holds other
+        attributes of its `a:tcPr`. `high` is the height the rows state."""
         columns = len(rows[0])
+        if insets != (7.2, 3.6, 7.2, 3.6):
+            cell = " ".join([*(f'{side}="{round(v * E)}"' for side, v in zip(("marL", "marT", "marR", "marB"), insets)), cell]).strip()
 
         def cell_xml(paragraphs):
             text = "".join(paragraph_xml(p, algn, None) for algn, p in paragraphs)
@@ -183,18 +197,18 @@ class Deck:
             lines = "".join(f'<a:tr h="{high * E}">{"".join(cell_xml(paragraphs) for paragraphs in row)}</a:tr>' for row in rows)
             return (
                 f'<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="{ident}" name="table"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>'
-                f'{xfrm(20, 20, wide * columns, high * len(rows), "p:xfrm")}<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">'
+                f'{xfrm(*at, wide * columns, high * len(rows), "p:xfrm")}<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">'
                 f'<a:tbl><a:tblPr/><a:tblGrid>{f"""<a:gridCol w="{round(wide * E)}"/>""" * columns}</a:tblGrid>{lines}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>'
             )
 
         boxes = []
         for r, row in enumerate(rows):
             for c, paragraphs in enumerate(row):
-                held = {"rtl": None, "body": f"table {cell}".strip(), "insets": (7.2, 3.6, 7.2, 3.6), "inside": "", "turn": 0,
+                held = {"rtl": None, "body": f"table {cell}".strip(), "insets": insets, "inside": "", "turn": 0,
                         "paragraphs": [p for _, p in paragraphs]}
-                place = (20 + c * wide, 20 + r * high, wide, high)
+                place = (at[0] + c * wide, at[1] + r * high, wide, high)
                 boxes.append((place, [algn for algn, _ in paragraphs], held, frame if not boxes else (lambda ident: "")))
-        self.add(name, boxes)
+        return boxes
 
 
 def write_deck_alone(out, name, deck):

@@ -4,7 +4,7 @@ Settles where PowerPoint puts the parts of a line whose words are read from the 
 `a:rPr@lang`), and the spaces, digits, signs and brackets between them.
 
 ```bash
-python3 -I make_deck.py <out-dir>       # text-directions.pptx, direction-languages.pptx and cases.json
+python3 -I make_deck.py <out-dir>       # the decks below and cases.json
 # PowerPoint saves each deck as <pdf-dir>/<deck>.pdf
 python3 ../letter_places.py <out-dir>/cases.json <pdf-dir> readings.json
 ```
@@ -13,6 +13,7 @@ python3 ../letter_places.py <out-dir>/cases.json <pdf-dir> readings.json
 | --- | --- |
 | `text-directions` | 14 slides. 85 texts, each in a paragraph that states no direction and in one of `rtl="1"`: Hebrew and Arabic words among Latin ones, in one run and in runs of their own, digits, signs, brackets, marks, tabs and Korean words among them, in cells and in text boxes; ten texts that begin or end in spaces, under each alignment; three texts that wrap |
 | `direction-languages` | 6 slides. Runs whose language is read from the other side than their letters, runs of digits, signs and spaces in each language, runs that state none; one line in columns of a width that is no whole point; words set along a preset warp |
+| `more-languages` | 3 slides. Five texts in runs of nine more languages, and runs in English and Hebrew that state `a:rPr/a:rtl` as 0 and as 1 |
 
 `readings.json` holds each box and cell as it is stated with the baseline, the letters and the places of each of its lines.
 `crates/typeslides-text/tests/letters_probe` lays out again every one that runs across the page.
@@ -27,11 +28,12 @@ else: from the left without `rtl`, whatever the first letter is, from the right 
 **What a stretch is.** Each run is read by itself, before its lines are broken, and neighbouring stretches of one direction
 are one whatever runs they come from:
 
-- a letter is read from its own side. A run in a language read from the right (`he-IL`, `ar-SA`) is a run from the right,
-  every other one and one that states no language from the left: spaces, digits and signs take the direction of the
-  letters on both of their sides in the run, and the run's where these differ or one side has none;
-- a run in Korean is one stretch from the left as it is written, its brackets and its Hebrew letters in the order of the
-  text;
+- a letter is read from its own side. A run in a language read from the right (`he-IL`, `ar-SA`, `fa-IR`, `ur-PK`) is a
+  run from the right, every other one and one that states no language from the left: spaces, digits and signs take the
+  direction of the letters on both of their sides in the run, and the run's where these differ or one side has none;
+- a run in Korean, Japanese or Chinese is one stretch from the left as it is written, its brackets and its Hebrew letters
+  in the order of the text;
+- `a:rPr/a:rtl` changes nothing;
 - digits after letters read from the right belong to their stretch and are written from the left within it: `בני 12 חורין`
   is one stretch in either paragraph, `12 34 בני 56 78` too, and `12-34`, `1,234.5`, `12/30/2026` and `10:45` hold together
   in Hebrew. In Arabic `12-34` stands as `34-12`, `50%` as `%50`. A sign before digits stands after them (`+5`, `$20`);

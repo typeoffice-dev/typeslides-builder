@@ -1,6 +1,7 @@
 //! The places PowerPoint put letters at in text boxes and in the cells of tables (`readings.json` of
-//! `testing/powerpoint-probes/justified-text`, `line-ends` and `text-directions`): every box is laid out again, its lines
-//! have to be PowerPoint's and stand on its baselines, and one of its glyphs has to start wherever PowerPoint started one.
+//! `testing/powerpoint-probes/justified-text`, `line-breaks`, `line-ends` and `text-directions`): every box is laid out
+//! again, its lines have to be PowerPoint's and stand on its baselines, and one of its glyphs has to start wherever
+//! PowerPoint started one.
 //!
 //! The faces are PowerPoint for Mac's and macOS's, which this repository may use but not distribute: the trials read them
 //! from where they are installed and are ignored with the reason where one is absent, unless `TYPECORE_REQUIRE_FONTS` is
@@ -28,7 +29,7 @@ use boxes::{ReadBox, read_boxes};
 use rig::{Rig, rig};
 
 /// The probes' faces: family, file and PostScript name.
-const FACES: [(&str, &str, &str); 11] = [
+const FACES: [(&str, &str, &str); 14] = [
     ("Arial", "arial.ttf", "ArialMT"),
     ("Arial Bold", "arialbd.ttf", "Arial-BoldMT"),
     ("Arial Italic", "ariali.ttf", "Arial-ItalicMT"),
@@ -43,6 +44,13 @@ const FACES: [(&str, &str, &str); 11] = [
         "Kohinoor Devanagari",
         "Kohinoor.ttc",
         "KohinoorDevanagari-Regular",
+    ),
+    ("Lao Sangam MN", "Lao Sangam MN.ttf", "LaoSangamMN"),
+    ("Khmer Sangam MN", "Khmer Sangam MN.ttf", "KhmerSangamMN"),
+    (
+        "Myanmar Sangam MN",
+        "Myanmar Sangam MN.ttc",
+        "MyanmarSangamMN",
     ),
 ];
 
@@ -65,7 +73,7 @@ struct Apart {
 }
 
 /// Every box laid out in another way than PowerPoint lays it out.
-const APART: [Apart; 16] = [
+const APART: [Apart; 25] = [
     Apart {
         deck: "justified-text",
         slides: &[(9, 6)],
@@ -115,6 +123,138 @@ const APART: [Apart; 16] = [
         deck: "justified-words",
         slides: &[(1, 8), (2, 8), (3, 8), (4, 8), (5, 8), (6, 8), (7, 4)],
         what: FRACTION,
+    },
+    Apart {
+        deck: "break-marks",
+        slides: &[
+            (1, 4),
+            (3, 4),
+            (4, 13),
+            (5, 8),
+            (6, 25),
+            (7, 12),
+            (10, 4),
+            (11, 15),
+            (12, 17),
+            (14, 13),
+            (15, 1),
+        ],
+        what: HYPHENS,
+    },
+    Apart {
+        deck: "break-languages",
+        slides: &[
+            (1, 4),
+            (2, 11),
+            (3, 14),
+            (4, 17),
+            (6, 6),
+            (7, 11),
+            (8, 14),
+            (9, 15),
+            (11, 4),
+            (12, 11),
+            (13, 14),
+            (14, 15),
+            (16, 4),
+            (17, 11),
+            (18, 14),
+            (19, 13),
+            (21, 4),
+            (22, 11),
+            (23, 14),
+            (24, 13),
+        ],
+        what: HYPHENS,
+    },
+    Apart {
+        deck: "broken-words",
+        slides: &[
+            (1, 71),
+            (2, 51),
+            (3, 31),
+            (4, 71),
+            (5, 59),
+            (6, 34),
+            (7, 71),
+            (8, 51),
+            (9, 32),
+        ],
+        what: HYPHENS,
+    },
+    Apart {
+        deck: "long-word-marks",
+        slides: &[
+            (3, 10),
+            (4, 10),
+            (5, 11),
+            (6, 11),
+            (7, 7),
+            (8, 8),
+            (10, 7),
+            (11, 8),
+            (13, 3),
+            (14, 4),
+        ],
+        what: LONG_WORDS,
+    },
+    Apart {
+        deck: "words-without-spaces",
+        slides: &[
+            (1, 5),
+            (2, 3),
+            (3, 5),
+            (4, 3),
+            (5, 4),
+            (6, 3),
+            (7, 4),
+            (8, 4),
+            (9, 4),
+            (10, 4),
+        ],
+        what: THAI,
+    },
+    Apart {
+        deck: "line-foots",
+        slides: &[
+            (1, 4),
+            (2, 36),
+            (3, 64),
+            (4, 16),
+            (5, 19),
+            (6, 20),
+            (7, 22),
+            (8, 1),
+            (9, 20),
+            (10, 10),
+            (11, 5),
+            (12, 12),
+        ],
+        what: LINE_FEET,
+    },
+    Apart {
+        deck: "line-tails",
+        slides: &[
+            (1, 23),
+            (2, 23),
+            (3, 24),
+            (4, 23),
+            (5, 23),
+            (6, 23),
+            (7, 24),
+            (8, 23),
+        ],
+        what: SPACES,
+    },
+    Apart {
+        deck: "decimal-stops",
+        slides: &[(1, 9), (2, 17), (3, 11), (4, 5)],
+        what: TABS,
+    },
+    Apart {
+        deck: "more-languages",
+        slides: &[(1, 48), (2, 39), (3, 7)],
+        what: DIRECTIONS,
     },
     Apart {
         deck: "line-ends",
@@ -171,6 +311,10 @@ const DIRECTIONS: &str =
 const FRACTION: &str =
     "the lines of a paragraph read from the right move by what its column is off a whole point";
 const TABS: &str = "a line breaks before a tab and not after one";
+const HYPHENS: &str = "a line breaks after a hyphen and a dash, and a soft hyphen is drawn where it does; some signs come from other faces";
+const LINE_FEET: &str =
+    "what follows a mark or a space that hangs, a hyphen and a soft hyphen at a line's end";
+const SPACES: &str = "a space that does not hang takes its room at a line's end";
 const LONG_WORDS: &str = "a word longer than its line is cut where its kerned width fills the line";
 const SIZES: &str = "the baseline of a line of two faces at two sizes";
 const SIGNS: &str = "the faces of the signs the run's own lack";
@@ -370,18 +514,23 @@ fn main() {
         println!("letters_probe: ignored, {absent} is not on this machine");
     }
     let absent = found.is_err();
-    let trials = ["justified-text", "line-ends", "text-directions"]
-        .map(|probe| {
-            let found = found.clone();
-            Trial::test(
-                format!("letters_stand_where_powerpoint_puts_them::{probe}"),
-                move || match found {
-                    Ok(bytes) => holds(probe, &rig(bytes)?),
-                    Err(absent) => Err(format!("{absent} is not on this machine").into()),
-                },
-            )
-            .with_ignored_flag(absent && !required)
-        })
-        .into();
+    let trials = [
+        "justified-text",
+        "line-breaks",
+        "line-ends",
+        "text-directions",
+    ]
+    .map(|probe| {
+        let found = found.clone();
+        Trial::test(
+            format!("letters_stand_where_powerpoint_puts_them::{probe}"),
+            move || match found {
+                Ok(bytes) => holds(probe, &rig(bytes)?),
+                Err(absent) => Err(format!("{absent} is not on this machine").into()),
+            },
+        )
+        .with_ignored_flag(absent && !required)
+    })
+    .into();
     libtest_mimic::run(&args, trials).exit();
 }
