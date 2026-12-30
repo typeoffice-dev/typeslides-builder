@@ -183,6 +183,7 @@ impl<'a> Scope<'a> {
             slide: Some(OwnPart::Notes(notes)),
             above: Arc::new(Above::of(None, master.c_sld())),
             drawn_in: None,
+            over_chart: false,
         }
     }
 
@@ -214,6 +215,7 @@ impl<'a> Scope<'a> {
             slide: None,
             above: Arc::default(),
             drawn_in: None,
+            over_chart: false,
         }
     }
 
@@ -227,6 +229,7 @@ impl<'a> Scope<'a> {
             slide: None,
             above: Arc::default(),
             drawn_in: None,
+            over_chart: false,
         }
     }
 }

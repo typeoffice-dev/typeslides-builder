@@ -181,6 +181,8 @@ pub struct Scope<'a> {
     above: Arc<Above<'a>>,
     /// The theme the part's elements are drawn in instead of its own ([`Scope::drawn_in`]).
     drawn_in: Option<Theme<'a>>,
+    /// Whether the elements stand over a chart of the part ([`Scope::over_chart`]).
+    over_chart: bool,
 }
 
 impl<'a> Scope<'a> {
@@ -208,6 +210,7 @@ impl<'a> Scope<'a> {
             slide: Some(OwnPart::Slide(slide)),
             above: Arc::new(Above::of(Some(layout), master.c_sld())),
             drawn_in: None,
+            over_chart: false,
         })
     }
 
@@ -229,6 +232,7 @@ impl<'a> Scope<'a> {
             slide: None,
             above: Arc::new(Above::of(None, master.c_sld())),
             drawn_in: None,
+            over_chart: false,
         })
     }
 
@@ -245,6 +249,7 @@ impl<'a> Scope<'a> {
             slide: None,
             above: Arc::default(),
             drawn_in: None,
+            over_chart: false,
         })
     }
 

@@ -10,6 +10,11 @@
 //! where it had one, and otherwise set level `n` at a left margin of 36·(n − 1) pt in 18 pt.
 //! The title and body levels are the styles of the master PowerPoint writes when it repairs a
 //! damaged one.
+//!
+//! The words of a shape over a chart take no style of the master, the presentation or the chart.
+//! PowerPoint 16.114 drew those that state nothing at 11 pt in the theme's minor font, black and
+//! aligned left, and set level 2 at a left margin of 36 pt
+//! (`testing/powerpoint-probes/theme-overrides`, `words`).
 
 use std::sync::LazyLock;
 
@@ -70,6 +75,24 @@ static OTHER_STYLE: LazyLock<a::TextListStyle> = LazyLock::new(|| {
     read(&levels)
 });
 
+static OVER_CHART: LazyLock<a::TextListStyle> = LazyLock::new(|| {
+    let levels: String = (1..=9u32)
+        .map(|n| {
+            format!(
+                "<a:lvl{n}pPr marL=\"{}\"><a:defRPr sz=\"1100\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl{n}pPr>",
+                other_margin(n)
+            )
+        })
+        .collect();
+    read(&levels)
+});
+
+/// The built-in style of the words of a shape over a chart, below the shape's own list style and
+/// font reference, read once.
+pub(super) fn over_chart() -> &'static a::TextListStyle {
+    &OVER_CHART
+}
+
 /// The built-in style a slide master stating no `style` takes, read once. The title and body
 /// styles stand where the master's would; the other style stands below the presentation's
 /// default text style.
@@ -83,7 +106,7 @@ pub(super) fn style(style: MasterTextStyle) -> &'static a::TextListStyle {
 
 #[cfg(test)]
 mod tests {
-    use super::{MasterTextStyle, style};
+    use super::{MasterTextStyle, over_chart, style};
 
     #[test]
     fn every_level_is_read() {
@@ -99,5 +122,7 @@ mod tests {
         for kind in [MasterTextStyle::Body, MasterTextStyle::Other] {
             assert!(style(kind).lvl9p_pr.is_some(), "{kind:?}");
         }
+        assert!(over_chart().lvl1p_pr.is_some() && over_chart().lvl9p_pr.is_some());
+        assert_eq!(over_chart().unknown, Default::default());
     }
 }

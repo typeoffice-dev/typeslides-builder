@@ -3,7 +3,7 @@
 
 use typecore_font::text_model::TextBody;
 use typecore_model::element::{ElementKind, ElementView};
-use typecore_model::parts::ThemeOverride;
+use typecore_model::parts::Chart;
 use typecore_model::relationship::Relationship;
 use typecore_model::resolve::{Applied, AppliedBody, AppliedShape, Source, Theme};
 use typecore_model::schema::a;
@@ -31,16 +31,13 @@ impl<'a> SlideScope<'a> {
         SlideScope { scope, words: None }
     }
 
-    /// The inheritance of the shapes a chart of `scope`'s part draws on itself, the chart's
-    /// theme override being `theme_override`: PowerPoint 16.114 wrote their words in the
-    /// colours and fonts of the override, and drew their fills, lines and effects with the
-    /// slide's theme (`testing/powerpoint-probes/theme-overrides`, `chart`).
-    pub fn on_chart(scope: Scope<'a>, theme_override: Option<&'a ThemeOverride>) -> Self {
-        let words = theme_override.map(|over| {
-            let theme = scope.theme().overridden(Some(over));
-            scope.clone().drawn_in(theme)
-        });
-        SlideScope { scope, words }
+    /// The inheritance of the shapes over `chart`, a chart of `scope`'s part: their fills, lines
+    /// and effects are the part's, their words the chart's ([`Scope::over_chart`]).
+    pub fn over_chart(scope: Scope<'a>, chart: &'a Chart) -> Self {
+        SlideScope {
+            words: Some(scope.clone().over_chart(chart)),
+            scope,
+        }
     }
 
     /// What the words resolve through.

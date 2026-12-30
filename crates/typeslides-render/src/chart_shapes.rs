@@ -67,7 +67,7 @@ pub(crate) fn placed_on<'d>(
     Some(FrameShapes {
         tree: canvas(&drawing.drawing, size),
         rels: &drawing.rels,
-        theme_override: chart.theme_override.as_ref(),
+        chart: Some(chart),
     })
 }
 

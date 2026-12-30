@@ -889,7 +889,9 @@ SmartArt를 보여 주는 그래픽 프레임은 그림 캐시(`dsp:drawing`)를
 - **범례 순서**: 가로 묶은 막대형 차트의 범례는 모든 위치에서 마지막 계열부터 나열하고, 누적 세로 막대형
   차트의 범례는 옆(`r`, `l`)에 있을 때만 마지막 계열부터 나열한다(`vrt-variants`의 `legend-order`).
 - **차트 안 도형**: 차트 공간의 `c:userShapes`가 그림 파트를 가리킬 때만 그린다(`vrt-variants`의
-  `user-shapes`).
+  `user-shapes`). 텍스트는 마스터와 프레젠테이션의 텍스트 스타일도, 차트의 `c:txPr`도 물려받지 않는다. 도형과 그
+  `cdr:style`이 정하지 않은 값은 11pt, 보통 굵기, 검은색, 왼쪽 맞춤, 차트에 적용하는 테마의 부 글꼴이고, 수준 n의
+  왼쪽 여백은 36·(n - 1)pt다(16.114, `theme-overrides`의 `words`).
 - **데이터 레이블 항목**: `c:dLbls`가 생략한 표시 항목은 모두 표시하고, 계열의 `c:dLbls`는 차트 수준에서
   정한 항목을 물려받지 않는다(`vrt-variants`의 `label-parts`).
 - **3차원 차트**: 3차원 종류(`c:bar3DChart`, `c:line3DChart`, `c:area3DChart`, `c:pie3DChart`)의 차트는

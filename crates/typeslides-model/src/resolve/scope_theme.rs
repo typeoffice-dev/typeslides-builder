@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use super::above::Above;
 use super::{ColorError, OwnPart, Palette, Scope, Theme, Typeface};
+use typecore_model::parts::Chart;
 use typecore_model::schema::a;
 
 impl<'a> Scope<'a> {
@@ -19,6 +20,22 @@ impl<'a> Scope<'a> {
         Scope {
             drawn_in: Some(theme),
             ..self
+        }
+    }
+
+    /// This scope for the words of the shapes over `chart`, a chart its part shows: in the
+    /// chart's theme override and colour map, and in no text style of the master, the
+    /// presentation or the chart. PowerPoint 16.114 wrote words that state nothing at 11 pt, black
+    /// and aligned left over charts whose master, presentation and chart state a text style each,
+    /// and drew the fills, the lines and the effects of the same shapes in the theme of the slide
+    /// (`testing/powerpoint-probes/theme-overrides`, `words` and `chart`).
+    #[must_use]
+    pub fn over_chart(self, chart: &'a Chart) -> Self {
+        let theme = self.theme().overridden(chart.theme_override.as_ref());
+        let color_map = chart.chart.clr_map_ovr.as_deref().or(theme.color_map);
+        Scope {
+            over_chart: true,
+            ..self.drawn_in(Theme { color_map, ..theme })
         }
     }
 
@@ -45,6 +62,7 @@ impl<'a> Scope<'a> {
             slide: None,
             above: Arc::default(),
             drawn_in: Some(self.theme()),
+            over_chart: false,
         }
     }
 

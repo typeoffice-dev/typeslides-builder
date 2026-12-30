@@ -3,7 +3,8 @@
 //! master placeholder (PowerPoint 16.114, `testing/powerpoint-probes/theme-overrides`, `held`),
 //! the master text style the shape takes, and the presentation's `p:defaultTextStyle` (which a
 //! slide's title and body placeholders do not reach); a table cell's puts the table style's
-//! cell text style after its own list style.
+//! cell text style after its own list style; a shape's over a chart ends in the built-in style
+//! of such words after its own two ([`Scope::over_chart`]).
 
 use super::{MasterTextStyle, Placed, Scope, Site, Source, builtin, stage};
 use crate::schema::p;
@@ -40,6 +41,13 @@ impl<'a> Scope<'a> {
             }
         };
         push_node(node, Source::ListStyle, Source::FontRef);
+        if self.over_chart {
+            stages.push(Stage::List(
+                Source::Default(DefaultRule::Measured),
+                builtin::over_chart(),
+            ));
+            return stages;
+        }
         if let Some((key, site)) = pairs.layout {
             push_node(site.node, stage::layout(key), stage::layout(key));
         }

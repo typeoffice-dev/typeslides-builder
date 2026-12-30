@@ -10,7 +10,7 @@ use std::collections::btree_map::Entry;
 use std::ptr;
 
 use typecore_model::element::ElementView;
-use typecore_model::parts::ThemeOverride;
+use typecore_model::parts::Chart;
 use typecore_model::relationship::Relationship;
 use typecore_model::schema::a;
 use typecore_ooxml::{Alternate, Element, Opaque, read_fragment, write_fragment};
@@ -28,8 +28,8 @@ use typecore_render::resources::DrawingResources;
 pub(crate) struct FrameShapes<'d> {
     pub tree: p::GroupShape,
     pub rels: &'d [Relationship],
-    /// The theme override of the chart the shapes stand on, which their words are written in.
-    pub theme_override: Option<&'d ThemeOverride>,
+    /// The chart the shapes stand over, whose theme and colour map their words are drawn in.
+    pub chart: Option<&'d Chart>,
 }
 
 /// The namespace of `mc:AlternateContent` and its branches.

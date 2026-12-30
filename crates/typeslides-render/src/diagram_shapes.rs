@@ -43,7 +43,7 @@ pub(crate) fn shapes_of<'d>(
             ..p::GroupShape::default()
         },
         rels: &diagram.drawing_rels,
-        theme_override: None,
+        chart: None,
     })
 }
 
