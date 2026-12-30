@@ -117,7 +117,7 @@ fn reads_the_series_order_and_the_cached_format_code() {
     let chart = held.data();
     let series = &chart.series[0];
     assert_eq!(series.order, Some(4));
-    assert_eq!(series.value_format.as_deref(), Some("0.00%"));
+    assert_eq!(series.value_formats.at(0), Some("0.00%"));
     assert_eq!(series.values, vec![0.5]);
 }
 
@@ -361,7 +361,7 @@ fn reads_values_and_categories_given_inline() {
     let chart = held.data();
     assert_eq!(chart.categories, vec!["A", "B"]);
     assert_eq!(chart.series[0].values, vec![11.0, 22.0]);
-    assert_eq!(chart.series[0].value_format.as_deref(), Some("0"));
+    assert_eq!(chart.series[0].value_formats.at(0), Some("0"));
 }
 
 #[test]

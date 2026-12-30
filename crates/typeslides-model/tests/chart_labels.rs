@@ -11,25 +11,30 @@ const EVERY_PART: &str = concat!(
     "<c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/>"
 );
 
-/// The format code a series' `c:dLbls` holding `parts` after `c:numFmt` keeps.
-fn kept_format(parts: &str) -> Option<String> {
+/// The format code a series' `c:dLbls` holding `parts` after `c:numFmt` keeps, and whether it shows a share.
+fn kept(parts: &str) -> (Option<String>, Option<bool>) {
     let held = plot(&format!(
         "<c:barChart><c:barDir val=\"col\"/><c:ser>{SER}<c:dLbls>{FORMAT}{parts}</c:dLbls></c:ser></c:barChart>"
     ));
     let chart = held.data();
     let labels = chart.series[0].data_labels.as_ref().expect("data labels");
-    labels.number_format.as_ref().map(|f| f.format_code.clone())
+    let code = labels.number_format.as_ref().map(|f| f.format_code.clone());
+    (code, labels.show_percent)
 }
 
-/// PowerPoint 16.113.4 for Mac drew `18` for a label set stating `#,##0.0` beside only
-/// `c:showVal`, and `18.0` once every part was stated
-/// (`testing/powerpoint-probes/ppt-findings`, `numfmt-original`, `numfmt-stated`).
+/// A label set keeps its format whatever parts it states. One that leaves `c:showPercent` out shows a share, beside which
+/// PowerPoint writes the value by the format of its cell: 16.113.4 for Mac drew `18` for a set stating `#,##0.0` beside only
+/// `c:showVal`, and `18.0` once every part was stated (`testing/powerpoint-probes/ppt-findings`, `numfmt-original`,
+/// `numfmt-stated`; `number-formats`, `places`).
 #[test]
-fn a_label_set_leaving_a_part_out_draws_its_numbers_in_their_source_format() {
-    assert_eq!(kept_format("<c:showVal val=\"1\"/>"), None);
-    assert_eq!(kept_format(""), None);
-    assert_eq!(kept_format(EVERY_PART), Some("#,##0.0".to_owned()));
+fn a_label_set_keeps_its_format_and_shows_the_share_it_leaves_out() {
+    let format = Some("#,##0.0".to_owned());
+    let shown = (format.clone(), Some(true));
+    assert_eq!(kept("<c:showVal val=\"1\"/>"), shown);
+    assert_eq!(kept(""), shown);
+    let hidden = (format, Some(false));
+    assert_eq!(kept(EVERY_PART), hidden);
     let with_category =
         EVERY_PART.replace("<c:showCatName val=\"0\"/>", "<c:showCatName val=\"1\"/>");
-    assert_eq!(kept_format(&with_category), Some("#,##0.0".to_owned()));
+    assert_eq!(kept(&with_category), hidden);
 }
